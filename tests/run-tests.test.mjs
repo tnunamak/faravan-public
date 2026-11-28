@@ -1,7 +1,8 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { discover, judge, parseNodeSummary, ramScratchRoot, runJob } from '../scripts/run-tests.mjs';
@@ -160,4 +161,45 @@ test('the watchdog also removes the short home and sandbox homes used by a kille
     // These two paths were allocated by the fixture, including before the watchdog fix.
     for (const target of [home, override]) rmSync(target, {recursive:true, force:true});
   }
+});
+
+// Run one inert slow-tier test through a copy of the CLI, not the entire repository suite.
+function runWithScratch(t, gitMarker) {
+  const dir = mkdtempSync(join(tmpdir(), 'run-tests-preflight-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const parent = join(dir, 'scratch-parent');
+  const scratch = join(parent, 'scratch');
+  mkdirSync(scratch, { recursive: true });
+  const marker = join(parent, '.git');
+  if (gitMarker) writeFileSync(marker, '');
+  mkdirSync(join(dir, 'scripts'));
+  mkdirSync(join(dir, 'tests', 'helpers'), { recursive: true });
+  const runner = join(dir, 'scripts', 'run-tests.mjs');
+  copyFileSync(new URL('../scripts/run-tests.mjs', import.meta.url), runner);
+  writeFileSync(join(dir, 'scripts', 'test-cli-guard.mjs'), 'export const CLI_NAMES = [];');
+  writeFileSync(join(dir, 'tests', 'helpers', 'test-home-directory.mjs'),
+    'import { rmSync } from "node:fs"; export const initializeFixtureHome = () => {};' +
+    'export const removeFixtureHome = path => rmSync(path, { recursive: true, force: true });');
+  writeFileSync(join(dir, 'tests', 'v1-cli.test.mjs'), 'import test from "node:test"; test("fixture started", () => {});');
+  const env = { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch, NODE_OPTIONS: '' };
+  delete env.NODE_TEST_CONTEXT;
+  const result = spawnSync(process.execPath, [runner, '--slow', '--concurrency=1'], { cwd: dir, env, encoding: 'utf8', timeout: 15000 });
+  assert.ifError(result.error);
+  return { result, marker, artifacts: join(dir, 'test-artifacts') };
+}
+
+test('the runner rejects a scratch tree below a .git entry before starting work', t => {
+  const { result, marker, artifacts } = runWithScratch(t, true);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.ok(result.stderr.includes(marker), result.stderr);
+  assert.match(result.stderr, /Fix: set TMPDIR/);
+  assert.equal(result.stderr.trimEnd().split('\n').length, 1);
+  assert.equal(existsSync(artifacts), false);
+});
+
+test('a clean scratch tree lets the runner start and finish its fixture', t => {
+  const { result } = runWithScratch(t, false);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /1\/1 files passed, 1 tests/);
 });

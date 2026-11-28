@@ -4,7 +4,60 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {runBar, testCheck, ownerOfflineCheck, main, createRows} from '../scripts/bar.mjs';
+import {runBar, testCheck, ownerOfflineCheck, main, createRows, trunkHead, candidateCheck, hostedCheck} from '../scripts/bar.mjs';
+
+test('private head lookup targets the configured branch', async()=>{
+  const sha='a'.repeat(40), ref='refs/heads/fixture/private-branch';
+  const run=async(command,args)=>{
+    assert.equal(command,'git');
+    assert.deepEqual(args,['ls-remote','origin',ref]);
+    return {stdout:sha+'\t'+ref+'\n'};
+  };
+  assert.equal(await trunkHead({run,branch:'fixture/private-branch'}),sha);
+  await assert.rejects(trunkHead({run,branch:''}),/FARAVAN_BAR_BRANCH/);
+});
+
+test('R1 compares the signed private head, not public export, and checks file sizes', async()=>{
+  const privateHead='a'.repeat(40);
+  const manifest={sourceSha:'b'.repeat(40),privateHead,tarball:'https://example.invalid/signed.tar.gz',size:4,
+    assets:[{platform:'darwin',url:'https://example.invalid/app.zip',size:8}],deb:{file:'signed.deb',size:6}};
+  const checked=[];
+  const deps={read:async()=>manifest,head:async()=>privateHead,headFile:async(url,options)=>{
+    assert.equal(options.method,'HEAD');checked.push(url.pathname);
+    const size={'/signed.tar.gz':4,'/app.zip':8,'/signed.deb':6}[url.pathname];
+    return new Response(null,{headers:{'content-length':String(size)}});
+  }};
+  assert.equal((await candidateCheck(deps)).pass,true);
+  assert.deepEqual(checked,['/signed.tar.gz','/app.zip','/signed.deb']);
+  assert.equal((await candidateCheck({...deps,read:async()=>({...manifest,privateHead:'c'.repeat(40)})})).pass,false);
+  assert.deepEqual(await candidateCheck({...deps,read:async()=>({...manifest,privateHead:undefined})}),
+    {pass:false,reason:'candidate lacks signed privateHead'});
+  await assert.rejects(candidateCheck({...deps,headFile:async()=>new Response(null,{headers:{'content-length':'0'}})}),/size differs/);
+});
+
+
+test('hosted checks read the public repo at the signed candidate commit, only for this private head',async()=>{
+  const privateHead='a'.repeat(40),sourceSha='b'.repeat(40),calls=[];
+  const run=async(command,args)=>{
+    assert.equal(command,'gh');calls.push(args);
+    if(args[1]==='list')return {stdout:JSON.stringify([{conclusion:'success',databaseId:7}])};
+    return {stdout:JSON.stringify({jobs:[{name:'Linux candidate install',conclusion:'success'},{name:'macOS candidate install',conclusion:'success'}]})};
+  };
+  const deps={read:async()=>({sourceSha,privateHead}),head:async()=>privateHead,run};
+  const result=await hostedCheck('bar-install.yml',deps);
+  assert.equal(result.pass,true,result.reason);
+  assert.deepEqual(calls[0],['run','list','--repo','tnunamak/faravan','--workflow','bar-install.yml','--commit',sourceSha,'--json','conclusion,databaseId','--limit','1']);
+  assert.deepEqual(calls[1].slice(0,4),['run','view','7','--repo']);assert.equal(calls[1][4],'tnunamak/faravan');
+  calls.length=0;
+  const older=await hostedCheck('bar-install.yml',{...deps,read:async()=>({sourceSha,privateHead:'c'.repeat(40)})});
+  assert.equal(older.pass,false);assert.match(older.reason,/not cut from/);assert.equal(calls.length,0);
+  const unsigned=await hostedCheck('bar-install.yml',{...deps,read:async()=>({sourceSha})});
+  assert.equal(unsigned.pass,false);assert.equal(calls.length,0);
+  const linuxOnly=async(command,args)=>args[1]==='list'?run(command,args):{stdout:JSON.stringify({jobs:[{name:'Linux candidate install',conclusion:'success'}]})};
+  assert.equal((await hostedCheck('bar-install.yml',{...deps,run:linuxOnly})).pass,false);
+  const failed=async(command,args)=>({stdout:JSON.stringify([{conclusion:'failure',databaseId:8}])});
+  assert.match((await hostedCheck('bar-join-borrow.yml',{...deps,run:failed})).reason,/failure/);
+});
 
 test('R7 requires tests and the real member-home path and names both outcomes',async()=>{
   let timeout,realCalls=0;

@@ -5,12 +5,11 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {appFixture, api, waitFor} from './helpers/v1-app-fixture.mjs';
-import {createSyntheticPace50Source} from './helpers/pace50-synthetic-source.mjs';
 
 test('lending intent before a join adopts the joined circle and can resume', async t => {
   const f = await appFixture(t);
   const owner = await f.start('owner');
-  const lender = await f.start('newcomer');
+  const lender = await f.start('newcomer',{syntheticAccounts:true});
   await f.provisionFromHome('owner');
   const pseudo = (await api(lender.app, '/api/circles')).find(circle => circle.name === 'My devices');
   assert.ok(pseudo);
@@ -85,7 +84,7 @@ test('startup clears a legacy My devices target instead of choosing among joined
 
   const restarted=await f.start('newcomer');
   await waitFor(async()=>(await api(restarted.app,'/api/lending')).circle===null,'legacy target cleared');
-  await waitFor(async()=>(await api(restarted.app,'/api/home')).intent.reason==='lending_not_started',
+  await waitFor(async()=>(await api(restarted.app,'/api/home')).intent.reason==='conditions_unavailable',
     'resume recovery shown for an already joined circle');
   const conflict=await api(restarted.app,'/api/lending/resume',
     {method:'POST',body:{circle:pseudo.id},status:409});
@@ -116,25 +115,17 @@ test('joining a circle does not resume lending that the person paused', async t 
   assert.equal(resumed.enabled, true);
 });
 
-test('Stop cancels an automatic job, leaves lending off across restart, and fresh allowance gates the explicit On', {timeout:120000}, async t => {
-  const realNow=Date.now.bind(Date); let allowanceOffset=0, readings=0, probes=0, readGate=null, readEntered=false;
-  const allowanceNow=()=>realNow()+allowanceOffset;
-  const harness='claude-code-subscription', reset=realNow()+86400000;
-  const agents=()=>[{spec:legacyProxyHarness(harness),installed:true,signedIn:true,
-    harnessVersion:'synthetic-only',models:['example-model'],capabilities:[]}];
-  const source=createSyntheticPace50Source({start:realNow(),resets:{weekly:7*86400000,short:5*3600000}});
-  const observe=source.observe.bind(source);
-  source.observe=async input=>{readings++;if(readGate){readEntered=true;await readGate;}return observe(input);};
-  const common={adapters:agents(),
-    lendingPace50:{source,account_week_id:'synthetic-week-1'},
-    quotaReader:async()=>({provider:'claude',remaining:100,observedAt:allowanceNow()}),
-    lendingNow:allowanceNow};
+test('Stop cancels an automatic job, leaves lending off across restart, and only an explicit On resumes it', {timeout:120000}, async t => {
+  // The lender is one enrolled synthetic Codex account; the owner sends signed run requests (#480 retired the pace50 source).
+  const realNow=Date.now.bind(Date); let probes=0;
+  const harness='codex';
+  const common={syntheticAccounts:'codex',adapters:[{spec:legacyProxyHarness(harness)}],
+    identityProbe:async()=>{probes++;return {providers:[{harness_id:harness,installed:true,signedIn:true}]};},
+    lendingSignInProbe:async()=>({signedIn:null,source:'unavailable'})};
   const held={hold:true}, f=await appFixture(t,held);
   const {owner,lender,circle}=await f.connect(common);
-  await api(lender.app,'/api/agents/'+harness+'/run',{method:'POST',body:{model:'claude-haiku-5-5',effort:null}});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:4,dailyMinutes:80,
-    maxWallSeconds:1200,idleOnly:false,lendingPolicy:{strategy:'fixed_share',strategyParams:{fixedSharePct:20,keepPct:30},
-      providerConsent:{claude:true},accountPlans:{claude:'max20'}}}});
+    maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
   const rule={id:'stop-restart-on',circle:circle.id,people:[owner.app.device.keyId],agents:[harness],
     maxWallSeconds:1200,dailyJobs:4,weeklyJobs:12,dailyMinutes:80,weeklyMinutes:240,expiresAt:realNow()+86400000};
@@ -143,7 +134,8 @@ test('Stop cancels an automatic job, leaves lending off across restart, and fres
   const settingsFile=join(lender.home,'v1','app-settings.json');
   const savedBefore=JSON.parse(await readFile(settingsFile,'utf8'));
   const submit=prompt=>api(owner.app,'/api/jobs',{method:'POST',body:{
-    circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt,harness}});
+    circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt,harness,send_anyway:true,
+    runRequest:{schemaVersion:1,models:[{providerId:'codex',modelId:'example-model'}],effortId:'high'}}});
   const first=await submit('Held automatic job to stop');
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   // The continuous M1 rule can lend on day one from its declared prior; no whole-window warmup applies.
@@ -165,8 +157,7 @@ test('Stop cancels an automatic job, leaves lending off across restart, and fres
   assert.deepEqual(stopped.limits,savedBefore.limits);
   await lender.app.close();
   held.hold=false;
-  const restarted=await f.start('lender',{...common,adapters:[{spec:legacyProxyHarness(harness)}],
-    identityProbe:async()=>{probes++;return {providers:[{harness_id:harness,installed:true,signedIn:true}]};}});
+  const restarted=await f.start('lender',common);
   await api(restarted.app,'/api/agents/refresh',{method:'POST',body:{}});
   await api(restarted.app,'/api/circles/'+circle.id+'/check',{method:'POST',body:{}});
   assert.ok(probes>0,'fresh agent evidence exists after restart');
@@ -177,17 +168,9 @@ test('Stop cancels an automatic job, leaves lending off across restart, and fres
   assert.deepEqual(resumed.standingRules,frozen.standingRules);
   const disk=JSON.parse(await readFile(settingsFile,'utf8'));
   assert.equal(disk.intent,'off');
-  // A stopped reservation remains conservatively charged; wait out the real hourly allowance cap.
-  allowanceOffset+=3600001;
-  const readsBefore=readings;
-  let releaseRead; readGate=new Promise(resolve=>{releaseRead=resolve;}); t.after(()=>releaseRead());
-  const turningOn=api(restarted.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  await waitFor(()=>readEntered&&readings>readsBefore,'fresh allowance read gates explicit On',20000);
   assert.equal(restarted.backend.calls.filter(([kind])=>kind==='run').length,0);
-  releaseRead(); readGate=null; await turningOn;
-  // Persisted owner intent needs fresh readings, not an invented new ten-minute delay.
-  await waitFor(()=>f.jobs.get(second.jobDigest).state==='result-accepted','queued job only executes after explicit On',30000).catch(async error=>{throw new Error(error.message+': '+JSON.stringify({view:await api(restarted.app,'/api/lending'),job:f.jobs.get(second.jobDigest),calls:restarted.backend.calls.map(([kind])=>kind),readings}),{cause:error});});
-  allowanceOffset+=3600001;
+  await api(restarted.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
+  await waitFor(()=>f.jobs.get(second.jobDigest).state==='result-accepted','queued job only executes after explicit On',30000).catch(async error=>{throw new Error(error.message+': '+JSON.stringify({view:await api(restarted.app,'/api/lending'),job:f.jobs.get(second.jobDigest),calls:restarted.backend.calls.map(([kind])=>kind)}),{cause:error});});
   const third=await submit('New authorized job after explicit On');
   await waitFor(()=>f.jobs.get(third.jobDigest).state==='result-accepted','new borrower job completes',30000);
   assert.equal(restarted.backend.calls.filter(([kind])=>kind==='run').length,2);
@@ -196,7 +179,7 @@ test('Stop cancels an automatic job, leaves lending off across restart, and fres
   assert.deepEqual(final.limits,savedBefore.limits);
 });
 
-test('a fresh install lends automatically: lending on, Auto in the first circle it joins, both providers consented', async t => {
+test('a fresh install lends automatically: lending on, Auto in the first circle it joins', async t => {
   const f = await appFixture(t);
   const owner = await f.start('owner');
   const lender = await f.start('newcomer', {freshLending:'automatic'});
@@ -205,7 +188,8 @@ test('a fresh install lends automatically: lending on, Auto in the first circle 
   await api(lender.app, '/api/agents/refresh', {method:'POST',body:{}});
   assert.equal((await api(lender.app, '/api/home')).intent.on, true);
   const fresh = await api(lender.app, '/api/lending');
-  assert.deepEqual(fresh.limits.lendingPolicy.providerConsent, {claude:true, codex:true});
+  // Per-provider consent flags are retired (#480): an enrolled account is the consent, so nothing is pre-granted here.
+  assert.equal(fresh.limits.lendingPolicy.providerConsent, undefined);
   const circle = await api(owner.app, '/api/circles', {method:'POST',body:{origin:f.origin,name:'Weekend projects'}});
   const {invite} = await api(owner.app, '/api/circles/' + circle.id + '/invite', {method:'POST',body:{}});
   await api(lender.app, '/api/circles/join', {method:'POST',body:{link:invite}});
@@ -227,14 +211,14 @@ test('a fresh install lends automatically: lending on, Auto in the first circle 
   assert.equal((await api(lender.app, '/api/lending')).mode, 'ask');
 });
 
-test('an existing install keeps its saved choices: no consent or Auto is added on upgrade', async t => {
+test('an existing install keeps its saved choices: no Auto is added on upgrade', async t => {
   const f = await appFixture(t);
   const first = await f.start('existing');
   await first.app.close();
   const restarted = await f.start('existing', {freshLending:'automatic'});
   const lending = await api(restarted.app, '/api/lending');
   assert.equal(lending.intent, 'off');
-  assert.deepEqual(lending.limits.lendingPolicy.providerConsent, {});
+  assert.equal(lending.limits.lendingPolicy.providerConsent, undefined);
 });
 
 test('retired qualification latch no longer pauses saved On, while explicit Off survives restart', {timeout:60000}, async t=>{

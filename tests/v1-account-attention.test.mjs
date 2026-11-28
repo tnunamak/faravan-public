@@ -11,6 +11,7 @@ import { opById } from '../lib/v1/ops/registry.mjs';
 import { lendingStatus } from '../lib/v1/lending-status-copy.mjs';
 import { effectiveState } from '../lib/v1/lending-state.mjs';
 import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
+import {setSyntheticAccountSignedIn} from './helpers/synthetic-run-account.mjs';
 import { createSyntheticPace50Source } from './helpers/pace50-synthetic-source.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
@@ -121,7 +122,6 @@ test('every blocker the app reports has a human reason and a fix', async () => {
     {blocking:{docker:{installed:true, running:false}, agents:[agent]}},
     {blocking:{docker:{...docker, signedIn:false}, agents:[agent]}},
     ...['guard_runtime_unavailable', 'v1_limits', 'network_policy', 'sbx_version'].map(cause => ({blocking:requirement(cause)})),
-    {blocking:{docker, isolationFailure:'The sandbox could read a file outside the job.', agents:[agent]}},
     {blocking:{docker, circle:{name:'Friends', reachable:false, host:'Sam'}, agents:[agent]}},
     {blocking:{docker, circle:{name:'Friends', hostVersion:'0.1.0', needVersion:'0.2.0'}, agents:[agent]}},
     {blocking:{docker, agents:[{...agent, signedIn:false}]}, agents:[{...agent, signedIn:false}]},
@@ -143,11 +143,19 @@ test('every blocker the app reports has a human reason and a fix', async () => {
     assert.equal(out.next_steps.some(step => /see status\.get/.test(step)), false, JSON.stringify(out.next_steps));
   }
   assert.deepEqual([...seen].sort(), ['agent_not_ready', 'agent_signed_out', 'circle_not_joined', 'circle_unreachable', 'circle_update_needed',
-    'docker_not_installed', 'docker_not_running', 'docker_signed_out', 'guard_runtime_unavailable', 'isolation_check_failed',
+    'docker_not_installed', 'docker_not_running', 'docker_signed_out', 'guard_runtime_unavailable',
     'lending_not_started', 'no_agents', 'policy_unenforceable', 'requirements_unsupported', 'sandbox_not_ready']);
+  // 580b3ed49 retired the saved isolation latch: an old isolationFailure is no blocker and holds nothing.
+  const effectiveInput = {intent:'on', now:20000, launchedAt:0, agents:[agent], blocking:{docker, agents:[agent]}};
+  const baseline = effectiveState(effectiveInput);
+  const stale = effectiveState({...effectiveInput,
+    blocking:{...effectiveInput.blocking, isolationFailure:'The sandbox could read a file outside the job.'}});
+  assert.deepEqual(stale, baseline, 'a retired isolation latch does not change effective lending state');
+  const retired = await blockers({status:stale, agents:[{...agent, useForLending:true}]});
+  assert.deepEqual(retired.blockers, [], 'a retired isolation latch raises no blocker');
 });
 
-test('the running app reports a mismatched account alike over HTTP, the CLI and MCP', {timeout:150000}, async t => {
+test('the running app reports an enrolled account hold alike over HTTP, the CLI and MCP', {timeout:150000}, async t => {
   const f = await appFixture(t);
   const source = createSyntheticPace50Source({start:Date.now(), used:{weekly:0, short:0}, kappa:{weekly:1_000_000, short:1_000_000},
     override:({base}) => ({...base, identity:{verified:false, reason:'identity_mismatch'}})});
@@ -157,14 +165,25 @@ test('the running app reports a mismatched account alike over HTTP, the CLI and 
   const call = (id, input = {}) => api(lender.app, '/api/ops/' + id, {method:'POST', body:input, headers:{'faravan-confirm':'yes'}});
   await call('agents.select', {id:'codex', useForLending:true});
   await call('lending.on', {circle:circle.id});
+  // #480 retired native candidate identity readings: an enrolled account owns its sign-in.
+  await call('agents.check');
+  const ready = await waitFor(async () => {
+    const value = await call('status.blockers');
+    return value.can_lend ? value : null;
+  }, 'the enrolled account ready despite the legacy mismatch');
+  assert.equal(ready.blockers.some(b => b.kind === 'account_held'), false);
+  const accounts = await api(lender.app, '/api/accounts');
+  assert.equal(accounts.accounts.length, 1);
+  assert.equal(accounts.accounts[0].providerId, 'codex');
+  await setSyntheticAccountSignedIn({app:lender.app, api, home:lender.home, providerId:'codex', signedIn:false});
   const out = await waitFor(async () => {
     const value = await call('status.blockers');
-    return value.blockers.some(b => b.kind === 'account_held' && b.reason === 'identity_mismatch') ? value : null;
+    return value.blockers.some(b => b.kind === 'account_held' && b.reason === 'account_signed_out') ? value : null;
   }, 'the held Codex account in status.blockers', 60000);
   assert.equal(out.can_lend, false);
   const item = out.blockers.find(b => b.kind === 'account_held');
   assert.equal(item.agent, 'codex');
-  assert.deepEqual(item.fix, {op:'signin.start', input:{target:'codex'}});
+  assert.equal(item.reason, 'account_signed_out');
 
   const child = spawn(process.execPath, [BIN, 'status', 'blockers', '--json'], {
     env:{...process.env, FARAVAN_HOME:lender.home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_NO_BROWSER:'1'}, stdio:['ignore', 'pipe', 'pipe']});
