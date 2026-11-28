@@ -107,7 +107,10 @@ export async function main([root,scratch]) {
       harness:'codex',runRequest:{schemaVersion:1,models:[{providerId:'codex',modelId:model}],effortId:effort},
       repo:{path:repo,includeUncommitted:false}});
     const path='/api/jobs/'+encodeURIComponent(sent.jobDigest),query='?circle='+encodeURIComponent(circle);
-    const card=await until(async()=>(await api(lender,'/api/approvals')).find(row=>row.jobDigest===sent.jobDigest),'lender approval');
+    let card;try{card=await until(async()=>(await api(lender,'/api/approvals')).find(row=>row.jobDigest===sent.jobDigest),'lender approval',90_000);}
+    catch(e){const j=await api(borrower,path+query);console.error('BORROWER JOB',JSON.stringify(j).slice(0,3000));
+      for(const q of ['/api/approvals','/api/lending','/api/status/blockers']){try{const r=await fetch(lender.origin+q,{headers:{'x-faravan-session-token':lender.token}});console.error('LENDER',q,r.status,(await r.text()).slice(0,2500));}catch(x){console.error('LENDER',q,'ERR',x.message)}}
+      throw e;}
     await api(lender,'/api/approvals/'+encodeURIComponent(card.id)+'/accept',{});
     await until(async()=>(await lender.control('state')).runs===1,'fake provider ran once');
     await lender.control('release');
