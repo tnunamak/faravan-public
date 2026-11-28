@@ -626,6 +626,7 @@ for(const uncertain of [false,true])test((uncertain?'retried uncertain local Del
     const deletion=options.method==='POST'&&match(target.pathname,'delete');
     if(deletion){
       const digest='sha256:'+deletion[2];
+      assert.ok(options.headers['Faravan-Proof']??options.headers['faravan-proof'],'Delete carries a proof header');
       deletes.push({circle:decodeURIComponent(deletion[1]),digest});
       const key=options.headers['Idempotency-Key'];
       assert.ok(key,'Delete is bound to an operation key');
@@ -704,5 +705,6 @@ for(const uncertain of [false,true])test((uncertain?'retried uncertain local Del
     assert.equal(detailAttempts.filter(digest=>digest===deleted).length,targetReads,'late target reply did not trigger a signed Detail read');
   } finally {
     if(uncertain){releaseAck?.();first.reply(different(first.after));}
+    await deletion.catch(()=>{});
   }
 });

@@ -17,9 +17,9 @@
 // Flags: --fast | --slow (tiers, see SLOW_FILES), --concurrency=N, --file-timeout-ms=N.
 // Env: TEST_CONCURRENCY, TEST_FILE_TIMEOUT_MS, TEST_STALL_MS. Why these defaults: docs/testing.md.
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLI_NAMES } from './test-cli-guard.mjs';
 import { initializeFixtureHome, removeFixtureHome } from '../tests/helpers/test-home-directory.mjs';
@@ -217,14 +217,43 @@ export function runJob(job, { dir, fileTimeoutMs, stallMs = STALL_MS, scratch = 
   });
 }
 
+
+// Plain-directory Git fixtures must not inherit a repository from their scratch parent.
+function assertPlainScratchRoot(root) {
+  const lexical = resolve(root);
+  const physical = realpathSync(lexical);
+  const checked = new Set();
+  for (const start of [lexical, physical]) {
+    for (let dir = start; !checked.has(dir); dir = dirname(dir)) {
+      checked.add(dir);
+      const marker = join(dir, '.git');
+      try {
+        lstatSync(marker);
+      } catch (error) {
+        if (error.code === 'ENOENT') continue;
+        throw error;
+      }
+      throw new Error(`found ${JSON.stringify(marker)} above test scratch. Fix: set TMPDIR to a clean directory outside any Git work tree.`);
+    }
+  }
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  const root = ramScratchRoot();
+  try {
+    assertPlainScratchRoot(tmpdir());
+    if (root) assertPlainScratchRoot(root);
+  } catch (error) {
+    console.error(`run-tests: ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
   const jobs = discover(opts);
   // Per-file logs live in the repo (git-ignored), not in $TMPDIR: a sandbox may delete $TMPDIR when it exits.
   const dir = join(ROOT, 'test-artifacts', 'node-tests');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const root = ramScratchRoot();
   const scratch = root ? mkdtempSync(join(root, 'faravan-tests-')) : null;
   let cleanupPending = false;
   if (scratch) process.on('exit', () => {

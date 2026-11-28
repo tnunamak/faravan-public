@@ -175,6 +175,43 @@ test('stop() clears every timer and waits for a sweep in flight', async () => {
   assert.equal(t.timers.count(), 0);
 });
 
+test('roomy samples preserve the partial report until a new pressure run replaces it', async () => {
+  let clock=1_000_000, saved=null, listingAvailable=false;
+  const t=rig({options:{now:()=>clock}});
+  t.setResult(()=>{
+    const snapshot={at:clock,removes:false,removed:0,listingsComplete:listingAvailable,
+      scanned:{images:2,sandboxes:listingAvailable?1:null},
+      errors:listingAvailable?[]:[{item:'sandbox-listing',message:'synthetic unavailable'}]};
+    saved=JSON.stringify(snapshot);
+    return snapshot;
+  });
+  t.release();
+  t.scheduler.start();
+  try {
+    await settle();
+    const first=saved;
+    assert.deepEqual(t.runs,['startup']);
+    assert.deepEqual(JSON.parse(first),{at:1_000_000,removes:false,removed:0,listingsComplete:false,
+      scanned:{images:2,sandboxes:null},errors:[{item:'sandbox-listing',message:'synthetic unavailable'}]});
+    clock+=SWEEP_INTERVAL_MS*2+1;
+    t.setFree(WATERMARK_STOP_FREE_BYTES+1);
+    await t.timers.fire(PRESSURE_CHECK_MS);
+    assert.equal(saved,first);
+    assert.deepEqual(t.runs,['startup']);
+    await t.timers.fire(PRESSURE_CHECK_MS);
+    assert.equal(saved,first);
+    listingAvailable=true;
+    t.setFree(WATERMARK_START_FREE_BYTES-1);
+    clock+=PRESSURE_CHECK_MS;
+    await t.timers.fire(PRESSURE_CHECK_MS);
+    assert.deepEqual(t.runs,['startup','pressure']);
+    assert.notEqual(saved,first);
+    assert.deepEqual(JSON.parse(saved),{at:clock,removes:false,removed:0,listingsComplete:true,
+      scanned:{images:2,sandboxes:1},errors:[]});
+    assert.equal(JSON.parse(first).scanned.sandboxes,null);
+  } finally {await t.scheduler.stop();}
+});
+
 test('pressure sweeps honour the failure backoff shared with the timer', async () => {
   let clock = 1_000_000;
   const t = rig({ options: { now: () => clock } });

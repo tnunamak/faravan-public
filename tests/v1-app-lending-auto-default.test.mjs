@@ -1,6 +1,5 @@
 import './helpers/no-browser.mjs';
 import {legacyProxyHarness} from './helpers/legacy-proxy-harness.mjs';
-import {createSyntheticPace50Source} from './helpers/pace50-synthetic-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -70,29 +69,31 @@ test('restart grants no rule to unconfigured circles, preserves choices and is i
   await again.app.close();
 });
 
+// Use the signed account path, not a legacy proxy or a fixed-share quota fixture.
+const accountFixture = {syntheticAccounts:'codex',adapters:[{spec:legacyProxyHarness('codex')}],
+  identityProbe:async()=>({providers:[{harness_id:'codex',installed:true,signedIn:true}]}),
+  lendingSignInProbe:async()=>({signedIn:null,source:'unavailable'})};
+const signedOffer=(app,circle,prompt)=>api(app,'/api/jobs',{method:'POST',body:{circle:circle.id,
+  git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt,harness:'codex',send_anyway:true,
+  runRequest:{schemaVersion:1,models:[{providerId:'codex',modelId:'example-model'}],effortId:'high'}}});
+
 test('explicit automatic answer runs matching member offers and reviews work outside the rule',async t=>{
-  const harness='claude-code-subscription',source=createSyntheticPace50Source({start:Date.now(),
-    resets:{weekly:7*86400000,short:5*3600000}});
-  const common={adapters:[{spec:legacyProxyHarness(harness),installed:true,signedIn:true,
-    harnessVersion:'synthetic-only',models:['example-model'],capabilities:[]}],
-    lendingPace50:{source,account_week_id:'synthetic-week-1'}};
-  const held={hold:true},f=await appFixture(t,held),{owner,lender,circle}=await f.connect({},common);
-  await api(owner.app,'/api/agents/'+harness+'/run',{method:'POST',body:{model:'claude-haiku-5-5',effort:null}});
-  await api(owner.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
-  await api(owner.app,'/api/lending/limits',{method:'POST',body:{idleOnly:false,maxWallSeconds:1200,
-    lendingPolicy:{strategy:'fixed_share',strategyParams:{fixedSharePct:20,keepPct:30},
-      providerConsent:{claude:true},accountPlans:{claude:'max20'}}}});
+  const held={hold:true},f=await appFixture(t,held);
+  const {owner,lender,circle}=await f.connect({syntheticAccounts:false},accountFixture);
+  const accounts=(await api(owner.app,'/api/accounts')).accounts;
+  assert.equal(accounts.length,1);
+  assert.equal(accounts[0].providerId,'codex');
+  await api(owner.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await owner.app.close();
   const old=await saved(owner.home);old.modes={};old.standingRules=[];delete old.joinMode;
   await writeFile(disk(owner.home),JSON.stringify(old));
-  const upgraded=await f.start('owner',common);
+  const upgraded=await f.start('owner',accountFixture);
+  assert.deepEqual((await api(upgraded.app,'/api/accounts')).accounts.map(row=>row.id),[accounts[0].id]);
   assert.equal((await saved(owner.home)).modes[circle.id],undefined,'restart grants no permission');
   await api(upgraded.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'auto'}});
   assert.deepEqual((await api(upgraded.app,'/api/status')).lendingPrompts,[]);
   assert.ok((await api(upgraded.app,'/api/decisions')).events.some(e=>e.rule?.mode==='auto'&&e.circle===circle.id));
-  const submit=(app,prompt)=>api(app,'/api/jobs',{method:'POST',body:{circle:circle.id,
-    git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt,harness}});
-  const inside=await submit(lender.app,'Covered member');
+  const inside=await signedOffer(lender.app,circle,'Covered member');
   await api(upgraded.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   await waitFor(()=>upgraded.backend.calls.some(([kind])=>kind==='run'),'automatic execution',30000);
   assert.deepEqual(await api(upgraded.app,'/api/approvals'),[]);
@@ -113,7 +114,7 @@ test('explicit automatic answer runs matching member offers and reviews work out
   await api(upgraded.app,'/api/lending/rules',{method:'POST',body:{rules:[{...runningRule,maxWallSeconds:1100}]}});
   const newcomer=await f.start('newcomer');
   await joinCircle(upgraded.app,newcomer.app,circle);
-  const outside=await submit(newcomer.app,'Member outside saved rule');
+  const outside=await signedOffer(newcomer.app,circle,'Member outside saved rule');
   await waitFor(async()=>(await api(upgraded.app,'/api/approvals')).some(card=>card.jobDigest===outside.jobDigest||card.job_digest===outside.jobDigest),
     'approval card outside rule',30000);
   assert.equal(f.jobs.get(outside.jobDigest).state,'queued');
@@ -121,27 +122,17 @@ test('explicit automatic answer runs matching member offers and reviews work out
 });
 
 test('resuming an unconfigured joined circle needs explicit permission', {timeout:120000}, async t=>{
-  const harness='claude-code-subscription',source=createSyntheticPace50Source({start:Date.now(),
-    resets:{weekly:7*86400000,short:5*3600000}});
-  const common={adapters:[{spec:legacyProxyHarness(harness),installed:true,signedIn:true,
-    harnessVersion:'synthetic-only',models:['example-model'],capabilities:[]}],
-    lendingPace50:{source,account_week_id:'synthetic-week-1'}};
   const held={hold:true},f=await appFixture(t,held);
-  const {owner,lender,circle,realRequests}=await f.realConnect({lenderOptions:common});
-  await api(lender.app,'/api/agents/'+harness+'/run',{method:'POST',body:{model:'claude-haiku-5-5',effort:null}});
-  await api(lender.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
-  await api(lender.app,'/api/lending/limits',{method:'POST',body:{idleOnly:false,maxWallSeconds:1200,
-    lendingPolicy:{strategy:'fixed_share',strategyParams:{fixedSharePct:20,keepPct:30},
-      providerConsent:{claude:true},accountPlans:{claude:'max20'}}}});
+  const {owner,lender,circle,realRequests}=await f.realConnect({lenderOptions:accountFixture});
+  await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await lender.app.close();
   const old=await saved(lender.home);
   old.intent='on';old.activeCircle=circle.id;old.modes={};old.standingRules=[];
   delete old.appRuleIds;delete old.joinMode;delete old.pendingJoinedDefaults;
   await writeFile(disk(lender.home),JSON.stringify(old));
-  const job=await api(owner.app,'/api/jobs',{method:'POST',body:{circle:circle.id,
-    git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Permission migration causal witness',harness,send_anyway:true}});
+  const job=await signedOffer(owner.app,circle,'Permission migration causal witness');
   const requestStart=realRequests.length;
-  const up=await f.start('lender',common),key=up.app.device.keyId;
+  const up=await f.start('lender',accountFixture),key=up.app.device.keyId;
   const requests=()=>realRequests.slice(requestStart).filter(r=>r.device===key);
   // This exact job's approval proves the real lender consumed the offer scan.
   // A delay or an idle setup state cannot satisfy this barrier.
@@ -238,11 +229,17 @@ for(const scenario of ['startup','create'])test(scenario+' at 100 rules stays av
     assert.ok(restartedStatus.lendingPrompts.some(p=>p.circle===target.id));
   }
 });
-test('empty rules save on an unconfigured circle records Ask without granting a rule',async t=>{
+test('D8: empty rules save on an unconfigured circle stays Automatic and grants no rule',async t=>{
   const {f,owner,circle}=await ambiguous(t),{app}=await f.start('owner');
   await api(app,'/api/lending/rules',{method:'POST',body:{rules:[]}});
-  assert.equal((await saved(owner.home)).modes[circle.id],'ask');
-  assert.deepEqual((await api(app,'/api/status')).lendingPrompts,[]);
+  // D8 (Lead ruling 11-11): an empty-rules save is not an explicit Ask. Automatic stays the default and no rule is granted.
+  const after=await saved(owner.home);
+  assert.equal(after.modes[circle.id],undefined);
+  assert.ok(!after.standingRules.some(r=>r.circle===circle.id));
+  const view=await api(app,'/api/status');
+  assert.equal(view.circles.find(c=>c.id===circle.id).lendingMode,'auto');
+  // The choice stays open for the person: nothing was granted, so the unconfigured circle still shows its prompt.
+  assert.ok(view.lendingPrompts.some(p=>p.circle===circle.id&&!p.atRuleLimit));
 });
 // D8 (Lead ruling 11-11, replaces "removing the last rule saves Ask"): deleting the app's own rule while the circle is Automatic
 // makes the default again. Only an explicit Ask stops it.
@@ -294,14 +291,13 @@ test('creating by an existing circle name adds no second rule or notice',async t
   assert.ok(!(await saved(owner.home)).standingRules.some(r=>r.circle===circle.id));
 });
 
-test('a newly joined circle becomes automatic without raising saved budgets or limits',async t=>{
+test('a newly joined circle becomes automatic without raising saved limits',async t=>{
   const harness='claude-code-subscription',f=await appFixture(t);
   const owner=await f.start('owner'),lender=await f.start('lender',{adapters:[{
     spec:legacyProxyHarness(harness),installed:true,signedIn:true,harnessVersion:'synthetic-only',
     models:['claude-haiku-5-5'],capabilities:[]}]});
   await f.provisionFromHome('owner');
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:2,dailyMinutes:17,maxWallSeconds:600,idleOnly:false}});
-  await api(lender.app,'/api/lending/owner-settings',{method:'POST',body:{maxJobUsd:0.01,reason:'Keep the saved budget'}});
   const limits=(await saved(lender.home)).limits;
   const circle=await create(f,owner.app,'Joined after upgrade');
   await joinCircle(owner.app,lender.app,circle);
@@ -310,9 +306,6 @@ test('a newly joined circle becomes automatic without raising saved budgets or l
   assert.equal(state.modes[circle.id],'auto');
   assert.deepEqual(state.limits,limits);
   assert.equal(rule.dailyJobs,2);assert.equal(rule.dailyMinutes,17);assert.equal(rule.maxWallSeconds,600);
-  assert.equal((await api(lender.app,'/api/lending/owner-settings')).values.maxJobUsd,0.01);
-  const agent=(await api(lender.app,'/api/agents')).find(a=>a.id===harness);
-  assert.ok(!agent.lendable_models.includes('claude-haiku-5-5'),'the saved budget still excludes a model whose call cannot fit');
   assert.deepEqual((await api(lender.app,'/api/status')).lendingPrompts,[]);
 });
 
@@ -330,20 +323,26 @@ test('a joined circle with saved Ask stays Ask after rejoining and restart',asyn
   assert.deepEqual((await api(restarted.app,'/api/status')).lendingPrompts,[]);
 });
 
-test('a rules save for a pending joined circle wins over its new-join default after restart',async t=>{
+test('D8: an empty rules save for a pending joined circle stays Automatic and grants no rule after restart',async t=>{
   const f=await appFixture(t),owner=await f.start('owner'),lender=await f.start('lender');
   await f.provisionFromHome('owner');
   const circle=await create(f,owner.app,'Pending join');
   const {invite}=await api(owner.app,'/api/circles/'+circle.id+'/invite',{method:'POST',body:{}});
   await api(lender.app,'/api/circles/join',{method:'POST',body:{link:invite}});
   await api(lender.app,'/api/lending/rules',{method:'POST',body:{rules:[]}});
-  assert.equal((await saved(lender.home)).modes[circle.id],'ask');
+  // D8: an empty save is not an explicit Ask. It records no mode and grants no rule, and the circle stays Automatic.
+  assert.equal((await saved(lender.home)).modes[circle.id],undefined);
   await lender.app.close();
   const restarted=await f.start('lender');
   await api(owner.app,'/api/circles/'+circle.id+'/approve',{method:'POST',body:{}});
   await api(restarted.app,'/api/circles/'+circle.id+'/check',{method:'POST',body:{}});
-  assert.equal((await saved(lender.home)).modes[circle.id],'ask');
-  assert.deepEqual((await api(restarted.app,'/api/status')).lendingPrompts,[]);
+  const after=await saved(lender.home);
+  assert.equal(after.modes[circle.id],undefined);
+  assert.ok(!after.standingRules.some(r=>r.circle===circle.id));
+  const view=await api(restarted.app,'/api/status');
+  assert.equal(view.circles.find(c=>c.id===circle.id).lendingMode,'auto');
+  // The choice stays open for the person: nothing was granted, so the unconfigured circle still shows its prompt.
+  assert.ok(view.lendingPrompts.some(p=>p.circle===circle.id&&!p.atRuleLimit));
 });
 
 test('a new join at 100 rules stays on Ask and offers the choice after approval',async t=>{

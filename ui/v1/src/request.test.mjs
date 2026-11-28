@@ -106,10 +106,14 @@ test('request: an expired request has no buttons; a request that is gone says wh
   assert.match(renderFixture(RequestPage, props({data:{devices:{}}})), /aria-label="Loading the request"/, 'no approvals read yet: a skeleton, not "gone"');
 });
 
-test('request: the sender’s identity details and local name live under Details, not in the way', () => {
-  const out = page();
+test('request: sender identity metadata lives in the closed Details disclosure', () => {
+  const out = withoutMaskMarkers(page());
   assertDomOrder(out, ['Protection details', '>Details<', 'Sent from', 'Run it']);
-  assert.match(withoutMaskMarkers(out), /<details class="disc "><summary>Details<\/summary>/);
+  const details = out.match(/<details\b([^>]*)>\s*<summary\b[^>]*>Details<\/summary>([\s\S]*?)<\/details>/);
+  assert.ok(details, 'Details is a native disclosure, not a standalone heading');
+  assert.doesNotMatch(details[1], /\bopen(?:\s|=|$)/, 'Details starts closed');
+  assert.match(details[2], /<dt>Sent from<\/dt>\s*<dd>[\s\S]*?Sam[\s\S]*?<\/dd>/);
+  assert.doesNotMatch(out.replace(details[0], ''), /<dt>Sent from<\/dt>/, 'identity metadata is not duplicated outside Details');
   assert.match(out, /<dl class="kv"><div><dt>Sandbox<\/dt><dd>/, 'protection rows are aligned key/value pairs');
 });
 

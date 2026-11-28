@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import {createSyntheticPace50Source} from './helpers/pace50-synthetic-source.mjs';
 import { lendingLabel } from '../lib/v1/status.mjs';
 import { appFixture, api, waitFor, boundedFetch, bounded, syntheticBackend, adapters } from './helpers/v1-lifecycle-fixture.mjs';
 
@@ -25,9 +24,10 @@ async function refusalSnapshot(lender) {
 }
 
 // A client without offer discovery: the lender claims first and holds the job for a 60-second review (an older host).
+// The lender takes its client from device.lendingClient, not device.client.
 function legacyClaims(app) {
-  const getClient = app.device.client.bind(app.device);
-  app.device.client = async (...args) => Object.assign(await getClient(...args), {listJobs: undefined});
+  const getClient = app.device.lendingClient.bind(app.device);
+  app.device.lendingClient = async (...args) => Object.assign(await getClient(...args), {listJobs: undefined});
 }
 
 test('shutdown refuses a claimed (legacy) review by name without changing its card or lending', {timeout: 120000}, async t => {
@@ -94,6 +94,16 @@ test('closing the app (update, relaunch) with an open offer does not hide it', {
   });
   assert.equal((counters.hiddenOffers ?? []).some(entry => entry.jobDigest === submitted.jobDigest), false);
   assert.equal(f.jobs.get(submitted.jobDigest).state, 'queued');
+});
+
+// The quit op reaches the app's own /api/shutdown and relays its answer. Closing every socket at once dropped that
+// relayed answer on an idle app (about one quit in three), so the CLI said the app was unreachable after a quit that worked.
+test('quit through the ops route always delivers its answer, then the app closes', {timeout: 240000}, async t => {
+  for (let run = 0; run < 6; run++) {
+    const f = await appFixture(t), {lender} = await f.connect();
+    assert.deepEqual(await api(lender.app, '/api/ops/app.quit', {method: 'POST', body: {}, headers: {'faravan-confirm': 'yes'}, status: 200}), {shuttingDown: true}, 'quit ' + run);
+    await waitFor(() => gone(lender.app), 'the app closed', 20000);
+  }
 });
 
 test('shutdown with no job closes the app by itself', {timeout: 120000}, async t => {
@@ -176,9 +186,10 @@ async function restartWithDurablePending(t, {settings = {}, extra = {}} = {}) {
   const applied = Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, typeof value === 'function' ? value() : value]));
   await writeFile(settingsFile, JSON.stringify({...JSON.parse(await readFile(settingsFile, 'utf8')), ...applied}));
   const counters = await readFile(counterFile, 'utf8').then(JSON.parse, () => ({day: '2026-10-20', jobs: 0, milliseconds: 0}));
-  // A pending record without its sandbox home is a legacy record: its proof is never trusted.
+  // A pending record without its sandbox home is a legacy record: its proof is never trusted. The lender refuses a counters
+  // record with no calendar day (a8630f935), and the pool summary of an idle install has none, so the fixture writes one.
   const backend = syntheticBackend(f.root), proofs = [];
-  await writeFile(counterFile, JSON.stringify({...counters, circle: circle.id, pending: {...DURABLE, ...backend.sandboxOwnership(), reservedMs: 60000}}));
+  await writeFile(counterFile, JSON.stringify({...counters, day: counters.day ?? new Date().toISOString().slice(0, 10), circle: circle.id, pending: {...DURABLE, ...backend.sandboxOwnership(), reservedMs: 60000}}));
   let answer = () => ({removed: false, attemptId: DURABLE.attemptId, code: 'cessation_unverified'});
   backend.reconcilePending = async pending => {proofs.push(structuredClone(pending));return answer(pending);};
   const restarted = await f.start('lender', {backend, shutdownProofMs: 1200, ...extra});
@@ -273,28 +284,28 @@ test('quit with no job keeps lending intent on for the next start', {timeout: 12
   assert.equal(saved.activeCircle, circle.id);
 });
 
-// Quota cleanup must not delay stopping independently executing borrower work.
-test('shutdown starts borrower Stop before awaiting a held quota observation', {timeout:120000}, async t => {
-  const source=createSyntheticPace50Source({start:Date.now()}),observe=source.observe.bind(source);
+// Cleanup of a held agent read must not delay stopping independently executing borrower work. The pace50 quota observation this
+// used to hold is retired (#480); the explicit agent refresh now waits on the identity probe, which is held here the same way.
+test('shutdown starts borrower Stop before awaiting a held explicit agent read', {timeout:120000}, async t => {
   let hold=false,entered,release;
   const started=new Promise(resolve=>{entered=resolve;});
   const gate=new Promise(resolve=>{release=resolve;});
-  source.observe=async args=>{
-    if(hold&&args.forceRefresh){entered();await gate;}
-    return observe(args);
+  const identityProbe=async({harnessNames})=>{
+    if(hold){entered();await gate;}
+    return {providers:harnessNames.map(id=>({harness_id:id,installed:true,signedIn:true}))};
   };
   t.after(()=>release());
-  const {lender}=await runningJob(t,{lendingPace50:{source,account_week_id:'synthetic-week-1'}});
+  const {lender}=await runningJob(t,{identityProbe});
   hold=true;
   const refreshing=fetch(lender.app.origin+'/api/agents/refresh',{method:'POST',
     headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify({agents:['codex']})});
-  await bounded(started,'explicit quota read started');
+  await bounded(started,'explicit agent read started');
   let closed=false;
   const closing=lender.app.close().then(()=>{closed=true;});
   try {
     await waitFor(()=>lender.backend.calls.some(([kind])=>['cancel','destroy'].includes(kind)),
       'borrower Stop before quota cleanup is released');
-    assert.equal(closed,false,'the app still owns and drains its held quota callback');
+    assert.equal(closed,false,'the app still owns and drains its held agent read');
   } finally {
     release();await closing;
     await refreshing.then(r=>r.arrayBuffer(),()=>{});

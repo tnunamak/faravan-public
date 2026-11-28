@@ -1,0 +1,42 @@
+name: Candidate install
+on:
+  workflow_dispatch:
+  push:
+    branches: [ff/t1-integ-1127, 'bar-hosted-*']
+  workflow_call:
+    inputs:
+      join-borrow:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  install:
+    name: ${{ matrix.platform }} candidate install
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            runner: ubuntu-latest
+          - platform: macOS
+            runner: macos-latest
+    # The join-and-borrow journey also runs a lender on the same runner. A lender reserves 4 GiB for the computer and
+    # 4 GiB per job (machineCapacity in lib/v1/lending-policy.mjs), so the 7 GB arm64 macos-latest runner can never lend.
+    # The 14 GB Intel runner can; the install-only check keeps arm64.
+    runs-on: ${{ inputs.join-borrow && matrix.platform == 'macOS' && 'macos-15-intel' || matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Checkout supplies verification code, never the running app. No build is done here.
+      - run: npm ci --ignore-scripts
+      - name: Verify candidate, install package, read Home
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: node scripts/bar-hosted-install.mjs "$RUNNER_TEMP/faravan-bar" "$CANDIDATE_SHA"
+      - name: Join and borrow with the installed app
+        if: ${{ inputs.join-borrow == true }}
+        run: node scripts/bar-hosted-borrow.mjs "$FARAVAN_BAR_INSTALL_ROOT" "$(mktemp -d /tmp/fb.XXXX)/borrow"
