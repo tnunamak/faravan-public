@@ -1,0 +1,18 @@
+name: Debug macOS join and borrow
+on:
+  push:
+    branches: [debug-r3-*]
+permissions:
+  contents: read
+jobs:
+  borrow:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node scripts/bar-hosted-install.mjs "$RUNNER_TEMP/faravan-bar" 599446751a0bb7628e5459323392542c29904480
+      - run: node scripts/bar-hosted-borrow.mjs "$FARAVAN_BAR_INSTALL_ROOT" "$(mktemp -d /tmp/fb.XXXX)/borrow"
