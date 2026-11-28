@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { appFixture, syntheticBackend } from '../helpers/v1-app-fixture.mjs';
+import {accountBackend, syntheticProvider, syntheticTransport} from '../helpers/synthetic-run-account.mjs';
 import { createSyntheticPace50Source } from '../helpers/pace50-synthetic-source.mjs';
 
 if (process.argv.includes('--fresh-app')) {
@@ -70,7 +71,7 @@ async function freshApp(installedRoot) {
   const cleanups=[];
   const options={hold:true,captureStream:true,liveMessage:'G2 agent is working on the deterministic change.',change:{path:'answer.txt',bytes:'the deterministic G2 change\n'}};
   const f=await appFixture({after:fn=>cleanups.push(fn)});
-  const backend=syntheticBackend(f.root,options);
+  const backend=accountBackend(syntheticBackend(f.root,options));
   const source=createSyntheticPace50Source({start:Date.now()});
   // This Ask-mode journey must work when the automatic estimate is unknown.
   if(process.env.FARAVAN_TEST_AUTOMATIC_EVIDENCE!=='1')delete source.objectiveInputFor;
@@ -100,7 +101,9 @@ async function freshApp(installedRoot) {
   let confirmStop,closing=false,providerSignedIn=true,rejectShutdown=false;
   const cancel=backend.cancel.bind(backend);
   backend.cancel=async handle=>{
-    if(!closing)await new Promise(resolve=>{confirmStop=resolve;});
+    // A completed account run is stopped again during verified cleanup. Only
+    // a still-running fake needs the journey's explicit stop confirmation.
+    if(!closing&&handle._fixtureRunning!==false)await new Promise(resolve=>{confirmStop=resolve;});
     confirmStop=null;
     return cancel(handle);
   };
@@ -113,7 +116,7 @@ async function freshApp(installedRoot) {
     catch(error){record.error=error.name;throw error;}
     finally{record.finishedAt=Date.now();}
   };
-  const {app}=await f.start('fresh',{home:process.env.FARAVAN_HOME,startApp,backend,pollMs:1000,approvalPollMs:5000,fetch:observeFetch,
+  const {app}=await f.start('fresh',{accountProviderConfigurations:[syntheticProvider],accountTransportFetch:syntheticTransport,home:process.env.FARAVAN_HOME,startApp,backend,pollMs:1000,approvalPollMs:5000,fetch:observeFetch,
     lendingPace50:{account_week_id:'synthetic-week-1',source},demandModel:null,
     ...(process.env.FARAVAN_TEST_AUTOMATIC_EVIDENCE==='1'?{}:{lendingQueueReader:async()=>({known:false})}),
     autoApprove:true,identityProbe:async({harnessNames})=>({providers:harnessNames.map(harness_id=>({harness_id,installed:true,signedIn:providerSignedIn}))})});
@@ -219,7 +222,7 @@ async function freshApp(installedRoot) {
         for(const cleanup of cleanups.reverse())await cleanup();
       } else throw new Error('Unknown fixture control: '+command);
       process.send({id,value},()=>{if(command==='shutdown')process.exit(0);});
-    } catch(error){process.send({id,error:error.stack});}
+    } catch(error){process.send({id,error:error.stack,errorCode:error.code??error.name});}
   });
   process.send({ready:{origin:app.origin,token:app.token,pid:process.pid,reportedPaths:paths,runtime:{app:fileURLToPath(appModule),node:process.execPath}}});
 }
