@@ -10,14 +10,18 @@
 // verification, and a clean shutdown. Every product action goes over HTTP from smoke.mjs.
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-import fs from 'node:fs';
 import {readOriginalStopAttempt} from './evidence.mjs';
 
 const cfg = JSON.parse(process.argv[2]);
 const helpers = pathToFileURL(cfg.src + '/tests/helpers/').href;
 const libs = pathToFileURL(cfg.src + '/lib/').href;
 const installedLib = pathToFileURL(cfg.installRoot + '/').href;
-const HOME = join(process.env.HOME, '.faravan');
+// The data home the installer recorded (smoke.mjs); local-lend.mjs passes none and keeps ~/.faravan.
+const HOME = cfg.dataHome ?? join(process.env.HOME, '.faravan');
+// Where the installed app resolves its data home by itself, so smoke.mjs can compare it with the installer's record.
+// Read before the test fixture loads: the fixture points HOME at a scratch folder of its own. Only the journey asks:
+// local-lend.mjs keeps its own ~/.faravan, which a public build's resolution would move.
+const appDataHome = cfg.dataHome ? (await import(installedLib + 'lib/local-state.mjs')).configHome() : null;
 const HAIKU = 'claude-haiku-5-5';
 const isLender = cfg.role === cfg.lender;
 
@@ -47,8 +51,9 @@ if (cfg.live) {
     identityProbe: async ({harnessNames}) => ({providers: harnessNames.map(harness_id => ({harness_id, installed: true, signedIn: true}))})};
   if (isLender) {
     const {createSyntheticPace50Source} = await import(helpers + 'pace50-synthetic-source.mjs');
-    const installedState = cfg.localLend ? {account: 'synthetic-account', account_week_id: 'synthetic-week-1'} : JSON.parse(fs.readFileSync(join(HOME, 'v1', 'lending-pace50-state.json'), 'utf8'));
-    const account = installedState.account, accountWeek = installedState.account_week_id;
+    // The installed app no longer writes lending-pace50-state.json (#480 moved lending to enrolled accounts). Its account
+    // and week were only labels for the harness's own synthetic meter, so both modes use fixed labels.
+    const account = 'synthetic-account', accountWeek = 'synthetic-week-1';
     const {parseGuardLine} = await import(libs + 'faravan-guard-host.mjs');
     holdOptions = {hold: false, change: {path: 'answer.txt', bytes: 'the smoke change\n'}, liveMessage: 'smoke agent is working',
       finalMessage: 'Grey waves fold to foam,\nsalt wind carries gull voices,\nthe tide keeps its time.', captureStream: true};
@@ -137,5 +142,5 @@ process.on('message', async ({id, command, payload}) => {
   }
 });
 
-process.send({ready: {origin: app.origin, token: app.token, pid: process.pid, reportedPaths,
+process.send({ready: {origin: app.origin, token: app.token, pid: process.pid, reportedPaths, appDataHome,
   installedAppModule: new URL(installedLib + 'lib/v1/app.mjs').pathname}});

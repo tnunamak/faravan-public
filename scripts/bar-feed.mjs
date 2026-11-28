@@ -1,6 +1,8 @@
 import {verifyManifest} from '../lib/v1/self-update.mjs';
 import {UPDATE_PUBLIC_KEY} from '../lib/v1/update-key.mjs';
 
+// The public source repo the candidate is exported to and built from; hosted bar runs live there.
+export const publicRepository='tnunamak/faravan';
 export const candidateURL='https://tnunamak.github.io/faravan-updates/candidate/update.json';
 // Promotion currently publishes the signed candidate at preview/ and marks its release latest.
 export const latestURL='https://tnunamak.github.io/faravan-updates/preview/update.json';
