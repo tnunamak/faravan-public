@@ -48,6 +48,7 @@ func (m Menu) Signature() string {
 
 type MenuInput struct {
 	Status AppStatus
+	AppPort int
 	Cards []ApprovalCard
 	Circles map[string]string
 	Now time.Time
@@ -224,8 +225,9 @@ func BuildMenu(in MenuInput) Menu {
 			if exec != "stopping" { add("stop", "Stop "+possessive(person)+" job…") }
 		}
 	}
-	nav := func(withOpen bool) {
-		if withOpen { add("open", "Open Faravan") }
+	nav := func() {
+		add("open", "Open Faravan")
+		if in.AppPort > 0 { note(localURL(in.AppPort, "/")) }
 		add("new", "New job…")
 		if exec == "idle" { add("jobs", "Jobs…") }
 	}
@@ -235,7 +237,7 @@ func BuildMenu(in MenuInput) Menu {
 		if in.GOOS != "windows" { add("account", "You…") }
 	}
 	if in.GOOS == "windows" {
-		status1(); add("open", "Open Faravan"); nav(false)
+		status1(); nav()
 		sep(); controls(); sep()
 		if today != "" { note(today) }
 		tail()
@@ -243,7 +245,7 @@ func BuildMenu(in MenuInput) Menu {
 		status1()
 		if today != "" { note(today) }
 		sep(); controls(); sep()
-		nav(true); tail()
+		nav(); tail()
 	}
 	sep()
 	// With lending off, quitting changes nothing worth a question. Otherwise it asks first (tray.mac-quit).

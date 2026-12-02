@@ -1,6 +1,7 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import { createTranscriptBuffer } from '../lib/v1/transcript.mjs';
 
 const normal = Array.from({length:30}, (_, i) => JSON.stringify({type:'assistant',message:{content:[{type:'text',text:`entry ${i}: `+'x'.repeat(2000)}]}})+'\n').join('');
@@ -29,6 +30,14 @@ test('base64 documents and Codex data URLs are omitted recursively', () => {
     {type:'input_image',omitted:true,media_type:'image/jpeg',bytes:data.length},
     {type:'input_file',omitted:true,media_type:'application/pdf',bytes:data.length},
   ]);
+});
+
+test('overflowing structured records do not expose an unparsed media prefix', () => {
+  const transcript=createTranscriptBuffer(), marker='INERTIMAGEBYTES';
+  transcript.append(JSON.stringify({content:[{type:'image',source:{type:'base64',media_type:'image/png',data:marker.repeat(100000)}}]})+'\n');
+  const view=transcript.snapshot();
+  assert.equal(view.truncated,true);
+  assert.doesNotMatch(view.text,new RegExp(marker));
 });
 
 for (const line of ['prefix '+'x'.repeat(100*1024),JSON.stringify({type:'assistant',message:{content:[{type:'text',text:'head '+'😀\\"'.repeat(30000)}]}})]) {
@@ -67,4 +76,30 @@ test('the 256KB tail drops whole lines and stays within its byte limit', () => {
   assert.ok(rows[0].i>0);
   assert.equal(rows.at(-1).i,199);
   assert.equal(view.truncated,true);
+});
+
+test('large transcript chunks cannot keep a caller allocation alive', () => {
+  const moduleURL = new URL('../lib/v1/transcript.mjs', import.meta.url).href;
+  for (const [before, after, sentinel] of [
+    ['live-prefix', '', 'live-prefix'],
+    ['', '\nlive-remainder-more-than-a-short-string', 'live-remainder-more-than-a-short-string'],
+    ['live-line-more-than-a-short-string\n', '\n', 'live-line-more-than-a-short-string'],
+  ]) {
+    const script = `
+      import {createTranscriptBuffer} from ${JSON.stringify(moduleURL)};
+      const buffer = createTranscriptBuffer();
+      buffer.append(${JSON.stringify(before)} + 'x'.repeat(96 * 1024 * 1024) + ${JSON.stringify(after)});
+      const view = buffer.snapshot();
+      if (!view.truncated || !view.text.includes(${JSON.stringify(sentinel)}) || Buffer.byteLength(view.text) > 256 * 1024) {
+        throw new Error('did not keep the expected bounded transcript');
+      }
+      const other = 'y'.repeat(96 * 1024 * 1024);
+      if (other.charCodeAt(other.length - 1) !== 121) throw new Error('probe did not allocate');
+      if (!buffer.snapshot().text.includes(${JSON.stringify(sentinel)})) throw new Error('transcript disappeared');
+      process.stdout.write('ok');`;
+    const result = spawnSync(process.execPath, ['--max-old-space-size=160', '--input-type=module', '--eval', script],
+      {encoding:'utf8', timeout:30_000, env:{...process.env, NODE_OPTIONS:''}});
+    assert.equal(result.status, 0, `${sentinel}: ${result.error ?? result.stderr}`);
+    assert.equal(result.stdout, 'ok');
+  }
 });

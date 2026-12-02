@@ -19,12 +19,14 @@ export function ConnectionBanner({ vm, onRetry }) {
 // "A new version is ready": a toast with one button. It never reloads by itself.
 export function UpdateToast({ vm, onOpenUpdates }) {
   if (!vm) return null;
+  const onAction = vm.actionKind === 'reload' ? () => location.reload()
+    : vm.actionKind === 'updates' ? onOpenUpdates : null;
   return (
     <div class="toast-wrap ph-no-capture" data-telemetry-private="shell-states">
       <div class="toast" role="status">
         <Icon name={vm.icon} />
         <span class="grow">{vm.text}</span>
-        {vm.action && <button type="button" class="btn btn-secondary" onClick={vm.actionKind === 'updates' ? onOpenUpdates : () => location.reload()}>{vm.action}</button>}
+        {vm.action && onAction && <button type="button" class="btn btn-secondary" onClick={onAction}>{vm.action}</button>}
       </div>
     </div>
   );

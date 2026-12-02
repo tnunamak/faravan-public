@@ -245,13 +245,15 @@ test('account fields in job content never select an account',async t=>{
    await assert.rejects(f.backend.prepare({...f.job,...field}),error=>error.code==='policy_unenforceable');
    assert.equal(f.calls.slice(start).some(c=>['create','run','secret','exec'].includes(c.args[0])),false);
  }
- // runJob forwards only its own accountKey parameter, never a field of the job spec.
+ // Invalid job metadata is rejected before preparation. Only the trusted caller's option selects an account.
  const {runJob}=await import('../lib/executor.mjs');const seen=[];
  const backend={admitJob:async()=>({ok:true,enforced_limits:[],unenforced:[]}),probeCapabilities:async()=>({available:true}),
    prepare:async(spec,options)=>{seen.push(options);throw Object.assign(new Error('stop'),{code:'stop',cleanup_receipt:{removed:true}});}};
- await assert.rejects(runJob({jobSpec:{...f.job,accountKey:key},frameJob:{harnessId:'claude-code-subscription',prompt:'x',args:[],accountKey:key},backend}));
+ await assert.rejects(runJob({jobSpec:{...f.job,accountKey:key},frameJob:{harnessId:'claude-code-subscription',prompt:'x',args:[],accountKey:key},backend}),{code:'invalid_job_spec'});
+ assert.equal(seen.length,0);
+ await assert.rejects(runJob({jobSpec:f.job,frameJob:{harnessId:'claude-code-subscription',prompt:'x',args:[],accountKey:key},backend}),{code:'stop'});
  assert.equal(seen[0]?.accountKey,undefined);
- await assert.rejects(runJob({jobSpec:f.job,frameJob:{harnessId:'claude-code-subscription',prompt:'x',args:[]},accountKey:key,backend}));
+ await assert.rejects(runJob({jobSpec:f.job,frameJob:{harnessId:'claude-code-subscription',prompt:'x',args:[]},accountKey:key,backend}),{code:'stop'});
  assert.equal(seen[1]?.accountKey,key);
  // The bare default key prepares exactly as before; any other key that names no added account never prepares.
  await assert.rejects(runJob({jobSpec:f.job,frameJob:{harnessId:'claude-code-subscription',prompt:'x',args:[]},accountKey:'claude',backend}));

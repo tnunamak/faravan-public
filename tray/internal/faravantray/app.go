@@ -315,7 +315,7 @@ func (c LocalClient) discover(ctx context.Context, now time.Time, loc *time.Loca
 				// A failed ChatGPT read makes the whole list unknown, so the tracker never reports a false "gone".
 				if extra, err := c.AppClient.ChatgptApprovals(ctx, info); err == nil { connection.Cards = append(connection.Cards, extra...) } else { connection.CardsKnown = false }
 			}
-			connection.Menu = BuildMenu(MenuInput{Status:status, Cards:connection.Cards, Circles:connection.Circles, Now:now, Loc:loc, GOOS:goos})
+			connection.Menu = BuildMenu(MenuInput{Status:status, AppPort:info.Port, Cards:connection.Cards, Circles:connection.Circles, Now:now, Loc:loc, GOOS:goos})
 		}
 		return connection
 	}

@@ -3,14 +3,16 @@ import {displayVisible} from './display-visibility.mjs';
 // apart (longer after a slow read); a person's own action (`force`) never waits for that spacing.
 // `run(signal)` reports 'ok', 'failed' (retried here with doubling delays) or 'cancelled'; `load` resolves with it.
 export function createReadQueue(run,{minInterval=5000,maxInterval=30000,whileHidden=false}={}) {
-  let running=null,followUp=null,followUpForce=false,waiting=null,retryTimer=null,controller=null;
+  let running=null,followUp=null,followUpForce=false,waiting=null,retryTimer=null,controller=null,stopWaiting=null;
   let nextAt=0,attempt=0,stopped=false;
   function start() {
     clearTimeout(retryTimer);retryTimer=null;
     controller=new AbortController();const started=Date.now();
+    const cancellation=new Promise(resolve=>{stopWaiting=()=>resolve('cancelled');});
     running=(async()=>{
       let outcome;
       try {outcome=await run(controller.signal);} catch {outcome='failed';}
+      if(stopped)return 'cancelled';
       const elapsed=Date.now()-started;
       let retryAt=0;
       if(outcome==='ok')attempt=0;
@@ -22,7 +24,8 @@ export function createReadQueue(run,{minInterval=5000,maxInterval=30000,whileHid
       }
       nextAt=Math.max(retryAt,started+Math.min(maxInterval,Math.max(minInterval,2*elapsed)));
       return outcome;
-    })().finally(()=>{running=null;});
+    })();
+    running=Promise.race([running,cancellation]).finally(()=>{running=null;stopWaiting=null;});
     return running;
   }
   function load({force=false}={}) {
@@ -47,7 +50,8 @@ export function createReadQueue(run,{minInterval=5000,maxInterval=30000,whileHid
   function stop() {
     globalThis.document?.removeEventListener('visibilitychange',visible);
     stopped=true;clearTimeout(retryTimer);retryTimer=null;
-    if(waiting){clearTimeout(waiting.timer);waiting.resolve();waiting=null;}
+    if(waiting){clearTimeout(waiting.timer);waiting.resolve('cancelled');waiting=null;}
+    stopWaiting?.();
     controller?.abort();
   }
   return {load,stop};

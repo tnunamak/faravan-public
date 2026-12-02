@@ -1,0 +1,10 @@
+[Unit]
+Description=Recover interrupted Faravan CI work
+
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=60
+Unit=faravan-ci-reaper.service
+
+[Install]
+WantedBy=timers.target

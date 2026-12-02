@@ -95,21 +95,32 @@ function fakeBackend() {
 }
 const argv = ['python3', '-c', 'print(1)'];
 
-test('a turn is returned at the hold bound once, even when the stuck work settles later', async () => {
+test('a hold timeout releases the caller and keeps the turn until the work settles', async () => {
   const clock = manualTimers();
   const gate = createDaemonGate({maxWaitMs: 10 ** 9, setTimer: clock.setTimer, clearTimer: clock.clearTimer});
   const stuck = deferred();
   const first = gate.run(() => stuck.promise, {holdMs: 100}).catch(error => error);
-  const second = gate.run(() => new Promise(() => {}), {holdMs: 100}).catch(error => error);
+  let secondRan = false;
+  const second = gate.run(() => { secondRan = true; return 'second'; });
   await flush();
-  clock.fireWhere(100); // the first holder's bound; the second then takes the turn
+  clock.fireWhere(100);
   assert.equal((await first).code, 'daemon_hold_timeout');
   await flush();
-  assert.equal(gate.busy, true, 'the second holder has the turn');
-  stuck.resolve(); await flush();
-  assert.equal(gate.busy, true, 'the first holder settling late does not release the second holder\'s turn');
-  clock.fireWhere(100);
-  assert.equal((await second).code, 'daemon_hold_timeout');
+  assert.equal(gate.busy, true, 'the underlying work still owns the turn');
+  assert.equal(secondRan, false);
+  assert.equal(gate.waiting, 1);
+  stuck.resolve();
+  assert.equal(await second, 'second');
+  assert.equal(gate.busy, false);
+});
+
+test('invalid hold bounds are refused before starting daemon work', async () => {
+  const gate = createDaemonGate();
+  let ran = false;
+  for (const holdMs of [0, -1, 1.5, NaN, Infinity]) {
+    await assert.rejects(gate.run(() => { ran = true; }, {holdMs}), /invalid daemon gate hold bound/);
+  }
+  assert.equal(ran, false);
   assert.equal(gate.busy, false);
 });
 

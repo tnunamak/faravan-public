@@ -48,6 +48,28 @@ test('stop aborts the read, frees waiting callers and leaves no timer to start a
   t.mock.timers.tick(120000);await flush();assert.equal(starts,1);
   await queue.load();assert.equal(starts,1,'a stopped queue reads nothing');
 });
+test('stop settles caller waits even when the transport ignores abort',async t=>{
+  clock(t);
+  let starts=0, settle;
+  const queue=createReadQueue(()=>{starts++;return new Promise(resolve=>{settle=resolve;});});
+  const results=[];
+  queue.load().then(value=>results.push(value));
+  queue.load({force:true}).then(value=>results.push(value));
+  queue.stop();
+  await flush();
+  assert.deepEqual(results,['cancelled','cancelled']);
+  settle('ok');
+  await flush();
+  assert.equal(starts,1);
+});
+test('stop returns a cancelled outcome to a load still in the spacing window',async t=>{
+  clock(t);
+  const queue=createReadQueue(async()=>'ok');
+  assert.equal(await queue.load(),'ok');
+  const waiting=queue.load();
+  queue.stop();
+  assert.equal(await waiting,'cancelled');
+});
 test('load resolves with the read outcome, so a caller can tell a failed read from a good one',async t=>{
   clock(t);let outcome='failed';
   const queue=createReadQueue(async()=>outcome);

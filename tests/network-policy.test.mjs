@@ -46,6 +46,19 @@ test('a probe target is something the resource matches, on the port the rule nam
   assert.equal(probeTarget('10.0.0.0/8'), '10.0.0.0');
 });
 
+test('policy probes reject a URL as a malformed resource', () => {
+  assert.throws(()=>probeTarget('https://example.test/path'),/network resource/);
+  const rule={id:'global',applies_to:'all',decision:'allow',resource_type:'network',status:'active',resources:['https://example.test/path']};
+  assert.equal(parsePolicyListing(JSON.stringify({rules:[rule]}),'s1'),null);
+});
+
+test('an omitted agent allowance is deny-all for a verified inherited listing', () => {
+  const inherited=['registry.npmjs.org'];
+  assert.deepEqual(planNetworkDeny({inherited}).deny,inherited);
+  assert.deepEqual(planNetworkDeny({inherited,agent:[]}).deny,inherited);
+  assert.throws(()=>planNetworkDeny({agent:[]}),/verified inherited/);
+});
+
 const inherited = SBX_GLOBAL_RULES.flatMap(rule => rule.resources);
 
 test('against the real sbx 0.48 default, a provider-only plan denies nearly everything and keeps the provider', () => {
@@ -91,6 +104,19 @@ test('the policy listing is read per sandbox: inherited, own allows with their i
     { id: 'fs', applies_to: 'all', decision: 'allow', resource_type: 'filesystem:read', status: 'active', resources: ['**'] }] });
   assert.deepEqual(parsePolicyListing(stdout, 's1'), { inheritedAllow: ['a.com:443'], ownAllow: [{ id: 'k', resources: ['kit.com:443'] }], ownDeny: ['10.0.0.0/8'] });
   for (const bad of ['', 'not json', '{}', '{"rules":"x"}']) assert.equal(parsePolicyListing(bad, 's1'), null);
+});
+
+test('a deficient active network rule cannot serve as a partial policy listing', () => {
+  const good={id:'rule',applies_to:'sandbox:s1',decision:'allow',resource_type:'network',status:'active',resources:['a.test:443']};
+  const malformed=[{resources:[123]}, {resources:undefined}, {decision:'maybe'}, {id:undefined}, {applies_to:undefined}];
+  for(const fields of malformed){
+    const bad={...good,...fields};
+    assert.equal(parsePolicyListing(JSON.stringify({rules:[good,bad]}),'s1'),null,JSON.stringify(bad));
+  }
+  const unrelated=[{...good,applies_to:'sandbox:s2',resources:[123]},
+    {...good,status:'inactive',resources:[123]}, {...good,resource_type:'filesystem:read',resources:[123]}];
+  assert.deepEqual(parsePolicyListing(JSON.stringify({rules:[good,...unrelated]}),'s1'),
+    {inheritedAllow:[],ownAllow:[{id:'rule',resources:['a.test:443']}],ownDeny:[]});
 });
 
 test('kit hosts are denied on all their inherited and own ports', () => {

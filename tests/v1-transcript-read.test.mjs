@@ -19,6 +19,20 @@ async function setup(t,overrides={}) {
   return {ops:createJobOperations({device,home}),counts,client,view,meta:createJobMetaStore(join(home,'v1')),input:{digest,circle:circle.id}};
 }
 
+test('progress rejects malformed cursors before selecting a coordinator', async t => {
+  const calls = [];
+  const f = await setup(t, {fetchProgress: async (...args) => { calls.push(args); return {entries:[]}; }});
+  const signal = new AbortController().signal;
+  for (const after of ['abc', '', '42', '1e3', null, false, [], {}, NaN, Infinity, -1, 1.5, 1_000_000_000]) {
+    await assert.rejects(f.ops.progress({...f.input, after}, {signal}), /cursor/i);
+  }
+  assert.equal(f.counts.clients, 0);
+  for (const after of [undefined, 1, 999_999_999]) {
+    await f.ops.progress({...f.input, after}, {signal});
+    assert.deepEqual(calls.at(-1), [digest, {after:after ?? 0, signal}]);
+  }
+});
+
 test('transcript state selects one client and starts job and relay reads together',{timeout:5000},async t=>{
   const job=Promise.withResolvers(),relay=Promise.withResolvers(),both=Promise.withResolvers(),started=[];
   const begin=name=>{started.push(name);if(started.length===2)both.resolve();};

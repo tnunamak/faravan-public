@@ -30,7 +30,7 @@ Git is needed only for the Git-project path; **No project** jobs do not need Git
 The landing page may differ from the labels below. Use the paste-in route if opening the invitation does not open Faravan.
 
 1. Get a fresh private invitation from your friend. A circle's public address is not an invitation.
-2. Open **Circles → Join with an invitation** in Faravan. Paste the invitation and choose **Review invitation**.
+2. Open **Circles → Join with an invitation** in Faravan. Paste the whole invitation link, including everything after the `#`: a short link without that part does not open. Then choose **Review invitation**.
 3. Check the inviter and circle, then choose **Join circle**. If you only borrow, [check that Lending is off](team-onboarding.md#turn-lending-on-and-choose-a-mode); fresh saved On settings do not let jobs start until requirements are met.
 4. Joining submits a request; it does not approve membership. If approval is needed, compare the **Match code** directly with the circle owner. Ask the owner to check the request and ask when the host will be online if it is offline. Choose **Check approval** when the host is available. Wait for approved membership before sending work. The host must be online to send jobs and fetch results.
 

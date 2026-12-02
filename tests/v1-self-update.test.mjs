@@ -116,6 +116,31 @@ test('versions only move forward', () => {
   assert.equal(isNewer('garbage', '0.1.0'), false);
 });
 
+test('a checked older release cannot replace a newer installed release', async t=>{
+  const s=await setup(t);
+  const {manifest:older}=await s.updater.check();
+  const version='0.3.0';
+  serveRelease(s,{version,released:'2026-10-19T11:30:00Z',tarball:await tarballFor(s.root,version)});
+  const {manifest:newer}=await s.updater.check();
+  await s.updater.stage(newer);await s.updater.apply(newer);
+  serveRelease(s,{version:older.version,released:older.released,tarball:await readFile(join(s.root,'faravan_0.2.0.tar.gz'))});
+  await s.updater.stage(older);
+  await assert.rejects(s.updater.apply(older),{code:'metadata_rollback'});
+  assert.equal(await s.version(),version);
+  assert.equal(await readFile(join(s.installDir+'.prev','VERSION'),'utf8'),'0.1.0\n');
+});
+
+test('a retry recognizes the exact already applied release without another swap', async t=>{
+  const smokes=[],s=await setup(t,{smoke:async dir=>{smokes.push(dir);}});
+  const {manifest}=await s.updater.check();
+  await s.updater.stage(manifest);await s.updater.apply(manifest);
+  assert.deepEqual(await s.updater.apply(manifest),{status:'already-applied'});
+  assert.deepEqual(smokes,[s.installDir+'.next',s.installDir]);
+  assert.equal(await readFile(join(s.installDir+'.prev','VERSION'),'utf8'),'0.1.0\n');
+  await assert.rejects(s.updater.apply({...manifest,sha256:'f'.repeat(64)}),{code:'metadata_rollback'});
+  assert.equal(await s.version(),manifest.version);
+});
+
 test('a manifest verifies only against the key that signed it', () => {
   const a = keys(), b = keys();
   const {bytes, signature} = buildSignedManifest({tarball: Buffer.from('x'), version: '1.0.0', tarballUrl: 'u', privateKeyPem: a.priv});
@@ -694,6 +719,39 @@ test('the release floor is never below the installed version', () => {
 test('a download that times out surfaces as an update error, not a raw timeout', async () => {
   const fetch = async () => { throw new DOMException('The operation timed out.', 'TimeoutError'); };
   await assert.rejects(getUpdateBytes(fetch, 'https://example.test/update.json', 1024), {code: 'fetch_failed'});
+});
+
+test('an oversized declared update refuses immediately even if the response cannot finish closing', async () => {
+  let cancellation=0;
+  const response=new Response(new ReadableStream({cancel(){cancellation++;return new Promise(()=>{});}}),
+    {headers:{'content-length':'1025'}});
+  const outcome=await Promise.race([
+    getUpdateBytes(async()=>response,'https://example.test/update.json',1024).catch(error=>error.code),
+    new Promise(resolve=>setImmediate(resolve,'still waiting')),
+  ]);
+  assert.equal(outcome,'too_large');
+  assert.equal(cancellation,1);
+});
+
+test('a staged Linux update can only be applied with the manifest for those exact bytes',async t=>{
+  const s=await setup(t);
+  const original=(await s.updater.check()).manifest;
+  await s.updater.stage(original);
+  const replacementRoot=join(s.root,'replacement');
+  const baseline=await tarballFor(replacementRoot,original.version);
+  // A second archive of the same version has distinct script contents and signed bytes.
+  await writeFile(join(replacementRoot,'pack-'+original.version,'usr/lib/faravan/bin/faravan'),'#!/bin/sh\necho replacement\n');
+  const packed=join(replacementRoot,'replacement.tar.gz');
+  await run('tar',['-czf',packed,'-C',join(replacementRoot,'pack-'+original.version),'usr']);
+  const replacement=await readFile(packed);
+  assert.notDeepEqual(replacement,baseline);
+  serveRelease(s,{version:original.version,released:'2026-10-19T11:01:00Z',tarball:replacement});
+  const latest=(await s.updater.check()).manifest;
+  assert.notEqual(latest.sha256,original.sha256);
+  await assert.rejects(s.updater.apply(latest),{code:'bad_tarball'});
+  await s.updater.stage(latest);
+  await s.updater.apply(latest);
+  assert.match(await readFile(join(s.installDir,'bin/faravan'),'utf8'),/echo replacement/);
 });
 
 test('Quit beginning during update preparation fences the actual install swap and permits retry after refusal',async t=>{

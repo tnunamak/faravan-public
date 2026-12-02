@@ -64,6 +64,34 @@ test('dry run reports what would happen and creates nothing', { timeout: 30000 }
   assert.equal(git(repo.dir, 'for-each-ref'), before);
 });
 
+test('scratch cleanup failure preserves preview, publication and original refusal', {timeout:30000}, async t => {
+  const {f,repo,id,circle}=await scenario(t);
+  const warnings=[];
+  t.mock.method(console,'warn',message=>warnings.push(message));
+  const paths=[];
+  const operations={removeScratch:async path=>{
+    paths.push(path);
+    t.after(()=>rm(path,{recursive:true,force:true}));
+    throw Object.assign(new Error('private fixture diagnostic'),{code:'EACCES'});
+  }};
+  const input={digest:id,circle,repo:repo.dir,deviceOptions:{home:await f.home('owner'),origin:null,ensureDefault:false}};
+  const preview=await applyResult({...input,dryRun:true},operations);
+  assert.equal(preview.status,'dry_run');
+  const actual=await applyResult(input,operations);
+  assert.equal(actual.status,'applied');
+  assert.equal(git(repo.dir,'rev-parse',actual.branch),actual.commit);
+  const stale=Buffer.from('diff --git a/src/a.txt b/src/a.txt\nindex 1111111..2222222 100644\n--- a/src/a.txt\n+++ b/src/a.txt\n@@ -1,3 +1,3 @@\n nope\n-not there\n+changed\n x\n');
+  const invalid=await scenario(t,{patch:stale});
+  await assert.rejects(applyResult({digest:invalid.id,circle:invalid.circle,repo:invalid.repo.dir,
+    deviceOptions:{home:await invalid.f.home('owner'),origin:null,ensureDefault:false}},operations),{code:'patch_conflict'});
+  assert.equal(warnings.length,3);
+  for(const [i,warning] of warnings.entries()){
+    assert.ok(warning.includes(paths[i]));
+    assert.match(warning,/EACCES/);
+    assert.doesNotMatch(warning,/private fixture diagnostic/);
+  }
+});
+
 test('apply creates a new branch at the base with a commit built from the prompt and receipt', { timeout: 30000 }, async t => {
   const { f, repo, id } = await scenario(t);
   const result = await run(f, repo.dir, [id, '--json']);

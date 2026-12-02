@@ -265,7 +265,7 @@ function signedInvitation({lan = false, expired = false, name = 'Weekend project
   const root = generateKeyPairSync('ed25519'), invitationKey = generateKeyPairSync('ed25519');
   const publicBytes = root.publicKey.export({format:'der', type:'spki'}).subarray(-32);
   const fingerprint = 'sha256:' + createHash('sha256').update(publicBytes).digest('hex');
-  const origin = lan ? 'http://10.23.1.2:4000' : 'https://circle.example';
+  const origin = lan ? 'https://10.23.1.2:4000' : 'https://circle.example';
   const payload = {
     schema:'faravan.invite.v1', circle:'00000000-0000-4000-8000-000000000000',
     coordinator:origin, root_fingerprint:fingerprint, root_public_key:encode(publicBytes),
@@ -280,7 +280,7 @@ function signedInvitation({lan = false, expired = false, name = 'Weekend project
   return {link:origin+'/join#invite='+encode(canonical({invite,invite_private_seed:seed})),seed,invite};
 }
 test('LAN notice markup is shown only for a decoded invitation with lan_mode true', () => {
-  const warning = 'This circle uses your local network without encryption; people on the same network could read uploaded code.';
+  const warning = 'This circle encrypts connections on your local network and checks the hosting computer’s identity.';
   assert.ok(page.includes('<p id="lan-notice" class="note" hidden>' + warning + '</p>'));
   const lan = signedInvitation({ lan: true, expiresAt: '2099-10-10T09:00:00Z' });
   assert.equal(render(lan.link.slice(lan.link.indexOf('#'))).element('lan-notice').hidden, false);
@@ -313,11 +313,11 @@ test('local app previews signed invites without enrollment and requires explicit
     });req.on('error',reject);req.end(JSON.stringify(body));
   });
   const lan=signedInvitation({lan:true}),secure=signedInvitation();
-  const warning='This circle uses your local network without encryption; people on the same network could read uploaded code.';
+  const warning='This circle encrypts connections on your local network and checks the hosting computer’s identity.';
   const preview=await post('join-preview',{link:lan.link});
   assert.equal(preview.status,200);assert.equal(preview.body.name,'Weekend projects');
   assert.equal(preview.body.lanMode,true);assert.equal(preview.body.warning,warning);
-  assert.equal(preview.body.origin,'http://10.23.1.2:4000');
+  assert.equal(preview.body.origin,'https://10.23.1.2:4000');
   assert.equal(joined.length,0);
   assert.ok(!preview.text.includes(lan.seed));assert.ok(!preview.text.includes(lan.link));
   for(const acknowledgedWarning of [undefined,false,'true',1]) {
@@ -334,7 +334,7 @@ test('local app previews signed invites without enrollment and requires explicit
   assert.deepEqual(joined,[lan.link,secure.link]);
   const forged=JSON.parse(Buffer.from(lan.link.split('#invite=')[1],'base64url').toString());
   forged.invite.payload.display_name='Forged circle';
-  const forgedLink='http://10.23.1.2:4000/join#invite='+encode(canonical(forged));
+  const forgedLink='https://10.23.1.2:4000/join#invite='+encode(canonical(forged));
   for(const link of ['malformed',signedInvitation({expired:true}).link,forgedLink]) {
     for(const path of ['join-preview','join']) assert.ok((await post(path,{link,acknowledgedWarning:true})).status>=400);
   }
@@ -574,10 +574,10 @@ test('short link: a hanging lookup times out, and invite_used has its own remedy
 test('short link: the LAN notice appears only for a verified lan_mode invitation', async () => {
   const lan = shortFixture();
   const key = p.privateKeyFromSeed(SEED), root = p.generateRootKeyPair().privateKey;
-  const envelope = p.createInvite({ circle: randomUUID(), coordinator: 'http://10.23.1.2:4000', invite_id: randomUUID(), lan_mode: true,
+  const envelope = p.createInvite({ circle: randomUUID(), coordinator: 'https://10.23.1.2:4000', invite_id: randomUUID(), lan_mode: true,
     invite_public_key: p.exportPublicKey(key), created_at: lan.envelope.payload.created_at, expires_at: lan.envelope.payload.expires_at, display_name: 'Kitchen' }, root);
   const publication = { code: 'abcde23456', envelope, invite_binding: p.createInviteBinding(envelope, key) };
-  const view = render('#' + SEED_TEXT, true, script, { pathname: '/i/abcde23456', origin: 'http://10.23.1.2:4000',
+  const view = render('#' + SEED_TEXT, true, script, { pathname: '/i/abcde23456', origin: 'https://10.23.1.2:4000',
     globals: { fetch: respond(publication).fetch, crypto: webcrypto } });
   await view.ready;
   assert.equal(view.element('lan-notice').hidden, false);

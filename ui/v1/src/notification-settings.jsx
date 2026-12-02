@@ -2,6 +2,7 @@ import {errorMessage} from './helpers.mjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Card, Switch } from './ds/index.mjs';
 import { notificationSettingsVM, createNotificationSettingsEditor } from './notification-settings-model.mjs';
+import { guardBeforeUnload } from './unsaved-changes.mjs';
 
 export function NotificationSettings({api, initialSettings = null}) {
   const [editorState, setEditorState] = useState({saved:initialSettings, draft:null, status:'idle', error:'', notice:''});
@@ -38,6 +39,7 @@ export function NotificationSettings({api, initialSettings = null}) {
 
   const settings = draft ?? saved;
   const dirty = editor.current.dirty;
+  useLayoutEffect(() => dirty ? guardBeforeUnload(window) : undefined, [dirty]);
 
   async function save() {
     focusOutcome.current = true;

@@ -21,6 +21,13 @@ test('agent choices come only from ready agents in the circle, with lender effor
   assert.deepEqual(circleAgents({lenders:[{keyId:'someone'}]}), []);
   assert.deepEqual(circleAgents(null), []);
 });
+test('lending details do not offer agents from computers which are not ready', () => {
+  const agents=[{adapter:'codex',readiness:'ready'}];
+  for(const state of ['paused','outside','resting','done','blocked','update','starting','running','polled']){
+    const lenders=[{state,agents},{state:'ready',agents:[{adapter:'claude-code-subscription',readiness:'ready'}]}];
+    assert.deepEqual(circleAgents({lenders}),[{id:'claude-code',effort:null,here:false}],state);
+  }
+});
 
 test('a fresh composer uses the device-selected confirmed circle instead of the first list entry',()=>{
  const available=[{id:'a',origin:'https://a',membershipProjection:approvedMembership},

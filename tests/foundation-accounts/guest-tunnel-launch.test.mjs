@@ -60,6 +60,8 @@ test('a clean install with no hostname configured runs a broker-backed job throu
   backend.start=async(h,opts)=>{
     if(h._entrypoint.startsWith('env ')){
       guestSaw=h._entrypoint;
+      assert.match(guestSaw,/'NO_PROXY=127\.0\.0\.1'/);
+      assert.match(guestSaw,/'no_proxy=127\.0\.0\.1'/);
       const key=/JOB_KEY=([^']+)/.exec(h._entrypoint)[1],base=/BASE_URL=([^']+)/.exec(h._entrypoint)[1];
       assert.equal(tunnels.live,1,'the tunnel is open while the agent runs');
       assert.ok(base.startsWith(tunnelOrigin+'/api/account-proxy/codex'),base);

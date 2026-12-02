@@ -24,16 +24,18 @@ Hosting uses v1; the preview shared-token runtime has been retired.
 
 ## LAN transport
 
-LAN selection discovers a private IPv4 or link-local interface. A public
-interface is skipped. HTTP LAN permission is recorded in signed
-provisioning, roster, invitations and request proofs. Every request
-remains signed and replay-protected. Joiners see:
+LAN selection discovers a private IPv4 or link-local interface and serves HTTPS.
+The host presents a self-signed Ed25519 certificate made from its device key.
+Invitations carry `coordinator_key_id` only in the private fragment; short-link
+lookup checks that pin before reading the publication. After enrollment, each
+connection checks the signed roster's `coordinator_key_id` (or the signed member
+key for a member origin). Clients present their own device certificates. Request
+signatures and replay protection remain mandatory.
 
-> This circle uses your local network without encryption; people on the same network could read uploaded code.
-
-For a manually selected LAN origin, `circle create ORIGIN --lan` also
-allows valid .local names and link-local IPv6. Internet-facing HTTP remains
-forbidden. LAN mode is a deliberate confidentiality trade-off, not TLS.
+HTTP is accepted only on literal loopback addresses. Existing HTTP LAN circles
+must be recreated with an HTTPS origin; their signed origin cannot change silently.
+Public Gozar routes keep normal HTTPS certificate verification and forward to a
+loopback listener. They do not provide device-key pinning through the provider.
 
 ## Re-running and recovery
 

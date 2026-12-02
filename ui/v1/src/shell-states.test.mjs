@@ -60,7 +60,7 @@ test('updateVM shows a toast only when the API says an update is ready', () => {
   assert.equal(updateVM({}), null);
   assert.equal(updateVM({update:{ready:false}}), null);
   assert.deepEqual(updateVM({update:{ready:true, version:'1.5.1'}}),
-    {icon:'refresh', text:'A new version of Faravan is ready.', action:'Reload', version:'1.5.1'});
+    {icon:'refresh', text:'A new version of Faravan is ready.', action:'Reload', actionKind:'reload', version:'1.5.1'});
 });
 
 test('the connection strip is a status with a named action', () => {
@@ -122,4 +122,12 @@ test('an update restart announces automatic reconnection without a premature rel
   assert.equal(vm.action,null);
   const html=renderFixture(UpdateToast,{vm});
   assert.doesNotMatch(html,/<button/);
+});
+
+test('unrecognized update actions never offer a reload', () => {
+  for (const actionKind of [undefined, 'unexpected']) {
+    const html = renderFixture(UpdateToast, {vm:{text:'Update available.', action:'Review', actionKind}});
+    assert.match(renderedText(html), /Update available/);
+    assert.doesNotMatch(html, /<button/);
+  }
 });

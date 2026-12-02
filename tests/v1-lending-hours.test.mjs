@@ -1,6 +1,7 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import { effectiveState, lendingHours, validateSchedule } from '../lib/v1/lending-state.mjs';
 import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 
@@ -13,6 +14,17 @@ const project=(now,extra={})=>{
   return effectiveState({...ready,now,outsideNextStart:hours.inside?null:hours.until,...extra});
 };
 
+test('an omitted schedule zone follows the local clock while explicit UTC stays UTC', () => {
+  const moduleURL = new URL('../lib/v1/lending-state.mjs', import.meta.url).href;
+  const script = `import {lendingHours} from ${JSON.stringify(moduleURL)};
+    const schedule={days:[1],from:'09:00',to:'17:00',weekends_all_day:false};
+    const now=Date.parse('2026-11-16T09:00Z');
+    console.log(JSON.stringify([lendingHours(schedule,now),lendingHours(schedule,now,'UTC')]));`;
+  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module','--eval',script],
+    {env:{...process.env,TZ:'America/Los_Angeles'},encoding:'utf8'}));
+  assert.deepEqual(result, [{inside:false, until:Date.parse('2026-11-16T17:00Z')}, {inside:true, until:null}]);
+});
+
 test('lending hours time table: exact bounds, overnight days, next start and weekends',()=>{
   for(const [date,inside,until] of [
     ['2026-10-19T21:59:59Z',false,'2026-10-19T22:00:00Z'],
@@ -24,11 +36,11 @@ test('lending hours time table: exact bounds, overnight days, next start and wee
     ['2026-10-26T05:00:00Z',false,'2026-10-26T22:00:00Z'], // Sunday night is not in the days
   ]) {
     const now=Date.parse(date);
-    assert.deepEqual(lendingHours(schedule,now),{inside,until:until?Date.parse(until):null},date);
+    assert.deepEqual(lendingHours(schedule,now,'UTC'),{inside,until:until?Date.parse(until):null},date);
     assert.equal(project(now).intent.state,inside?'ready':'outside');
   }
-  assert.deepEqual(lendingHours({...schedule,weekends_all_day:true},Date.parse('2026-10-24T12:00Z')),{inside:true,until:null});
-  assert.deepEqual(lendingHours({...schedule,days:[1],from:'09:00',to:'17:00'},Date.parse('2026-10-19T17:00Z')),
+  assert.deepEqual(lendingHours({...schedule,weekends_all_day:true},Date.parse('2026-10-24T12:00Z'),'UTC'),{inside:true,until:null});
+  assert.deepEqual(lendingHours({...schedule,days:[1],from:'09:00',to:'17:00'},Date.parse('2026-10-19T17:00Z'),'UTC'),
     {inside:false,until:Date.parse('2026-10-26T09:00Z')});
 });
 test('hours use the configured zone, including DST gaps, repeated minutes and a 6:59 AM start',()=>{
@@ -38,8 +50,8 @@ test('hours use the configured zone, including DST gaps, repeated minutes and a 
   assert.deepEqual(lendingHours({...spring,from:'01:30',to:'01:45'},Date.parse('2026-11-01T05:50Z'),'America/New_York'),
     {inside:false,until:Date.parse('2026-11-01T05:30Z')+3600000}); // fall back: the first 01:30 EDT is 05:30Z
   const early={days:[1],from:'06:59',to:'08:00',weekends_all_day:false};
-  assert.deepEqual(lendingHours(early,Date.parse('2026-10-19T06:58:59Z')),{inside:false,until:Date.parse('2026-10-19T06:59:00Z')});
-  assert.deepEqual(lendingHours(early,Date.parse('2026-10-19T06:59:00Z')),{inside:true,until:null});
+  assert.deepEqual(lendingHours(early,Date.parse('2026-10-19T06:58:59Z'),'UTC'),{inside:false,until:Date.parse('2026-10-19T06:59:00Z')});
+  assert.deepEqual(lendingHours(early,Date.parse('2026-10-19T06:59:00Z'),'UTC'),{inside:true,until:null});
 });
 test('changing the zone moves the window; the answer follows the new zone at once',()=>{
   const day={days:[1],from:'09:00',to:'17:00',weekends_all_day:false};
@@ -71,7 +83,8 @@ test('schedule validation rejects malformed values and copies days',()=>{
 
 test('the app stores a schedule with its zone, shows outside hours and offers no new job',{timeout:60000},async t=>{
   const f=await appFixture(t),{lender,circle}=await f.connect();
-  const home='America/New_York';
+  const hostZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const home=hostZone==='UTC'?'America/New_York':'UTC';
   // A window that is never open now: the only allowed day is the one that is not today in this zone.
   const today=new Date(Date.now()).toLocaleString('en-US',{timeZone:home,weekday:'short'});
   const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(today);
@@ -84,7 +97,7 @@ test('the app stores a schedule with its zone, shows outside hours and offers no
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   const status=await waitFor(async()=>{const s=await api(lender.app,'/api/status');return s.intent?.state==='outside'?s:null;},'outside state');
   assert.ok(Number.isFinite(status.intent.until));
-  assert.match(status.headline,/^Outside lending hours · starts at /);
+  assert.equal(status.headline,'Outside lending hours · starts at 9:00 AM');
   assert.equal(lender.backend.calls.some(([kind])=>kind==='run'||kind==='prepare'),false);
   const cleared=await api(lender.app,'/api/lending/limits',{method:'POST',body:{schedule:null}});
   assert.equal(cleared.limits.schedule,null);

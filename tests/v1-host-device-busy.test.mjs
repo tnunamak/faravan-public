@@ -42,7 +42,7 @@ async function fakeInstall(f) {
     import {hostV1,hostLaunchWithCleanup} from ${JSON.stringify(new URL('../lib/v1/host.mjs',import.meta.url).href)};
     import {openDevice} from ${JSON.stringify(new URL('../lib/v1/device.mjs',import.meta.url).href)};
     import {FaravanHostError} from ${JSON.stringify(new URL('../lib/host.mjs',import.meta.url).href)};
-    const circle={id:'test-circle',origin:'http://10.23.4.10:8787',lanMode:true,pinnedRootFingerprint:'test-root'};
+    const circle={id:'test-circle',origin:'https://10.23.4.10:8787',lanMode:true,pinnedRootFingerprint:'test-root'};
     const launch=hostLaunchWithCleanup(()=>hostV1({home:process.env.FARAVAN_COORDINATOR_HOME,tunnel:'lan'}, {
       networkInterfaces:()=>({lan:[{family:'IPv4',address:'10.23.4.10',internal:false}]}),
       openDevice:async options=>{fs.writeFileSync(${JSON.stringify(join(f.dir,'opening'))},'');await openDevice({...options,home:process.env.FARAVAN_HOME});return {

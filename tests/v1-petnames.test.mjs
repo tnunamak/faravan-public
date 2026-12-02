@@ -1,7 +1,7 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPetnameStore, normalizePetname, MAX_PETNAMES } from '../lib/v1/petnames.mjs';
@@ -97,6 +97,30 @@ test('a corrupt or missing file reads as empty, and a save keeps the bad bytes a
   // Individually malformed records are dropped; valid ones survive.
   await writeFile(file, JSON.stringify({version: 1, records: [{nonsense: true}, {...a, label: 'Maya', revision: 1, createdAt: 'x', updatedAt: 'x'}]}));
   assert.equal((await store.list(a)).length, 1);
+});
+
+test('a save refuses when it cannot preserve the damaged petname file', async t => {
+  const dir=await scratch(t), file=join(dir,'petnames.json'), time=1_000;
+  await writeFile(file,'damaged fixture');
+  await mkdir(file+'.corrupt-'+time);
+  const store=createPetnameStore(file,{now:()=>time});
+  await assert.rejects(store.save({root:ROOT,circle:CIRCLE,key:KEY},'Maya'));
+  assert.equal(await readFile(file,'utf8'),'damaged fixture');
+});
+
+test('saved local names use canonical circle IDs and reject damaged labels', async t => {
+  const dir=await scratch(t), file=join(dir,'petnames.json'), store=createPetnameStore(file);
+  const circle='abcdefab-1111-4111-8111-111111111111', scope={root:ROOT,circle}, key={...scope,key:KEY};
+  await writeFile(file,JSON.stringify({version:1,records:[
+    {...key,circle:circle.toUpperCase(),label:'Existing',revision:1,createdAt:'x',updatedAt:'x'},
+    {...key,key:KEY2,label:'invalid\nlabel',revision:1,createdAt:'x',updatedAt:'x'},
+  ]}));
+  assert.equal((await store.get(key)).label,'Existing');
+  assert.equal((await store.list(scope)).length,1);
+  await assert.rejects(store.get({...key,key:KEY+'\n'}),{code:'invalid_request'});
+  await store.save({...key,circle:circle.toUpperCase()},'Updated');
+  assert.equal((await store.get(key)).label,'Updated');
+  assert.equal((await store.list(scope)).length,1);
 });
 
 test('concurrent saves are serialized and none is lost', async t => {

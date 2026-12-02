@@ -73,12 +73,20 @@ test('day keys reuse formatters without changing zones or DST boundaries',async(
 
 test('display presence shares only an in-flight read and the next observation is fresh',{timeout:60000},async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect(),app=owner.app;
-  const original=app.device.client.bind(app.device);let clients=0,presences=0,release;
+  const original=app.device.client.bind(app.device), originalSelect=app.device.selectCircle.bind(app.device);
+  let circleReads=0,presences=0,release;
   const gate=new Promise(resolve=>{release=resolve;});t.after(()=>release());
-  app.device.client=async(...args)=>{const client=await original(...args);clients++;
+  app.device.selectCircle=(...args)=>{if(args[0]===circle.id)circleReads++;return originalSelect(...args);};
+  app.device.client=async(...args)=>{const client=await original(...args);
     return new Proxy(client,{get(target,key){if(key==='fetchPresence')return async(...values)=>{presences++;await gate;return target.fetchPresence(...values);};return target[key];}});};
-  const path='/api/circles/'+circle.id+'/compose',reads=[api(app,path),api(app,path)];
-  await waitFor(()=>clients>=2&&presences>=1);assert.equal(presences,1);release();await Promise.all(reads);
+  const path='/api/circles/'+circle.id+'/compose',first=api(app,path);
+  await waitFor(()=>presences===1);
+  const before=circleReads,second=api(app,path);
+  await waitFor(()=>circleReads>before);
+  release();
+  const [a,b]=await Promise.all([first,second]);
+  assert.deepEqual([a.presence,a.lenders,a.sendReachable],[b.presence,b.lenders,b.sendReachable]);
+  assert.equal(presences,1);
   await api(app,path);assert.equal(presences,2);
 });
 

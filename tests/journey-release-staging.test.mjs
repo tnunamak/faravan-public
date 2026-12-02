@@ -67,7 +67,10 @@ for (const [name, entered, marker, stop, prior, launcherExists=true] of [
   t.after(() => rm(run,{recursive:true,force:true}));
   const here = fileURLToPath(new URL('../packaging/journey',import.meta.url));
   const source = await readFile(join(here,'new-user-journey.sh'),'utf8');
-  const trap = source.slice(source.indexOf('cleanup() {'),source.indexOf("trap 'exit 130' INT"));
+  const start = source.indexOf('cleanup() {');
+  const end = source.indexOf("trap 'exit 130' INT", start);
+  assert.ok(start >= 0 && end > start);
+  const trap = source.slice(start,end);
   assert.ok(trap.includes('trap cleanup EXIT'));
   const launcher = join(run,'owner/home/.local/bin/faravan');
   const coordinator = join(run,'smoke/owner/coordinator');

@@ -124,7 +124,14 @@ test('F1 pending preset changes cannot relabel a received link', async () => {
   const request=deferred(), api=createFakeApi(); const calls=[];
   try {
     const view=await mount(h(Circle,{...props,id:circle.id,api,mutate:(path,body)=>{calls.push({path,body});return request.promise;}}));
-    await click(view.button('Invite someone'));await choose(view,'group');await click(view.button('Create invitation'));
+    await click(view.button('Invite someone'));await choose(view,'group');
+    const create=view.button('Create invitation');
+    await click(create);
+    assert.equal(create.textContent,'Creating invitation…');
+    assert.equal(create.getAttribute('aria-busy'),'true');
+    assert.match(document.getElementById(create.getAttribute('aria-describedby')).textContent,/Wait for it to finish/);
+    await click(create);
+    assert.equal(calls.length,1);
     assert.equal(view.$('select').disabled,true);
     await choose(view,'person'); // force even a disabled control's event
     assert.equal(calls[0].body.preset,'group');
@@ -742,6 +749,23 @@ test('removing a computer from an owned circle is named as removal, not as Block
   const out = renderFixture(Circle, {...props, id:'circle-a', circles:[circle]});
   assert.match(out, />Remove this computer<\/button>/);
   assert.doesNotMatch(out, />Block this computer<\/button>/);
+});
+
+test('removing a computer describes what happens to a running job before confirmation', async () => {
+  const changes=[];
+  let dialog;
+  const view=await mount(h(Circle,{...props,id:circle.id,api:createFakeApi(),mutate:async(...args)=>changes.push(args),
+    setDialog:value=>{dialog=value;}}));
+  try {
+    await click(view.button('Remove this computer'));
+    assert.equal(changes.length,0);
+    const text=renderedText(renderFixture(() => dialog.children));
+    assert.match(text,/A job already running may take time to stop/);
+    assert.match(text,/cannot rejoin with the same identity/);
+    await dialog.onConfirm();
+    assert.equal(changes.length,1);
+    assert.match(changes[0][0],/\/remove-member$/);
+  } finally {await teardown();}
 });
 
 test('D6 ordinary approved join needs no extra approval while explicit each stays pending',async()=>{

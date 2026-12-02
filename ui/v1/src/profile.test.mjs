@@ -125,6 +125,44 @@ test('P2-5 name submit paths share guarded saves and synchronous pending locks',
 });
 
 afterEach(teardown);
+test('an old local-name save cannot close or announce through the next member form', async () => {
+  resetPage();
+  const old=Promise.withResolvers();
+  const editor=keyId=>h(LocalNameControl,{circleId:'c1',circleLabel:'Friends',keyId,label:'Edit nickname',mutate:()=>old.promise});
+  const view=await mount(editor('one'));
+  await click(view.button('Edit nickname'));
+  const edit=async value=>{await act(()=>{
+    const input=view.$('input');input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
+  });await flush();};
+  await edit('Old edit');
+  await click(view.button('Save local name'));
+  await view.rerender(editor('two'));
+  await edit('New edit');
+  old.resolve({});
+  await flush();
+  assert.equal(view.$('input')?.value,'New edit');
+  assert.doesNotMatch(view.text(),/Local name saved/);
+});
+
+test('a local name accepts 64 astral code points and refuses 65 before saving', async () => {
+  resetPage();
+  const writes=[];
+  const app=await mount(h(LocalNameControl,{circleId:'c1',circleLabel:'Friends',keyId:'key1',label:'Edit nickname',
+    mutate:async (_path, input) => { writes.push(input.label);return {}; }}));
+  await click(app.button('Edit nickname'));
+  const input=app.$('input');
+  assert.equal(input.getAttribute('maxlength'), null);
+  const type=async value=>{
+    await act(()=>{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));});await flush();
+  };
+  const allowed='🐟'.repeat(64);
+  await type(allowed+'🐟');
+  assert.equal(app.button('Save local name').disabled,true);
+  await type(allowed);
+  assert.equal(app.button('Save local name').disabled,false);
+  await click(app.button('Save local name'));
+  assert.deepEqual(writes,[allowed]);
+});
 for (const remove of [false,true]) test('F2 local nickname keeps newer typing after pending '+(remove?'remove':'save'), async () => {
   resetPage();
   let resolve;const pending=new Promise(done=>{resolve=done;});let calls=0;

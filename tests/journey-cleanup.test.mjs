@@ -171,7 +171,9 @@ test('the launcher refuses an existing run directory before writing into it', t 
     env:{...process.env, HOME:home, PATH:bin + path.delimiter + process.env.PATH}, encoding:'utf8', timeout:7000,
   });
   assert.ifError(result.error);
-  const paths = fs.readdirSync(root);
+  const runNames = () => fs.readdirSync(root, {withFileTypes:true})
+    .filter(entry => entry.isDirectory() && entry.name.startsWith('run-')).map(entry => entry.name);
+  const paths = runNames();
   assert.equal(paths.length, 1);
   const run = path.join(root, paths[0]);
   assert.equal(fs.readFileSync(path.join(run, 'summary.json'), 'utf8'), prior);
@@ -185,7 +187,7 @@ test('the launcher refuses an existing run directory before writing into it', t 
   });
   assert.ifError(fresh.error);
   assert.equal(fresh.status, 77, 'the fresh directory reaches the synthetic build sentinel');
-  const nextPaths = fs.readdirSync(root).filter(name => name !== paths[0]);
+  const nextPaths = runNames().filter(name => name !== paths[0]);
   assert.equal(nextPaths.length, 1);
   const next = path.join(root, nextPaths[0]);
   assert.equal(fs.statSync(next).mode & 0o777, 0o700);

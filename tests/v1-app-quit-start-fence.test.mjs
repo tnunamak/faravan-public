@@ -34,7 +34,7 @@ function fixture({lender=null,settings={}}={}) {
     fail:(code,status=400)=>{throw Object.assign(new Error(code),{code,status});},
     lendingRuntime:{pace50:{deliver:async()=>{log.deliveries++;return {applied:true};}}},paceEventId:type=>type,
     readHostProfile:async()=>{},lenderAdapters:async()=>[],machineHold:()=>'sandbox_not_ready',options:{},
-    device:{keyId:'owner',client:async()=>({})},availableParallelism:()=>1,totalmem:()=>8*1024**3,
+    device:{keyId:'owner',client:async()=>({}),rosterCache:()=>({get:async()=>null})},availableParallelism:()=>1,totalmem:()=>8*1024**3,
     machineCapacity:()=>({}),AbortController,backend:{},accountExecution:null,createLender:()=>{},createLendingPool:options=>{log.pools++;return pool(options);},
     lendingHashes:{clear:()=>{}},controller:null,loop:null,lenderInit:null,stopCheckCoordinator:null,initHost:()=>({}),consumeLendingOnTrigger:()=>{},mintIntentGeneration:()=>{},
     heartbeat:{beat:async()=>{await hold.beat?.promise;}},approval:()=>{},decisions:{record:()=>{}},automaticReceipt:()=>{},markNotApplied:()=>{},
@@ -139,7 +139,7 @@ test('a pool replaced during the heartbeat is not started, and the replacement i
 
 test('Quit accepted while the durable on is delivered, after the pool is installed, leaves no pool marked on',async()=>{
   const f=fixture(),delivering=gate(),release=gate();
-  f.c.lendingRuntime.pace50.deliver=async()=>{f.log.deliveries++;delivering.resolve();await release.promise;return {applied:true};};
+  f.c.heartbeat.beat=async()=>{delivering.resolve();await release.promise;};
   const starting=f.start('circle',{});
   await delivering.promise;
   const controller=f.c.controller;
@@ -153,7 +153,7 @@ test('Quit accepted while the durable on is delivered, after the pool is install
 // A Resume that reports success must leave a live pool (its loop started), unless a newer owner action superseded it.
 function holdFirstDelivery(f) {
   const held=gate(),release=gate();let calls=0;
-  f.c.lendingRuntime.pace50.deliver=async()=>{f.log.deliveries++;if(++calls===1){held.resolve();await release.promise;}return {applied:true};};
+  f.c.heartbeat.beat=async()=>{if(++calls===1){held.resolve();await release.promise;}};
   return {held:held.promise,release:release.resolve};
 }
 

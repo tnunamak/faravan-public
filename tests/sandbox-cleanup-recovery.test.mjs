@@ -575,6 +575,9 @@ for(const failure of ['exit','id'])test('policy listing '+failure+' keeps cleanu
 for(const debt of ['policy','compute','scratch'])test('uninstall handles '+debt+' cleanup debt safely',async t=>{
   const {runUninstall}=await import('../lib/v1/uninstall.mjs');
   const f=await policyDebtFixture(t,{debt});let stdout='',stderr='';
+  // These scenarios start with an initialized profile. The injected device below owns all circle operations.
+  await writeFile(join(f.home,'v1','state.json'),JSON.stringify({version:1,circles:[],activeCircle:null}));
+  await writeFile(join(f.home,'v1','device.pem'),'synthetic device marker');
   const result=await runUninstall(['--yes'],{
     home:f.home,userHome:f.root,installDir:join(f.root,'program'),coordinatorHome:join(f.root,'coordinator'),env:{},platform:'linux',
     cleanupBackend:f.backend,device:{listCircles:async()=>[]},alive:()=>false,sleep:async()=>{},

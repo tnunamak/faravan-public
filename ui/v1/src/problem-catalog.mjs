@@ -129,7 +129,7 @@ const entries = {
   invalid_invite: ['Invitation cannot be used', 'Paste another invitation from the circle owner.', 'edit-fields'],
   invite_unreachable: ['Circle cannot be reached', 'Check the connection to the computer hosting this invitation before joining.', 'check-connection'],
   invite_preview_required: ['Review invitation again', 'Review the invitation again before joining. Its preview may have expired.', 'review-invite'],
-  warning_not_acknowledged: ['Review network privacy', 'People on this local network could read code sent for jobs. Review and acknowledge this before joining.', 'review-invite'],
+  warning_not_acknowledged: ['Review network privacy', 'Review the local network connection details before joining.', 'review-invite'],
   protection_not_ready: ['Protection checks changed', 'Review the updated protected workspace checks before accepting.', 'setup'],
   invalid_petname: ['Check the local name', 'Use 1 to 64 visible characters for a local name.', 'edit-fields'],
   petname_label_taken: ['Local name already used', 'Add a qualifier to distinguish this member from the other person with that name.', 'edit-fields'],

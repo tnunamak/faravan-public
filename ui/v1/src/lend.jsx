@@ -10,10 +10,11 @@ import {membershipProjectionFor} from './membership-projection-view.mjs';
 import { Action, enc, field, circleName, Notices, Connection, OFFLINE_REASON } from './shared.jsx';
 import { safeName, formatTime, agentProduct, errorMessage, todayCounts } from './helpers.mjs';
 import { SignIn } from './signin.jsx';
+import { Accounts } from './accounts.jsx';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Avatar, Card, Icon, Switch, Button, InlineStatus, Sheet } from './ds/index.mjs';
 import { BlockerList, BlockerAction } from './blockers.jsx';
-import { jobStateKey, lendPageVM, agentSectionsVM, agentsCheckedVM, agentCheckVM, canonicalAgentId, plainRemedy, agentRowVM, lendingLimitsVM, lendingQuotaLinesVM, pauseChoices } from './view-models.mjs';
+import { jobStateKey, lendPageVM, lendingAccountAgentVM, agentSectionsVM, agentsCheckedVM, agentCheckVM, canonicalAgentId, plainRemedy, agentRowVM, lendingLimitsVM, lendingQuotaLinesVM, pauseChoices } from './view-models.mjs';
 
 // The model is chosen from the models this agent advertises. "Another model…" keeps the id field, which the server
 // also accepts (agentRun), for a model the list does not name yet.
@@ -69,10 +70,10 @@ export function agentChoiceNote(name, on, ready) {
 
 // One agent of the Lending page: its name, sign-in and model in one line, the on/off switch, and
 // the existing controls (sign in, install help, model and effort) one tap away.
-export function AgentCard({ agent: a, api, mutate, refresh, blocker, account, lendingOn = false }) {
+export function AgentCard({ agent: a, api, mutate, refresh, blocker, account, lendingOn = false, onAccountSignIn }) {
   const ownerOnly = a.auth_strategy === 'provider-file-generation';
   const p = agentProduct(a.id), row = agentRowVM(a, blocker, {now: useNow(a.checking), account, lendingOn}), ready = row.state === 'ready', id = 'agent-' + a.id;
-  const notices = useContext(Notices);
+  const notices = useContext(Notices), {offline} = useContext(Connection);
   // The choice shows at once, as pending, until Faravan answers; a second tap waits for the first.
   const [choosing, setChoosing] = useState(null);
   // The agent as the server last described it; an answer that arrives later reads this, not the agent at the click.
@@ -132,7 +133,9 @@ export function AgentCard({ agent: a, api, mutate, refresh, blocker, account, le
         {failure && <Button kind="quiet" onClick={() => refresh?.()}>Check agent status</Button>}
         {holding && <Button kind="quiet" onClick={() => location.reload()}>Reload page to confirm agent status</Button>}
       </div>
-      {row.canSignIn && <div class="agent-signin"><SignIn api={api} target={a.id} agentName={row.name} refresh={refresh} kind="secondary" /></div>}
+      {row.canSignIn && <div class="agent-signin">{a.lendingAccount && onAccountSignIn
+        ? <Button kind="secondary" disabled={offline} disabledReason={OFFLINE_REASON} onClick={() => onAccountSignIn(a)}>Sign in to {row.name}</Button>
+        : <SignIn api={api} target={a.id} agentName={row.name} refresh={refresh} kind="secondary" />}</div>}
       <div class="more">
         <details class="tech" data-agent-id={a.id}>
           <summary>Details</summary>
@@ -282,7 +285,7 @@ export function LendingCard({ vm, device, circle, lending, mutate, setDialog, ap
         <span class="t-title3">{device}</span>
         {card.showSwitch && <div class="home-lending-toggle"><LendSwitch vm={vm} disabled={!circle} run={flip} size="" /></div>}
       </div>
-      <p class="t-title3">{vm.headline}</p><p class="t-sm t-2">{card.reason}</p>{vm.limitAction && <a class="btn btn-secondary limit-action" href={vm.limitAction.href}>Raise limit</a>}
+      <p class="t-title3">{vm.headline}</p><p class="t-sm t-2">{card.reason}</p>
       {fix && <div class="home-lending-fix"><BlockerAction item={fix} primary={false} api={api} agents={agents} mutate={mutate} circle={lending.circle || circle} refresh={refresh} latched={vm.latched} /></div>}
       {!fix && vm.identityHold?.target && <div class="home-lending-fix identity-signin"><SignIn api={api} target={vm.identityHold.target} agentName={vm.identityHold.name} refresh={refresh} kind="secondary" /></div>}
       {vm.exec && <div class="stack-2"><p class="t-sm">{vm.exec.stops || (vm.exec.stopping ? 'Stop requested. Confirmation is still pending.' : vm.exec.finishing ? RUNNING_JOB : 'This job uses your saved limits.')}</p>{canStop && <Button kind="danger" size="sm" onClick={stop}>Stop {vm.exec.who ? vm.exec.who + "’s" : "this"} job…</Button>}</div>}
@@ -321,7 +324,9 @@ export function LocalHistoryLearning({api,mutate}) {
   </div></Card>;
 }
 
-export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, selected, circles, members, refresh, setDialog, setCircle, pauseRequested = false, onPauseOpened }) {
+export function Lend({ api, agents: agentViews, lending, data, errors = {}, mutate, circle, selected, circles, members, refresh, setDialog, setCircle, pauseRequested = false, onPauseOpened, viewerSession }) {
+  const agents = agentViews.map(lendingAccountAgentVM);
+  const [signInAgent, setSignInAgent] = useState(null);
   const now = useNow(agents.some(a => a.checking)),
     home = data.home || {},
     use = todayCounts(lending, new Date(now)),
@@ -407,17 +412,21 @@ export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, 
           {vm.exec && (
             <div class="exec">
               <Icon name="play" size="sm" />
-              <span class="grow">{vm.exec.stops || (vm.exec.finishing ? RUNNING_JOB : 'This job uses your saved limits.')}</span>
+              <div class="grow stack-2">
+                <span>{vm.exec.stops || (vm.exec.finishing ? RUNNING_JOB : 'This job uses your saved limits.')}</span>
+                {vm.exec.runDetails && <span class="t-sm">{vm.exec.runDetails}</span>}
+              </div>
               {activeJobHref && <a href={activeJobHref}>{vm.exec.stopping ? vm.headline : 'Open job'} <span aria-hidden="true">→</span></a>}
               {vm.exec.stopping && !activeJobHref && <span class="stack-2">
-                {!['cessation_unverified', 'stop_report_pending'].includes(vm.lendingProjection.admissionReason) &&
+                {vm.lendingProjection.admissionReason!=='cleanup_pending' &&
                   <span>Stop requested. Confirmation is still pending.</span>}
                 <Action className="btn btn-secondary btn-sm" run={() => refresh()}>Check stop status</Action>
               </span>}
               {canStop && <Button kind="danger" size="sm" onClick={stop}>{'Stop ' + (vm.exec.who ? vm.exec.who + '’s' : 'this') + ' job…'}</Button>}
             </div>
           )}
-          {vm.identityHold?.target && <div class="identity-signin"><SignIn api={api} target={vm.identityHold.target} agentName={vm.identityHold.name} refresh={refresh} kind="secondary" /></div>}
+          {vm.identityHold?.target && !agents.find(a=>a.id===vm.identityHold.target)?.lendingAccount &&
+            <div class="identity-signin"><SignIn api={api} target={vm.identityHold.target} agentName={vm.identityHold.name} refresh={refresh} kind="secondary" /></div>}
           {!vm.exec && data.jobs?.some(job => ['ready','no_changes','applied','stopped','failed','expired'].includes(jobStateKey(job))) && <a href="#/jobs">View finished jobs <span aria-hidden="true">→</span></a>}
           {vm.banner && (
             <div class={'banner' + (vm.banner.tone === 'bad' ? ' bad' : '')} role="status">
@@ -428,10 +437,10 @@ export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, 
               </div>
             </div>
           )}
-          {vm.limitAction && <a class="btn btn-secondary limit-action" href={vm.limitAction.href}>Raise limit</a>}
+
           {vm.meters.length > 0 && <Meters meters={vm.meters.filter(m => !m.of.includes('weekly quota unused'))} />}
           {(vm.canPause || vm.kind === 'paused' || circle && fix) && <div class="hero-actions wrap">
-          {circle && fix && <BlockerAction surface="lend" item={fix} primary={!pendingApproval} api={api} agents={agents} mutate={mutate} circle={circle} refresh={refresh} latched={vm.latched} />}
+          {circle && fix && <BlockerAction surface="lend" onAccountSignIn={setSignInAgent} item={fix} primary={!pendingApproval} api={api} agents={agents} mutate={mutate} circle={circle} refresh={refresh} latched={vm.latched} />}
           {vm.lendingProjection.intent === 'paused' && <Action className={'btn btn-' + (pendingApproval ? 'secondary' : 'primary') + ' btn-sm'} run={resume} success="Lending is on.">Resume now</Action>}
           {vm.canPause && <div class="hstack-2 wrap"><Button size="sm" onClick={() => setPausing(true)}>{fix?.action === 'Resume now' ? 'Pause new jobs…' : 'Pause all agents…'}</Button></div>}
           {fix?.action==='Resume now' && !vm.canPause && <Button size="sm" onClick={() => setPausing(true)}>Pause new jobs…</Button>}
@@ -442,7 +451,7 @@ export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, 
         <Icon name="check-circle" size="sm" /><span>Workspace checks passed{vm.checks.checked ? ' · workspace checked ' + vm.checks.checked : ''}</span>
         <button class="btn btn-quiet" type="button" aria-expanded={showChecks} onClick={() => setShowChecks(!showChecks)}>{showChecks ? 'Hide checks' : 'View checks'}</button>
       </div>}
-      {(incomplete || showChecks) && <><BlockerList surface="lend" model={vm.checks} suppressAction={fix} primary={false} api={api} agents={agents} mutate={mutate} circle={circle} refresh={refresh} latched={vm.latched} /><ReadinessCheck api={api} refresh={refresh} /></>}
+      {(incomplete || showChecks) && <><BlockerList surface="lend" onAccountSignIn={setSignInAgent} model={vm.checks} suppressAction={fix} primary={false} api={api} agents={agents} mutate={mutate} circle={circle} refresh={refresh} latched={vm.latched} /><ReadinessCheck api={api} refresh={refresh} /></>}
       {cleanup.summary && <section aria-label="Cleanup">
         <p class={'t-sm ' + (cleanup.summary.kind === 'bad' ? 'bad-text' : 't-2')} role="status">{cleanup.summary.line}</p>
         <details class="tech">
@@ -476,7 +485,7 @@ export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, 
               </div>
               {sections.stoppedNote && <p class="t-xs t-2 agent-check-note" role="status">{sections.stoppedNote}</p>}
               <Card class="agents">
-                {sections.shown.length ? sections.shown.map((a) => <AgentCard key={a.id} agent={a} lendingOn={vm.lendingProjection?.intent === 'on'} account={home.lendingPolicy?.accounts?.find(account=>account.provider===(canonicalAgentId(a)==='codex'?'codex':'claude'))} api={api} mutate={mutate} refresh={refresh} blocker={vm.blockers.byAgent[a.id]} />)
+                {sections.shown.length ? sections.shown.map((a) => <AgentCard key={a.id} agent={a} onAccountSignIn={setSignInAgent} lendingOn={vm.lendingProjection?.intent === 'on'} account={home.lendingPolicy?.accounts?.find(account=>account.provider===(canonicalAgentId(a)==='codex'?'codex':'claude'))} api={api} mutate={mutate} refresh={refresh} blocker={vm.blockers.byAgent[a.id]} />)
                   : <p class="card-pad t-sm" role="status">{data.agents ? <>{agents.length ? 'None of the agents on this computer can be lent yet. Faravan lends Claude Code and Codex.' : 'No supported agents were found.'} <a href="#/setup">Open Setup</a> to install or connect one.</> : 'Loading agents…'}</p>}
               </Card>
               <p class="t-xs t-2 agent-check-note">In circles set to Automatic, friends’ jobs start on their own within your limits once an agent is chosen. People in your circles see the agent, model and returned work.</p>
@@ -501,13 +510,20 @@ export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, 
             <section>
               <div class="section-h"><h2>Lends to</h2></div>
               <Card class="lending-circles" role="radiogroup" aria-label="Choose a circle" aria-describedby={availableCircles.length?'circle-choice-note':undefined} aria-busy={savingCircle?'true':undefined}>
-                {availableCircles.length ? availableCircles.map(item=><label class="lending-circle-row" key={item.id}>
-                  <Avatar groupName={circleName(item)} id={item.id} />
-                  <span class="grow"><span class="row-title">{circleName(item)}</span>
-                    <span class="row-meta">{safeName(item.purpose)||((home.circles?.find(x => x.id === item.id)?.lendingMode ?? mode) === 'auto' ? 'Automatic: rules and limits decide' : 'Ask me each time')}</span></span>
-                  {chosenCircle===item.id && <span class="t-xs t-2">Selected</span>}<input type="radio" name="lending-circle" value={item.id} checked={chosenCircle===item.id}
-                    disabled={offline||vm.switch?.on||Boolean(lending.current)||Boolean(savingCircle&&savingCircle!==item.id)} onChange={changeCircle} />
-                </label>) : <div class="card-pad stack-2"><p class="t-sm">No approved circle yet.</p><a class="btn btn-secondary btn-sm" href="#/circles">Join or create a circle</a></div>}
+                {availableCircles.length ? availableCircles.map(item=>{
+                  const circleMode=home.circles?.find(row=>row.id===item.id)?.lendingMode ?? (lending.circle===item.id ? lending.mode : null);
+                  const modeLabel=circleMode==='auto' ? 'Automatic: rules and limits decide' : circleMode==='ask' ? 'Ask me each time' : null;
+                  const purpose=safeName(item.purpose);
+                  const selected=chosenCircle===item.id;
+                  const rowStatus=savingCircle===item.id ? 'Saving choice…' : modeLabel ?? (selected ? 'Mode unavailable' : 'Not selected');
+                  return <label class="lending-circle-row" key={item.id}>
+                    <Avatar groupName={circleName(item)} id={item.id} />
+                    <span class="grow"><span class="row-title">{circleName(item)}</span>
+                      <span class="row-meta">{purpose && purpose+' · '}{rowStatus}</span></span>
+                    {selected && savingCircle!==item.id && <span class="t-xs t-2">Selected</span>}<input type="radio" name="lending-circle" value={item.id} checked={selected}
+                      disabled={offline||vm.switch?.on||Boolean(lending.current)||Boolean(savingCircle&&savingCircle!==item.id)} onChange={changeCircle} />
+                  </label>;
+                }) : <div class="card-pad stack-2"><p class="t-sm">No approved circle yet.</p><a class="btn btn-secondary btn-sm" href="#/circles">Join or create a circle</a></div>}
               {availableCircles.length>0 && <div class="card-pad stack-2">
                 <p class="t-xs t-2" id="circle-choice-note">{savedUnavailable?'The circle you chose earlier is no longer available. '+(vm.switch?.on?'Turn lending off and let the running job finish before you choose another circle.':'Choose which circle your computer lends to.'):availableCircles.length===1?'New jobs from this circle use the agents and limits you chose.':vm.switch?.on?'Turn lending off and let the running job finish before you choose another circle.':'Choose which circle your computer lends to.'}</p>
                 {vm.switch?.on && (availableCircles.length>1||savedUnavailable) && !lending.current && <Action className="btn btn-secondary btn-sm" run={()=>mutate('lending/off',{})} success="Lending is off. Choose a circle, then turn lending on.">Turn off to change circle</Action>}
@@ -519,6 +535,13 @@ export function Lend({ api, agents, lending, data, errors = {}, mutate, circle, 
         </div>
       )}
       <LocalHistoryLearning api={api} mutate={mutate} />
+      <Sheet open={Boolean(signInAgent)} onClose={() => setSignInAgent(null)} label="Sign in to lend">
+        {signInAgent && <div class="card-pad stack-3">
+          <Accounts api={api} viewerSession={viewerSession} enrollProvider={signInAgent.lendingAccount.providerId}
+            onEnrolled={() => {setSignInAgent(null);Promise.resolve().then(()=>refresh?.()).catch(()=>{});}} />
+          <Button onClick={() => setSignInAgent(null)}>Close</Button>
+        </div>}
+      </Sheet>
       <Sheet open={pausing} onClose={() => setPausing(false)} label="Pause all agents"><div class="card-pad stack-4"><h2 class="t-title2">Pause all agents</h2><p>Pause all agents. Waiting offers are held, not declined, and return on Resume if still available. {RUNNING_JOB}</p>{pauseChoices(now).map(choice => <Button key={choice.id} kind={choice.id === 'hour' ? 'primary' : 'secondary'} disabled={offline} disabledReason={OFFLINE_REASON} onClick={() => pauseFor(choice)}>{choice.label}</Button>)}{offline && <p>{OFFLINE_REASON}</p>}<Button onClick={() => setPausing(false)}>Cancel</Button></div></Sheet>
     </div>
   );

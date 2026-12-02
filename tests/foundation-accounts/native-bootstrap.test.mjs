@@ -79,6 +79,14 @@ for(const id of ['claude','codex'])test('native '+id+' maps exact model/effort t
  assert.equal(Object.values(run.value.env).includes('GUEST_KEY'),true);assert.doesNotMatch(JSON.stringify(run),/NATIVE_ACCESS|NATIVE_REFRESH/);
  assert.ok(run.value.args.includes('native-model'));
  assert.ok(run.value.args.includes(id==='codex'?'model_reasoning_effort=high':'high'));
+ if(id==='codex'){
+  assert.deepEqual(run.value.env,{FARAVAN_CODEX_JOB_KEY:'GUEST_KEY'});
+  assert.ok(run.value.args.includes('model_provider="faravan"'));
+  assert.ok(run.value.args.includes('model_providers.faravan.base_url="https://broker.invalid/api/account-proxy/codex"'));
+  assert.ok(run.value.args.includes('model_providers.faravan.env_key="FARAVAN_CODEX_JOB_KEY"'));
+  assert.ok(run.value.args.includes('model_providers.faravan.wire_api="responses"'));
+  assert.ok(run.value.args.includes('model_providers.faravan.supports_websockets=false'));
+ }
  assert.equal(adapter.makeRun({selection:{...selection,modelId:'not-offered'},jobKey:'GUEST_KEY',job:{selection},receipt,enforcement}).ok,false);
  const auth={accountId:'owned',providerId:id,generation:3,secret:{subjectId:'subject-one',credential:{type:'oauth',access:'NATIVE_ACCESS_one',refresh:'NATIVE_REFRESH_one',expires:e.now()+600000}}};
  const request={method:'POST',url:id==='codex'?'https://chatgpt.com/backend-api/codex/responses':'https://api.anthropic.com/v1/messages',headers:{authorization:'guest',cookie:'guest-cookie'},body:{kind:'empty'}};

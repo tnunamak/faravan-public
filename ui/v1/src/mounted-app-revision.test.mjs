@@ -1,4 +1,4 @@
-import {advance, click, createFakeApi, flush, installClock, mount, resetPage, teardown} from './mounted.test-helper.mjs';
+import {act, advance, click, createFakeApi, flush, installClock, mount, resetPage, teardown} from './mounted.test-helper.mjs';
 import test, {afterEach, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {h} from 'preact';
@@ -66,6 +66,32 @@ test('App mounted: changing the API retires circle names and live Activity from 
     assert.match(view.text(),/Current actor/);
     assert.match(view.text(),/Current circle/);
   } finally {oldRead.settle('ok',[]);await flush();}
+});
+
+test('App mounted: a committed circle notice belongs to the API that published it', async () => {
+  resetPage('#/circle/c1');
+  const first=createFakeApi(tableFor()), second=createFakeApi(tableFor());
+  const page=api=>h(App,{api,takeJoinLink:()=>''});
+  const view=await mount(page(first));
+  async function save(api, value) {
+    await api.release();
+    await click(view.button('Settings'));
+    const label=view.$$('label').find(node=>node.textContent.trim()==='Purpose');
+    const purpose=document.getElementById(label.htmlFor);
+    await act(()=>{purpose.value=value;purpose.dispatchEvent(new Event('input',{bubbles:true}));});
+    await click(view.button('Save circle'));
+    await api.release();
+    await api.answer('circles');
+    assert.equal(api.postsOf('circles/c1/profile').length,1);
+    assert.equal(view.$('.notice').textContent,'Circle details saved.');
+  }
+  await save(first,'First purpose');
+  await view.rerender(page(first));
+  assert.equal(view.$('.notice').textContent,'Circle details saved.');
+  await view.rerender(page(second));
+  assert.equal(view.$('.notice').textContent,'');
+  assert.equal(second.posts.length,0);
+  await save(second,'Second purpose');
 });
 
 test('App mounted: the shared initial update read shows availability and opens the existing Updates page', async () => {

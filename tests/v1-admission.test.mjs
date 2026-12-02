@@ -41,6 +41,31 @@ test('bootstrap attempts and successful redemption budgets reset independently',
   now=10;admission.bootstrapWork('proxy');admission.enrollment('verified-member');
 });
 
+test('missing device spellings share the same download limit',()=>{
+  const admission=createHostAdmission({limits:{maxDownloadsPerDevice:1}});
+  const release=admission.acquire('downloads','proxy',undefined,'circle');
+  limited(()=>admission.acquire('downloads','proxy','','circle'));
+  limited(()=>admission.acquire('downloads','proxy',null,'circle'));
+  release();
+  admission.acquire('downloads','proxy','','circle')();
+  assert.equal(admission.pending('downloads'),0);
+});
+
+test('invalid clock observations leave rate windows intact',()=>{
+  let now=100;
+  const admission=createHostAdmission({clock:()=>now,limits:{bootstrapWorkPerWindow:2,bootstrapWindowSeconds:10}});
+  admission.bootstrapWork('proxy');
+  for (const invalid of [NaN,Infinity,-Infinity,99]) {
+    now=invalid;
+    limited(()=>admission.bootstrapWork('other'));
+  }
+  now=101;
+  admission.bootstrapWork('other');
+  limited(()=>admission.bootstrapWork('third'));
+  now=110;
+  admission.bootstrapWork('third');
+});
+
 test('job watches reuse poll limits without spending lender poll capacity',()=>{
   const admission=createHostAdmission({limits:{maxPollsPerDevice:4}});
   const watches=Array.from({length:4},()=>admission.acquire('watches','proxy','device','circle'));

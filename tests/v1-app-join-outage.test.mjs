@@ -280,15 +280,16 @@ test('a new invite reconciles an expired unknown join before starting its own jo
   const owner=await f.start('owner',{autoApprove:false,pollMs:60000});
   await f.provisionFromHome('owner');
   const circle=await api(owner.app,'/api/circles',{method:'POST',body:{origin:f.origin,name:'Reconcile before replacing'}});
+  const mode={value:'down'};
+  const joiner=await f.start('joiner',{autoApprove:false,pollMs:60000,clientOptions:{retry:{maxAttempts:1}},
+    fetch:recordingEnrollmentTransport(mode,requests)});
+  // Starting the app must not consume the invitation’s five-second validity window.
   const expiresAt=Math.floor(Date.now()/1000)+5;
   const inviteA=await owner.app.device.createInvite(circle.id,{expires_at:new Date(expiresAt*1000).toISOString().replace('.000Z','Z')});
   const inviteB=await owner.app.device.createInvite(circle.id);
   const [longInviteA,longInviteB]=await Promise.all([
     resolveJoinLink(inviteA,{fetch:boundedFetch}),resolveJoinLink(inviteB,{fetch:boundedFetch}),
   ]);
-  const mode={value:'down'};
-  const joiner=await f.start('joiner',{autoApprove:false,pollMs:60000,clientOptions:{retry:{maxAttempts:1}},
-    fetch:recordingEnrollmentTransport(mode,requests)});
 
   const first=await joinRequest(joiner,inviteA);
   assert.equal(first.status,409);
@@ -319,12 +320,13 @@ test('a direct retry of an expired saved invite reaches the host for a definitiv
   const owner=await f.start('owner',{autoApprove:false,pollMs:60000});
   await f.provisionFromHome('owner');
   const circle=await api(owner.app,'/api/circles',{method:'POST',body:{origin:f.origin,name:'Retry expired saved invite'}});
-  const expiresAt=Math.floor(Date.now()/1000)+5;
-  const invite=await owner.app.device.createInvite(circle.id,{expires_at:new Date(expiresAt*1000).toISOString().replace('.000Z','Z')});
-  const longInvite=await resolveJoinLink(invite,{fetch:boundedFetch});
   const mode={value:'down'};
   const joiner=await f.start('joiner',{autoApprove:false,pollMs:60000,clientOptions:{retry:{maxAttempts:1}},
     fetch:recordingEnrollmentTransport(mode,requests)});
+  // Starting the app must not consume the invitation’s five-second validity window.
+  const expiresAt=Math.floor(Date.now()/1000)+5;
+  const invite=await owner.app.device.createInvite(circle.id,{expires_at:new Date(expiresAt*1000).toISOString().replace('.000Z','Z')});
+  const longInvite=await resolveJoinLink(invite,{fetch:boundedFetch});
 
   const first=await joinRequest(joiner,invite);
   assert.equal(first.status,409);

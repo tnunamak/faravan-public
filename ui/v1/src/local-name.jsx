@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { safeName } from './helpers.mjs';
+import { localNameOf, safeName } from './helpers.mjs';
 import { savePetname, deletePetname } from './api.mjs';
 import { Connection, field } from './shared.jsx';
 
@@ -33,22 +33,34 @@ export function LocalNameControl({ circleId, circleLabel, keyId, remoteName, cur
 function LocalNameForm({ circleId, circleLabel, keyId, remoteName, current, mutate, onClose }) {
   const {offline} = useContext(Connection);
   const [text, setText] = useState(current || '');
-  const trimmed = text.trim();
-  const input = useRef(null), pending = useRef(false), textRef = useRef(text);
+  const validated = localNameOf(text.normalize('NFC').trim());
+  const input = useRef(null), pending = useRef(false), textRef = useRef(text), mounted = useRef(false);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), [message, setMessage] = useState('');
-  useLayoutEffect(() => {input.current?.focus();}, []);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    input.current?.focus();
+    return () => {mounted.current = false;};
+  }, []);
   async function update(remove = false) {
     const submitted = textRef.current;
-    const value = submitted.trim();
+    const value = localNameOf(submitted.normalize('NFC').trim());
     if (offline || pending.current || (!remove && (!value || value === (current || '')))) return;
     pending.current = true;setBusy(true);setProblem('');setMessage('');
     try {
       if (remove) await deletePetname(mutate, circleId, keyId);
-      else await savePetname(mutate, circleId, keyId, submitted);
+      else await savePetname(mutate, circleId, keyId, value);
+      if (!mounted.current) return;
       if (textRef.current !== submitted) setMessage(remove ? 'Local name removed. Your new edit is not saved.' : 'Local name saved. Your new edit is not saved.');
       else onClose(remove ? 'Local name removed.' : 'Local name saved on this computer.');
-    } catch {setProblem('Could not save the local name. Try again.');}
-    finally {pending.current = false;setBusy(false);}
+    } catch (error) {
+      if (mounted.current) {
+        const uncertain = error?.outcome === 'unknown' || ['timeout','network','network_error','mutation_uncertain','mutation_pending'].includes(error?.code);
+        setProblem(uncertain ? 'Faravan couldn’t confirm the local name. Check it before trying again.' : 'Could not save the local name. Try again.');
+      }
+    } finally {
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
   }
   return (
     <form class="ph-no-capture" onSubmit={e => {e.preventDefault();update();}} data-telemetry-private="local-name">
@@ -73,7 +85,7 @@ function LocalNameForm({ circleId, circleLabel, keyId, remoteName, current, muta
           ref={input}
           value={text}
           dir="auto"
-          maxLength="64"
+          aria-invalid={Boolean(text.trim() && !validated)}
           onInput={e => {textRef.current = field(e);setText(textRef.current);}}
           aria-describedby="local-name-help"
         />
@@ -83,7 +95,7 @@ function LocalNameForm({ circleId, circleLabel, keyId, remoteName, current, muta
         add a qualifier.
       </p>
       <div class="hstack-2 wrap">
-        <button type="submit" class="btn btn-secondary" disabled={offline || busy || !trimmed || trimmed === (current || '')}>Save local name</button>
+        <button type="submit" class="btn btn-secondary" disabled={offline || busy || !validated || validated === (current || '')}>Save local name</button>
         {current && <button type="button" class="btn btn-secondary" disabled={offline || busy} onClick={() => update(true)}>Remove local name</button>}
         <button type="button" class="btn btn-secondary" disabled={busy} onClick={() => onClose()}>Cancel</button>
         <p role="alert">{problem}</p>

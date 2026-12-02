@@ -1,12 +1,10 @@
 import './helpers/no-browser.mjs';
-import {legacyProxyHarness} from './helpers/legacy-proxy-harness.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {appFixture,api,waitFor} from './helpers/v1-app-fixture.mjs';
 
 test('unchanged lending on two accounts emits no events over ten seconds',{timeout:60000},async t=>{
-  const adapters=['claude-code-subscription','codex'].map(id=>({spec:legacyProxyHarness(id),installed:true,signedIn:true,harnessVersion:'synthetic-only',models:['example-model'],capabilities:[]}));
-  const f=await appFixture(t),{lender,circle}=await f.connect({adapters,pollMs:500});
+  const f=await appFixture(t),{lender,circle}=await f.connect({syntheticAccounts:['claude','codex'],pollMs:500});
   const post=(path,body)=>api(lender.app,'/api/'+path,{method:'POST',body});
   await post('lending/limits',{idleOnly:false});
   for(const id of ['claude-code-subscription','codex'])await post('agents/'+id,{useForLending:true});
@@ -47,4 +45,23 @@ test('transcript chunks reach open streams but are not kept for replay',async()=
   replay.append({id:401,type:'approval',data:{state:'accepted'}});
   assert.deepEqual(replay.since(0).map(e=>e.id),[1,401],'job events stay in the window');
   assert.equal(replay.framesAfter(0).length,2,'no reset: nothing was trimmed');
+});
+
+test('replay requests reset on invalid cursors and missed readiness signals', async () => {
+  const {createEventReplay,eventFrame} = await import('../lib/v1/event-stream.mjs');
+  const replay = createEventReplay();
+  replay.append({id:1,type:'job',data:{state:'running'}});
+  const reset1 = [eventFrame({id:1,type:'reset',data:{refresh:true}})];
+  for (const cursor of [NaN, '1', 'bogus', -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.deepEqual(replay.framesAfter(cursor), reset1);
+  }
+  for (const invalid of [{id:2,type:'job\nid: 8'}, {id:2,type:'job\0'}, {id:'2\nevent: job',type:'job'}]) {
+    assert.throws(() => replay.append({...invalid,data:{}}), /event/i);
+  }
+  assert.deepEqual(replay.framesAfter(1), []);
+  replay.append({id:2,type:'readiness',data:{}});
+  assert.deepEqual(replay.framesAfter(0), [eventFrame({id:1,type:'job',data:{state:'running'}})]);
+  assert.deepEqual(replay.framesAfter(1), [eventFrame({id:2,type:'reset',data:{refresh:true}})]);
+  assert.deepEqual(replay.framesAfter(2), []);
+  assert.deepEqual(replay.since(0).map(event => event.id), [1]);
 });

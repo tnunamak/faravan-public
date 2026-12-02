@@ -44,7 +44,7 @@ export function openAgentInstall(agentId, doc = globalThis.document) {
 
 // The fix on one row of "What lending needs, in order" (blockers.mjs `action`). Only the first row that needs you
 // is primary. Docker and agent sign-in are the existing sign-in flows; nothing starts until a click.
-export function BlockerAction({ item, primary, api, agents, mutate, circle, refresh, latched, byAgent = {}, surface = '' }) {
+export function BlockerAction({ item, primary, api, agents, mutate, circle, refresh, latched, byAgent = {}, surface = '', onAccountSignIn }) {
   const currentByAgent=useRef(byAgent);currentByAgent.current=byAgent;
   const checked=ids=>result=>agentsCheckedVM((Array.isArray(result)?result:[]).filter(agent=>ids.some(id=>canonicalAgentId({id})===canonicalAgentId(agent))),currentByAgent.current);
   const kind = primary ? 'primary' : 'secondary';
@@ -68,6 +68,8 @@ export function BlockerAction({ item, primary, api, agents, mutate, circle, refr
       success="Lending is on. Your approval mode and limits apply.">{item.action}</Action>;
   if (item.agent && (item.action.startsWith('Sign in to ') || item.action === 'Sign in')) {
     const agent = agents.find((a) => a.id === item.agent);
+    if (agent?.lendingAccount && onAccountSignIn)
+      return <Button kind={kind} size="sm" onClick={() => onAccountSignIn(agent)}>Sign in to {item.label}</Button>;
     if (agent?.signInSupported) return <div class={('legacy blocker-signin ' + kind) + ' ph-no-capture'} data-telemetry-private="blockers"><SignIn api={api} target={agent.id} agentName={item.label} refresh={refresh} /></div>;
   }
   // On Lending the agent list is on the page, so the button moves to it and links nowhere.

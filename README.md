@@ -132,7 +132,7 @@ node bin/faravan --help
 ```
 
 Use `node /absolute/path/to/faravan/bin/faravan` in place of `faravan` below. Access to the
-repository is private.
+repository is private. Public release snapshots are kept in [faravan-public](https://github.com/tnunamak/faravan-public); signed downloads remain in [faravan-updates](https://github.com/tnunamak/faravan-updates).
 
 ## First run
 

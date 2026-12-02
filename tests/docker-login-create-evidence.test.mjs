@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {acquireProcessLockSync} from '../lib/v1/lock.mjs';
 import {sandboxDeadlineClock} from '../lib/sandbox-deadline.mjs';
 import { DockerSbxBackend, probeSbxPreflight, dockerSessionRefused, workspaceFailure } from '../lib/docker-backend.mjs';
+import { probeFaravanIdentity } from '../lib/executor.mjs';
 import { createSbxPolicy } from './helpers/sbx-policy-model.mjs';
 import { appFixture, api, syntheticBackend, waitFor } from './helpers/v1-app-fixture.mjs';
 import { setupVM } from '../ui/v1/src/view-models.mjs';
@@ -216,13 +217,21 @@ test('Setup and blockers show the Docker sign-in step after a create refusal, wi
 
 test('a diagnose with no Authentication line does not block lending', async t => {
   const f = await appFixture(t);
-  const state = { auth: null };
+  const world = createWorld({createFails:false});
+  world.auth = null;
   const backend = syntheticBackend(f.root);
-  backend.probeCapabilities = async () => { const preflight = await probe(state); return { available: preflight.ok, preflight }; };
+  backend.probeCapabilities = () => world.report();
   const { lender } = await f.connect({ backend });
-  const readiness = await api(lender.app, '/api/ops/readiness.get', { method: 'POST', body: { refresh: true } });
-  assert.equal(readiness.checks.find(c => c.name === 'docker_login').ok, true);
-  assert.equal(readiness.ready, true);
+  const readiness = () => api(lender.app, '/api/ops/readiness.get', { method: 'POST', body: { refresh: true } });
+  const before = await readiness();
+  assert.equal(login(before).ok, true, 'missing diagnose line is not a sign-in refusal');
+  assert.equal(login(before).signinVerified, false);
+  assert.equal(before.ready, false, 'listing alone is not evidence of an accepted create');
+  assert.equal((await world.backend.testWorkspace()).ok, true);
+  const after = await readiness();
+  assert.equal(login(after).ok, true);
+  assert.equal(login(after).createAccepted, true);
+  assert.equal(after.ready, true);
 });
 
 // ---- Recovery, narrow classification, cache fences, refusal epochs, shared result boundary ----
@@ -464,24 +473,35 @@ test('an accepted create that was dispatched before a newer refusal cannot clear
   assert.equal(world.backend.signInRefused(), false);
 });
 
-test('recovery timeout while queued: the timed-out check never runs, and a repeat adds exactly one', async () => {
+test('recovery timeout while queued behind a legacy identity probe: the timed-out check never runs, and a repeat adds exactly one', async () => {
   const world = createWorld();
   await world.backend.testWorkspace();
   world.createFails = false;
   const callsBefore = creates(world);
-  let free;
-  const busy = world.backend.withSandboxCheck(() => new Promise(resolve => { free = resolve; }));
-  await tick();
+  let free, enter;
+  const started = new Promise(resolve => { enter = resolve; });
+  const original = world.backend.lenderCapabilities;
+  world.backend.lenderCapabilities = () => {
+    enter();
+    return new Promise(resolve => { free = () => resolve({ available: false }); });
+  };
+  const busy = probeFaravanIdentity({ harnessNames: ['codex'], backendFactory: () => world.backend, readDockerAccount: async () => null });
+  await started;
   const mark = world.timers.timers.length;
   const first = world.backend.recoverSignIn();
   const deadline = world.timers.timers[mark];
   assert.equal(deadline.milliseconds, 60000);
   assert.equal(world.backend.recoverSignIn(), first, 'a second click while waiting joins the flight');
   deadline.callback(); // the clock reaches the deadline while the check is still queued
-  assert.equal(await first, null);
+  const timedOut = await first;
+  assert.equal(timedOut?.ok, false);
+  assert.equal(timedOut?.cause, 'timeout');
+  assert.equal(timedOut?.failed_phase, 'queue');
+  assert.equal(world.backend.signInRefused(), true, 'timeout does not clear the saved refusal');
   assert.equal(creates(world), callsBefore, 'the timed-out check created nothing');
   const second = world.backend.recoverSignIn(); // queued behind the busy check, in order
   free();
+  world.backend.lenderCapabilities = original;
   await busy;
   assert.equal((await second)?.ok, true);
   assert.equal(creates(world), callsBefore + 1, 'one create in total');
@@ -579,14 +599,18 @@ test('a stalled storage or disk read cannot hold recovery past its deadline', as
     const world = createWorld();
     await world.backend.testWorkspace();
     world.createFails = false;
-    if (stalled === 'storage') world.backend.storage.supported = () => new Promise(() => {});
-    else world.backend.hostDisk = { free: () => new Promise(() => {}) };
+    let entered;
+    const started = new Promise(resolve => { entered = resolve; });
+    const stall = () => { entered(); return new Promise(() => {}); };
+    if (stalled === 'storage') world.backend.storage.supported = stall;
+    else world.backend.hostDisk = { free: stall };
     const before = creates(world), mark = world.timers.timers.length;
     const first = world.backend.recoverSignIn();
-    await tick();
+    await started;
     world.timers.timers[mark].callback(); // the 60 s deadline passes
     const result = await Promise.race([first, new Promise(resolve => setTimeout(() => resolve('still pending'), 1000))]);
     assert.notEqual(result, 'still pending', stalled + ': Check again settles');
+    assert.equal(result.failed_phase, stalled === 'disk' ? 'host_disk' : 'storage_qualification');
     assert.equal(creates(world), before, 'no create after the deadline');
     assert.equal(world.backend.signInRefused(), true);
     assert.notEqual(world.backend.recoverSignIn(), first, 'ownership is released; the next click starts a fresh check');
@@ -752,4 +776,35 @@ test('Check again on an unconfirmed Docker sign-in runs the check; two presses s
   await Promise.all([api(app, '/api/readiness?refresh=true'), api(app, '/api/readiness?refresh=true')]);
   assert.equal(createCount(world), 1, 'two presses, one test workspace');
   assert.equal(signinRow(await api(app, '/api/status'))?.status, 'ok');
+});
+
+test('a low-disk workspace check identifies the host disk phase without creating a sandbox', async () => {
+  const world=createWorld({createFails:false});
+  world.backend.hostDisk={free:async()=>({free:0,path:'/fixture-disk'})};
+  const result=await world.backend.testWorkspace();
+  assert.equal(result.cause,'disk_wait');
+  assert.equal(result.failed_phase,'host_disk');
+  assert.equal(creates(world),0);
+});
+
+test('Check again exposes only a closed failure phase from the workspace check', async t => {
+  const f = await appFixture(t);
+  const world = createWorld({ createFails: false });
+  const backend = syntheticBackend(f.root);
+  backend.probeCapabilities = async () => { const report = await world.report(); return { available: report.available, preflight: report.preflight }; };
+  backend.signInRefused = () => false;
+  let failedPhase = 'credential_lock';
+  backend.confirmSignIn = async () => ({ ...workspaceFailure({ code: 'wall_timeout' }), failed_phase: failedPhase, diagnostics: 'fixture-private' });
+  const { app } = await f.start('owner', { backend });
+  const checked = () => api(app, '/api/ops/readiness.get', { method: 'POST', body: { refresh: true } });
+  assert.equal((await checked()).checks.find(c => c.name === 'docker_login')?.signinVerified, false);
+  const classified = (await checked()).workspaceCheck;
+  assert.equal(classified?.failed_phase, 'credential_lock');
+  assert.equal(classified?.ok, false);
+  assert.doesNotMatch(JSON.stringify(classified), /fixture-private/);
+  failedPhase = 'fixture-private';
+  const dropped = (await checked()).workspaceCheck;
+  assert.equal(dropped?.ok, false);
+  assert.equal(dropped?.failed_phase, undefined);
+  assert.doesNotMatch(JSON.stringify(dropped), /fixture-private/);
 });

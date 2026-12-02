@@ -117,6 +117,18 @@ test('every durable-write barrier failure prevents acknowledgment and retirement
   }
 });
 
+test('failure to unlink a temporary write preserves the original storage error', t => {
+  const f=fixture(t), file=path.join(f.root,'state.json');
+  fs.writeFileSync(file,'saved');
+  const original=Object.assign(new Error('write stopped'),{code:'ENOSPC'});
+  let attemptedCleanup=false;
+  const io={openSync:(...args)=>fs.openSync(...args),closeSync:fd=>fs.closeSync(fd),
+    writeAllSync:()=>{throw original;},unlinkSync:()=>{attemptedCleanup=true;throw new Error('cleanup refused');}};
+  assert.throws(()=>durableWrite(file,'replacement',{io}),error=>error===original);
+  assert.equal(attemptedCleanup,true);
+  assert.equal(fs.readFileSync(file,'utf8'),'saved');
+});
+
 import {EventEmitter} from 'node:events';
 test('singleton acknowledges new and concurrent names while inventory is hung, with fresh replay challenge',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'watch-process-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));

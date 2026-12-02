@@ -181,19 +181,21 @@ export function watchUpdates(api,onUpdate,onConnection,{interval=5000,retry=1500
     if(!pollTimer)pollTimer=setInterval(()=>refresh().catch(()=>{}),interval);
     retryTimer=setTimeout(connect,Math.min(retry,retryBase*2**attempt++));
   };
+  // The old stream is already done or aborted. Its cleanup cannot hold the reconnect timers.
+  const cancelStream=stream=>{void Promise.resolve().then(()=>stream.cancel()).catch(()=>{});};
   async function connect() {
     if(stopped)return;controller=new AbortController();buffered='';
     try {
       refresh().catch(()=>{});
       const response=await api.request('events?after='+cursor,{signal:controller.signal,rateLimit:false,headers:{Accept:'text/event-stream'}});
       if(!response.body || !response.headers.get('content-type')?.includes('text/event-stream'))throw new Error('stream');
-      if(stopped){await response.body.cancel().catch(()=>{});return;}
+      if(stopped){cancelStream(response.body);return;}
       clearInterval(pollTimer);pollTimer=null;clearTimeout(graceTimer);graceTimer=null;
       healthyTimer=setTimeout(()=>{healthyTimer=null;attempt=0;outageSince=null;},healthy);
       onConnection(true);
       const reader=response.body.getReader(),decoder=new TextDecoder();
       try {while(!stopped) {
-        const {done,value}=await reader.read();if(done)break;
+        const {done,value}=await reader.read();if(done||stopped)break;
         buffered=(buffered+decoder.decode(value,{stream:true})).replaceAll('\r\n','\n');
         let end,changed=false,urgentHit=false,batchScope=null;
         while((end=buffered.indexOf('\n\n'))>=0) {
@@ -214,7 +216,7 @@ export function watchUpdates(api,onUpdate,onConnection,{interval=5000,retry=1500
         // Only an unfinished frame is bounded; complete frames were parsed above.
         if(buffered.length>1048576)throw new Error('stream too large');
         if(changed||urgentHit)refresh(urgentHit,changed?batchScope:null).catch(()=>{});
-      }}finally{await reader.cancel().catch(()=>{});}
+      }}finally{controller.abort();cancelStream(reader);}
       fallback();
     }catch(error){if(!stopped)fallback();}
   }

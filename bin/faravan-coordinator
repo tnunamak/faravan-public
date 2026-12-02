@@ -144,6 +144,11 @@ async function main() {
     blobDir: path.join(home, 'v1', 'blobs'), origin, deferOrigin:managedExposure,
     // Circles added with --v1-provision-circle live under v1/circles/<id>/; the default circle still works beside them.
     circlesDir: path.join(home, 'v1', 'circles') };
+  if(hostConfig?.reachability?.kind==='lan'||!managedExposure&&!['127.0.0.1','::1'].includes(host)) {
+    const {openDevice}=await import('../lib/v1/device.mjs');
+    const device=await openDevice({ensureDefault:false,origin:null});
+    v1.deviceKey=device.deviceKey;v1.lanMode=true;
+  }
   let server;
   try {
     server = await startCoordinator({ port, host, v1 });

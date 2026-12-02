@@ -46,13 +46,43 @@ test('real backend observes through the app timer without timed diagnose', {time
   assert.equal(calls.filter(c=>c==='diagnose').length,diagnoses+1);
 });
 
+test('a new sandbox diagnostic timestamp does not recheck an idle lender', {timeout:60000}, async t=>{
+  const {waitFor}=await import('./helpers/offers-jobs-fixture.mjs');
+  const f=await appFixture(t),backend=syntheticBackend(f.root);
+  const summary=backend.protectionSummary;
+  let diagnosticAt='2026-01-01T00:00:00.000Z',runtimeReady=true,rechecks=0;
+  backend.invalidateLendingCapabilities=()=>{rechecks++;};
+  backend.protectionSummary=async(...args)=>{
+    const report=await summary(...args);
+    report.preflight.diagnostics_observed_at=diagnosticAt;
+    report.preflight.checks.push({name:'guard_runtime',ok:runtimeReady,detail:'Synthetic job guard'});
+    return report;
+  };
+  const {lender,circle}=await f.connect({backend,readinessIdleMs:600000});
+  await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
+  await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
+  await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
+  await waitFor(()=>lender.app.lendingAdmission()===null,'idle lender admits work',15000);
+  assert.equal((await api(lender.app,'/api/readiness?refresh=true')).ready,true);
+  const before=rechecks;
+  diagnosticAt='2026-01-01T00:01:00.000Z';
+  const refreshed=await api(lender.app,'/api/readiness?refresh=true');
+  assert.equal(refreshed.protection.diagnostics_observed_at,diagnosticAt);
+  assert.equal(rechecks,before,'a new timestamp alone must not start another full check');
+
+  runtimeReady=false;
+  const failed=await api(lender.app,'/api/readiness?refresh=true');
+  assert.equal(failed.ready,false);
+  assert.ok(rechecks>before,'a failed readiness check still revalidates lending');
+});
+
 test('an actual running job keeps observation polling without a visible window', {timeout:60000}, async t=>{
   const {waitFor,appFixture:jobFixture}=await import('./helpers/offers-jobs-fixture.mjs');
   const f=await jobFixture(t,{hold:true}),backend=syntheticBackend(f.root,{hold:true});
   let observations=0;const summary=backend.protectionSummary;
   backend.protectionSummary=async(...args)=>{if(args[1]?.observation)observations++;return summary(...args);};
   const {owner,lender,circle}=await f.connect({backend,blockerRecheckMs:40,readinessCacheMs:40});
-  await api(owner.app,'/api/jobs',{method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Polling fixture',harness:'codex'}});
+  await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Polling fixture',harness:'codex'}});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});

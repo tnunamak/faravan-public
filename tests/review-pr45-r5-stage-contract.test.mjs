@@ -43,6 +43,49 @@ import {once} from 'node:events';
 import {lstat,readFile,readdir} from 'node:fs/promises';
 import {recoverPreviewLocks,reconcileApplies} from '../lib/v1/apply.mjs';
 const previewModule=new URL('../lib/v1/preview-lock.mjs',import.meta.url).href;
+
+test('macOS preview recovery preserves a live owner across boot-clock changes', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'preview-clock-fixture-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const file=join(dir,'HEAD.lock'), staging=join(dir,'staging');
+  const {acquirePreviewLock,recoverPreviewLock}=await import(previewModule);
+  let current={boot:'darwin:1000',start:'2000'};
+  const opts={platformName:'darwin',identityReader:()=>current,processKill:()=>{}};
+  await acquirePreviewLock(file,staging,opts);
+  const saved=await readFile(file,'utf8');
+  for (const observation of [
+    {boot:'darwin:1250',start:'2000'},
+    {boot:'unknown',start:'3000'},
+    {boot:'darwin:1250',start:3000},
+  ]) {
+    current=observation;
+    await assert.rejects(recoverPreviewLock(file,opts),{code:'preview_lock_blocked'});
+    assert.equal(await readFile(file,'utf8'),saved);
+  }
+  current={boot:'darwin:1250',start:'3000'};
+  await recoverPreviewLock(file,opts);
+  await assert.rejects(lstat(file),{code:'ENOENT'});
+});
+
+test('a live Git child protects the macOS preview lock until both processes are gone', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'preview-child-fixture-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const file=join(dir,'HEAD.lock'), staging=join(dir,'staging');
+  const {acquirePreviewLock,recoverPreviewLock}=await import(previewModule);
+  let childActive=true;
+  const opts={platformName:'darwin',identityReader:()=>({boot:'darwin:1000',start:'2000'}),processKill:pid=>{
+    if(pid===-12345&&childActive)return;
+    throw Object.assign(new Error('Fixture process gone'),{code:'ESRCH'});
+  }};
+  await acquirePreviewLock(file,staging,opts);
+  const owner=JSON.parse(await readFile(file,'utf8'));
+  await writeFile(file,JSON.stringify({...owner,childGroup:12345}));
+  await assert.rejects(recoverPreviewLock(file,opts),{code:'preview_lock_blocked'});
+  childActive=false;
+  await recoverPreviewLock(file,opts);
+  await assert.rejects(lstat(file),{code:'ENOENT'});
+});
+
 // A simulated platform must supply its own identity probes before acquiring a guard.
 function macIdentityProbe(exec,program,args,options) {
   if(program==='/usr/sbin/sysctl'&&args.join(' ')==='-n kern.boottime')return '{ sec = 1000, usec = 0 }';

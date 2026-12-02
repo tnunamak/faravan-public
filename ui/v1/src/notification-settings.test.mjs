@@ -1,4 +1,6 @@
-import test from 'node:test';
+import {mount, teardown, click, window} from './mounted.test-helper.mjs';
+import {h} from 'preact';
+import test, {afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import { notificationCategories, notificationSettingsVM, notificationSettingsPatch, createNotificationSettingsEditor, UNKNOWN_SAVE, UNKNOWN_READ } from './notification-settings-model.mjs';
 import { NotificationSettings } from './notification-settings.jsx';
@@ -6,6 +8,19 @@ import { renderFixture, renderedText } from './render.test-helper.mjs';
 
 const defaults = Object.fromEntries(['requests','job_ready','needs_attention','security','lending_attention','circle_activity'].map(key => [key, {history:true, desktop:key !== 'circle_activity'}]));
 
+afterEach(teardown);
+
+test('a notification draft asks before a page reload until the draft is discarded', async () => {
+  const page = await mount(h(NotificationSettings, {initialSettings:defaults}));
+  const reloadAllowed = () => window.dispatchEvent(new window.Event('beforeunload', {cancelable:true}));
+  assert.equal(reloadAllowed(), true);
+  await click(page.$('[role="switch"]'));
+  assert.match(page.text(), /You have unsaved changes/);
+  assert.equal(reloadAllowed(), false);
+  assert.match(page.text(), /You have unsaved changes/);
+  await click(page.button('Discard'));
+  assert.equal(reloadAllowed(), true);
+});
 test('all six categories expose saved values, actionable lending copy and quiet routine updates', () => {
   assert.equal(notificationCategories.length, 6);
   const vm = notificationSettingsVM(defaults);

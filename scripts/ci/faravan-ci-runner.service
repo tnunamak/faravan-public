@@ -1,0 +1,12 @@
+[Unit]
+Description=One reviewed Faravan CI run in a disposable sandbox
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/faravan-ci/run.env
+ExecStart=/usr/bin/python3 %h/.local/lib/faravan-ci/sandbox-runner.py --state-dir %h/.local/state/faravan-ci --sbx-home ${FARAVAN_CI_SBX_HOME} --run-id ${FARAVAN_CI_RUN_ID} --sha ${FARAVAN_CI_SHA}
+ExecStopPost=/usr/bin/python3 %h/.local/lib/faravan-ci/sandbox-runner.py --state-dir %h/.local/state/faravan-ci --sbx-home ${FARAVAN_CI_SBX_HOME} --cleanup
+RuntimeMaxSec=1800
+TimeoutStopSec=180
+KillMode=control-group
+Nice=10

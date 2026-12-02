@@ -37,7 +37,7 @@ async function listenProxy(target) {
 }
 
 /** Extension from the installed testing export. Actual HTTP bytes cross its loopback transport. */
-export async function gozarFixture(directory,{kind='attached',reach='internet',secretBackend,setupActions=[],extend}={}) {
+export async function gozarFixture(directory,{kind='attached',reach='internet',secretBackend,setupActions=[],extend,beforeProof}={}) {
   const id='random-'+randomUUID();
   const registry=await fakeRegistry({id,dir:join(directory,'registry'),kinds:kind==='durable'?['attached','durable']:[kind],reach,setupActions,
     protocols:['streamable-http','oauth-dcr',...(kind==='attached'?['sse']:[])]});
@@ -47,7 +47,7 @@ export async function gozarFixture(directory,{kind='attached',reach='internet',s
   definition.adapter.capabilities.address.stability='stable';
   await writeFile(definitionFile,JSON.stringify(definition));
   await extend?.(folder);
-  const opened=new Map(),proofTargets=[];
+  const opened=new Map(),proofTargets=[],closedHandles=[];
   let proofFailure=false,closeFailure=false;
   const harness=await createTestingGozar({manifest:registry.manifest,root:registry.root,secretBackend,
     effects:[
@@ -59,7 +59,7 @@ export async function gozarFixture(directory,{kind='attached',reach='internet',s
       {kind:'process-runtime',operation:'close',async handle({handle}) {
         if(closeFailure)return {closed:false};
         const entry=opened.get(handle);
-        if(entry?.server.listening)await stop(entry.server);
+        if(entry?.server.listening){closedHandles.push(handle);await stop(entry.server);}
         return {closed:true};
       }},
       {kind:'recipe',operation:'probe',async handle() {return {stdout:'',stderr:'',exitCode:0};}},
@@ -77,6 +77,7 @@ export async function gozarFixture(directory,{kind='attached',reach='internet',s
           const record=[...opened.values()].find(row=>row.origin===endpoint.origin&&row.server.listening);
           assert.ok(record,'Proof may reach only a Gozar-owned forwarder');
           proofTargets.push(record.target);
+          await beforeProof?.();
           target='127.0.0.1:'+record.server.address().port;
         }
         if(!target)return {status:502,headers:{},chunks:[]};
@@ -84,7 +85,7 @@ export async function gozarFixture(directory,{kind='attached',reach='internet',s
         return {status:reply.status,headers:reply.headers,chunks:reply.chunks};
       }},
     ]});
-  return {id,kind,gozar:harness.gozar,opened,proofTargets,folder,
+  return {id,kind,gozar:harness.gozar,opened,proofTargets,closedHandles,folder,
     failProof:value=>{proofFailure=value;},failClose:value=>{closeFailure=value;},
     async close(){
       closeFailure=false;
@@ -105,7 +106,7 @@ export async function stagedExposure(t, options) {
   return fixture;
 }
 
-export async function approveChatgpt(app,home,fixture,{body={},approve=true}={}) {
+export async function approveChatgpt(app,home,fixture,{body={},approve=true,approvedStatus=200}={}) {
   const {chatgptHosting}=await import('../../lib/coordinator-hosting.mjs');
   const call=(input,status=200)=>fetch(app.origin+'/api/chatgpt/start',{method:'POST',headers:{
     'x-faravan-session-token':app.token,'content-type':'application/json',
@@ -123,7 +124,7 @@ export async function approveChatgpt(app,home,fixture,{body={},approve=true}={})
   assert.ok(choice?.approval, 'the installed package offered the selected usage');
   await exposure.select(spec,choice);
   await exposure.authorize(choice.consent.consentFactsDigest,{binding:pending.approvalBinding});
-  return call({...body,approveExposure:true});
+  return call({...body,approveExposure:true},approvedStatus);
 }
 
 // A detached fixture controller uses Unix sockets below the app profile.

@@ -43,6 +43,35 @@ test('legacy route, owner credentials and exact address remain on disk through f
   assert.equal(await readFile(tokenPath,'utf8'),secret);
   assert.equal(fixture.opened.size,0);
 });
+test('disconnect withdraws a gateway while its provider proof is still pending', {timeout:45000},async t=>{
+  const entered=Promise.withResolvers(), proof=Promise.withResolvers();
+  const f=await appFixture(t),fixture=await stagedExposure(t,{beforeProof:()=>{
+    entered.resolve();
+    return proof.promise;
+  }});
+  await shortGozarAppHome(t,f,'g');
+  const {app,home}=await f.start('g',{chatgptGozar:fixture.gozar});
+  const start=approveChatgpt(app,home,fixture,{approvedStatus:409});
+  start.catch(entered.reject);
+  let handle,route;
+  try {
+    await entered.promise;
+    [[handle,route]]=fixture.opened;
+    const origin='http://127.0.0.1:'+route.server.address().port;
+    const stopped=await api(app,'/api/chatgpt/disconnect',{method:'POST',body:{}});
+    assert.equal(stopped.connected,false);
+    assert.equal(stopped.cleanup.state,'unconfirmed');
+    assert.equal(stopped.cleanup.reason,'operation_in_progress');
+    assert.equal((await fetch(origin+'/mcp')).status,502);
+    const blocked=await api(app,'/api/chatgpt/start',{method:'POST',status:409,body:{}});
+    assert.equal(blocked.code,'operation_conflict');
+  } finally {proof.resolve();}
+  assert.equal((await start).code,'operation_conflict');
+  await waitFor(()=>!route.server.listening,'the exact retired forwarder is closed');
+  assert.deepEqual(fixture.closedHandles,[handle]);
+  assert.equal((await api(app,'/api/chatgpt/status')).connected,false);
+});
+
 test('real app: authenticated local consent, escaped client, callback and disconnect; session never crosses gateway', {timeout:120000},async t=>{
   const f=await appFixture(t),fixture=await stagedExposure(t);
   await shortGozarAppHome(t,f,'g');
@@ -69,7 +98,13 @@ test('real app: authenticated local consent, escaped client, callback and discon
     assert.match(page,/Allow ChatGPT to/);assert.match(page,/\/approve/);
     const allowed=await post(app.origin,'/api/chatgpt/actions/'+action.approval_id+'/approve',{},
       {form:true,headers:{cookie,origin:app.origin}});assert.equal(allowed.status,303);
-    return remoteTool('approvals_wait',{approval_id:action.approval_id,timeout_seconds:1});
+    // The local redirect acknowledges the decision, not the action's result.
+    // Poll the same approval without resubmitting; the enclosing test times out.
+    for (;;) {
+      t.signal.throwIfAborted();
+      const result=await remoteTool('approvals_wait',{approval_id:action.approval_id,timeout_seconds:1});
+      if (result.pending!==true&&result.status!=='needs_your_ok') return result;
+    }
   };
   const caps=await remoteTool('limits_set',{dailyJobs:20,confirm:true});assert.equal(caps.status,'needs_your_ok');
   assert.equal((await api(app,'/api/lending')).limits.dailyJobs,null);

@@ -449,6 +449,41 @@ func lifecycleResponse(body string) *http.Response {
 	return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}
 }
 
+func TestLiveMenuShowsCurrentAppURLWithoutSigningIn(t *testing.T) {
+	client, info := lifecycleClient(t)
+	client.AppClient.HTTPClient = &http.Client{Transport: lifecycleTransport(func(r *http.Request) (*http.Response, error) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/home":
+			return lifecycleResponse(`{"state":"ready"}`), nil
+		case "GET /api/approvals":
+			return lifecycleResponse(`[]`), nil
+		default:
+			t.Fatalf("menu discovery made an unexpected request: %s %s", r.Method, r.URL.Path)
+			return nil, nil
+		}
+	})}
+	for _, port := range []int{36375, 36376} {
+		info.Port = port
+		writeLifecycleAppInfo(t, client.AppPath, info)
+		for _, platform := range []string{"linux", "darwin", "windows"} {
+			menu := client.discover(context.Background(), menuNow, menuLoc, platform).Menu
+			want := "http://127.0.0.1:" + strconv.Itoa(port) + "/"
+			found := false
+			for i, entry := range menu.Entries {
+				if strings.Contains(entry.Label, info.Token) {
+					t.Fatal("menu disclosed the app session token")
+				}
+				if entry.Label == want {
+					found = entry.Disabled && i > 0 && menu.Entries[i-1].ID == "open" && !menu.Entries[i-1].Disabled
+				}
+			}
+			if !found {
+				t.Fatalf("%s menu needs %s beside its Open Faravan action: %v", platform, want, menu.Labels())
+			}
+		}
+	}
+}
+
 func TestMenuClickResolvesDiscoveryAfterRestart(t *testing.T) {
 	for _, id := range []string{"open", "pause-1h", "watch:attempt-A"} {
 		t.Run(id, func(t *testing.T) {

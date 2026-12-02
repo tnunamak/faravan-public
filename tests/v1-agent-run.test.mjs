@@ -2,11 +2,60 @@ import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
+import {writeFileSync} from 'node:fs';
+import {PassThrough} from 'node:stream';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {tempDir} from './helpers/temp-dir.mjs';
 import {runJob} from '../lib/v1/run.mjs';
 import {opError} from '../lib/v1/ops/execute.mjs';
+
+test('interactive run reports an expired job finished only after compute stops', async () => {
+  const digest='sha256:'+'a'.repeat(64), rows=[];
+  let reads=0;
+  const code=await runJob(['--attach',digest,'--json','--follow'], {
+    pollMs:0, stdout:{write(line){rows.push(JSON.parse(line));}}, stderr:{write(){}}, device:{},
+    operations:{
+      resolve:async()=>({digest,circle:'friends'}),
+      get:async()=>{
+        const stopped=++reads===3;
+        return {state:'expired',current_attempt:{state:'expired',execution_started_at:'2026-10-09T12:00:10Z',compute_stopped:stopped}};
+      },
+    },
+  });
+  assert.equal(code,1);
+  assert.equal(reads,3);
+  assert.equal(rows.filter(row=>row.event==='finished').length,1);
+});
+
+test('a working-tree send uses the same snapshot after interactive confirmation', async t => {
+  const dir = await tempDir('confirm-run-');
+  const task = join(dir, 'task.md');
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], {stdio:'pipe'});
+  await writeFile(task, 'starting content');
+  git('init', '-q');
+  git('add', 'task.md');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture source');
+  await writeFile(task, 'confirmed content');
+  const stdin = new PassThrough();
+  t.after(() => stdin.destroy());
+  stdin.isTTY = true;
+  let source;
+  const result = await runJob(['Check fixture', '--include-uncommitted', '--circle', 'friends', '--detach'], {
+    cwd:dir, stdin, stdout:{write() {}},
+    stderr:{write(message) {
+      if (!message.includes('Send this job?')) return;
+      writeFileSync(task, 'unconfirmed replacement');
+      writeFileSync(join(dir, 'new.md'), 'unconfirmed new file');
+      stdin.end('yes\n');
+    }},
+    device:{selectCircle:async () => ({id:'friends', name:'Friends'})},
+    operations:{submit:async input => { source = input.sourceTar; return {jobDigest:'sha256:' + 'a'.repeat(64)}; }},
+  });
+  assert.equal(result, 0);
+  assert.ok(source.includes('confirmed content'));
+  assert.ok(!source.includes('unconfirmed'));
+});
 
 for(const [state,exit] of [['result-accepted',0],['held',9],['expired',10],['failed',11],['timeout',5]]){
   test('agent run submits once and reports '+state,async()=>{

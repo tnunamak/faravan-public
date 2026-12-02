@@ -153,6 +153,23 @@ test('broker rejects foreign, duplicate, conflicting and future reconciliation w
   assert.equal(Object.keys(store.get(account.id).dispatchOperations).length,1);
   await broker.revokeJobKey(key.keyId);
   assert.equal(Object.keys(store.get(account.id).dispatchOperations).length,0);
+  assert.equal((await broker.revokeJobKey(key.keyId)).neverDispatched,false,
+    'retiring an operation does not prove the key was unused');
+});
+
+test('revocation proves an unused key and prevents a late dispatch, including after replay', async t=>{
+  let calls=0;
+  const proxy={dispatch:async()=>{calls++;return {ok:false,error:{code:'unexpected'}};},
+    revokeStreams:async()=>({aborted:[],unconfirmed:[],neverDispatched:true})};
+  const {store,broker,account,issue}=await fixture(t,proxy);
+  const old=await issue(account.id), key=await issue(account.id);
+  await store.transaction(state=>{delete state.records[account.id].guestKeys[old.keyId].dispatchAttempted;});
+  assert.equal((await broker.revokeJobKey(old.keyId)).neverDispatched,false,'old keys carry no broker proof even if the transport claims it');
+  for(let attempt=0;attempt<2;attempt++){
+    assert.equal((await broker.revokeJobKey(key.keyId)).neverDispatched,true);
+    assert.equal((await broker.proxy.dispatch({key:key.key,request:request()})).error.code,'job_key_revoked');
+  }
+  assert.equal(calls,0);
 });
 
 test('two actual enrolled accounts keep stream stop ownership isolated', async t=>{

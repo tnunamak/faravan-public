@@ -9,6 +9,8 @@ import {fileURLToPath} from 'node:url';
 import {lendingMeterJobId,_internal} from '../lib/docker-backend.mjs';
 import {sandboxOwnerScope} from '../lib/sandbox-name.mjs';
 import {createCheckSandboxes} from '../lib/v1/check-sandboxes.mjs';
+import {createSharedSandboxWatcher} from '../lib/v1/sandbox-shared-watcher.mjs';
+import {cleanupStatusSummary} from '../lib/v1/cleanup-status.mjs';
 import {crashProcess} from './helpers/crash-process.mjs';
 import {fileSbx,receiptBackend,receiptJob,receiptedHandle} from './helpers/sandbox-receipt-fixture.mjs';
 
@@ -49,6 +51,41 @@ test('each create dispatch reserves a fresh name durably before sbx runs',async 
   await backend.destroy(second);
   assert.notEqual(first.sandbox_id,second.sandbox_id,'a retry of one job gets a new physical name');
   assert.deepEqual(seen,['dispatched','dispatched']);
+});
+
+test('a watcher queried during unresolved creation leaves no warning once cleanup settles',async t=>{
+  const root=await sandboxRoot(t);
+  const watchDir=join(process.env.FARAVAN_SBX_HOME,'.faravan-shared-watch');
+  await mkdir(watchDir);
+  const sbx=fileSbx(join(root,'sbx'),{create:async()=>({code:1,stderr:'daemon timeout',materialize:false})});
+  const backend=receiptBackend(root,sbx,{sharedSandboxWatcherFactory:createSharedSandboxWatcher});
+  await assert.rejects(backend.prepare(receiptJob()),{code:'sandbox_start_failed'});
+  const pending=backend.cleanupStatus();
+  assert.equal(pending.create_watch,1);
+  assert.equal(pending.shared_watch?.healthy,false,'an unresolved create needs watcher evidence');
+  const [row]=await rows(root);
+  // Reproduce established removal across the normal journal reaper: the
+  // dispatched name appears after the earlier incomplete create.
+  await writeFile(join(root,'sbx','inventory.json'),JSON.stringify([row.sandbox_id]));
+  await backend.reapCleanup();
+  assert.equal(backend.cleanupStatus().state,'clear');
+  assert.equal(cleanupStatusSummary(backend.cleanupStatus()).shared_watch,undefined,
+    JSON.stringify({entries:await readdir(watchDir),items:backend.cleanupStatus().items}));
+
+  const ownershipPath=join(watchDir,'own-'+row.sandbox_id+'.json');
+  const ownership=await readFile(ownershipPath,'utf8');
+  await writeFile(ownershipPath,JSON.stringify({...JSON.parse(ownership),create_incarnation:''}));
+  assert.equal(cleanupStatusSummary(backend.cleanupStatus()).shared_watch?.healthy,false,'empty ownership incarnation is unknown');
+  await writeFile(ownershipPath,ownership);
+
+  await writeFile(join(watchDir,'names.json'),'{');
+  assert.equal(cleanupStatusSummary(backend.cleanupStatus()).shared_watch?.healthy,false,'corrupt manifest is unknown');
+  await rm(join(watchDir,'names.json'));
+  await writeFile(join(watchDir,'status.json'),'{}');
+  assert.equal(cleanupStatusSummary(backend.cleanupStatus()).shared_watch?.healthy,false,'a status with missing ownership is unknown');
+  await rm(join(watchDir,'status.json'));
+  await writeFile(join(watchDir,'own-'+row.sandbox_id+'.json'),'{');
+  assert.equal(cleanupStatusSummary(backend.cleanupStatus()).shared_watch?.healthy,false,'corrupt per-name ownership is unknown');
 });
 
 test('two dispatches of one job, then a crash: recovery removes both exact names and reuses neither',async t=>{

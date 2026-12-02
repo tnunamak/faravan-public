@@ -5,6 +5,40 @@ import {mkdtemp,mkdir,writeFile,chmod,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {httpJson} from '../lib/v1/credential-probe-guest.mjs';
+
+async function responseFixture(t, respond) {
+ const server=createServer(respond);
+ t.after(()=>{server.closeAllConnections();return new Promise(resolve=>server.close(resolve));});
+ server.listen(0,'127.0.0.1');
+ await once(server,'listening');
+ return 'http://127.0.0.1:'+server.address().port+'/';
+}
+
+test('probe HTTP responses bound bytes and decode a split UTF-8 character',async t=>{
+ const limit=262144, exact='界'+'a'.repeat(limit-3), bytes=Buffer.from(exact);
+ const base=await responseFixture(t,(req,res)=>{
+  if(req.url==='/too-large'){res.end('界'.repeat(100000));return;}
+  res.flushHeaders();
+  res.write(bytes.subarray(0,1),()=>setImmediate(()=>res.end(bytes.subarray(1))));
+ });
+ assert.deepEqual(await httpJson(base+'too-large'),{error:'response_too_large'});
+ const result=await httpJson(base);
+ assert.equal(result.body,exact);
+});
+
+test('probe HTTP drip cannot extend the request deadline',async t=>{
+ const base=await responseFixture(t,(req,res)=>{
+  res.write('x');
+  const drip=setInterval(()=>res.write('x'),10);
+  res.on('close',()=>clearInterval(drip));
+  const end=setTimeout(()=>res.end('late'),450);
+  res.on('close',()=>clearTimeout(end));
+ });
+ assert.deepEqual(await httpJson(base,{timeout:100}),{error:'timeout'});
+});
 
 for(const budget of [500,1000])test('blocked privileged probe is killed and reaped with '+budget+' ms budget',{timeout:6000},async t=>{
  const root=await mkdtemp(join(tmpdir(),'credential-deadline-'));

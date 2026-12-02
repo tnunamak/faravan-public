@@ -1,10 +1,10 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cp, chmod, lstat, mkdtemp, mkdir, writeFile, readFile, readdir, rm, access, stat, symlink } from 'node:fs/promises';
+import { cp, chmod, lstat, mkdtemp, mkdir, writeFile, readFile, readdir, rename, rm, access, stat, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { runV1Command } from '../lib/v1/cli.mjs';
 import { openDevice } from '../lib/v1/device.mjs';
 import { platformTargets, installKind, dataDirectoryProblem, uninstallPlan, runUninstall } from '../lib/v1/uninstall.mjs';
@@ -65,6 +65,7 @@ const withUnits = (userHome, answer) => (command, args) => answer(command, args)
 const trayRegex = userHome => '^' + join(userHome, '.local/lib/faravan/faravan-tray').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)';
 
 // A temporary home with what a portable Linux install leaves behind. Nothing here is real.
+const SYNTHETIC_DEVICE_STATE = '{"version":1,"circles":[],"activeCircle":null}\n';
 async function machine(t, {platform = 'linux', dataDirectory = 'Faravan Preview 20261026'} = {}) {
   const userHome = await mkdtemp(join(tmpdir(), 'spk-un-'));
   t.after(() => rm(userHome, {recursive: true, force: true}));
@@ -76,9 +77,9 @@ async function machine(t, {platform = 'linux', dataDirectory = 'Faravan Preview 
     tree: join(userHome, '.local/lib/faravan'),
     marker: join(userHome, '.local/lib/faravan/.installed-via'),
   };
-  for (const file of [files.autostart, files.handler, files.command, files.marker, join(home, 'v1/state.json')]) {
+  for (const file of [files.autostart, files.handler, files.command, files.marker, join(home, 'v1/state.json'), join(home, 'v1/device.pem')]) {
     await mkdir(join(file, '..'), {recursive: true});
-    await writeFile(file, file.endsWith('.installed-via') ? 'tarball\n' : file === files.command ? launcher(join(userHome, '.local'))
+    await writeFile(file, basename(file) === 'state.json' ? SYNTHETIC_DEVICE_STATE : file.endsWith('.installed-via') ? 'tarball\n' : file === files.command ? launcher(join(userHome, '.local'))
       : file === files.autostart ? `[Desktop Entry]\nExec=${join(userHome, '.local/lib/faravan/faravan-tray')}\n`
       : file === files.handler ? `[Desktop Entry]\nExec=${join(userHome, '.local/bin/faravan')} open-link %u\n` : 'x\n');
   }
@@ -182,6 +183,36 @@ test('uninstall holds its lock from the circles step on, and a second uninstall 
   } finally { release(); }
 });
 
+test('a data directory alias uses the same uninstall lock as the real directory', async t => {
+  const m = await machine(t);
+  const {acquireUninstallLock, uninstallInProgress} = await import('../lib/v1/uninstall-lock.mjs');
+  const alias = join(m.userHome, 'data-link');
+  await symlink(m.home, alias, 'dir');
+  const release = acquireUninstallLock(m.home);
+  try {
+    assert.equal(uninstallInProgress(alias), true);
+    const second = await m.go(['--yes'], {home:alias, device:m.device([])});
+    assert.equal(second.code, 1, second.err);
+    assert.match(second.err, /Another uninstall/);
+    assert.deepEqual(m.events, []);
+  } finally { release(); }
+});
+
+test('uninstall keeps a data directory that was replaced while leaving circles', async t => {
+  const m = await machine(t);
+  const original = m.home + '.original';
+  const result = await m.go(['--yes'], {device:{...m.device([]), async listCircles() {
+    await rename(m.home, original);
+    await mkdir(join(m.home, 'v1'), {recursive:true});
+    await writeFile(join(m.home, 'v1', 'state.json'), 'replacement fixture');
+    return [];
+  }}});
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.err, /data folder changed/i);
+  assert.equal(await readFile(join(m.home, 'v1', 'state.json'), 'utf8'), 'replacement fixture');
+  assert.equal(await readFile(join(original, 'v1', 'state.json'), 'utf8'), SYNTHETIC_DEVICE_STATE);
+});
+
 test('uninstall leaves a sandbox service alone when it was replaced after the ownership check', async t => {
   const m = await machine(t);
   const services = sandboxServices({root:m.files.tree,dataHome:m.home});
@@ -255,6 +286,7 @@ test('interactive uninstall decline keeps the exact data directory untouched', a
     assert.equal(result.code, 1);
     assert.ok(result.out.includes('Type "yes" to continue: '));
     assert.ok(result.out.includes('Nothing changed.'));
+    assert.match(result.out,/Faravan asks jobs running on this computer to stop before it removes the app/);
     const dataRemoval = 'removes the data directory ' + JSON.stringify(m.home) + ' and all its contents, including the archive of your earlier version.';
     if (keepData) {
       assert.ok(!result.out.includes(m.home));
@@ -262,7 +294,7 @@ test('interactive uninstall decline keeps the exact data directory untouched', a
     } else {
       assert.ok(result.out.includes(dataRemoval));
     }
-    assert.equal(await readFile(join(m.home, 'v1/state.json'), 'utf8'), 'x\n');
+    assert.equal(await readFile(join(m.home, 'v1/state.json'), 'utf8'), SYNTHETIC_DEVICE_STATE);
     assert.equal(await exists(m.files.command), true);
   }
 });
@@ -278,7 +310,7 @@ test('interactive uninstall decline quotes a selected path containing a quotatio
   assert.ok(line.includes('removes the data directory ' + JSON.stringify(m.home) + ' and all its contents, including the archive of your earlier version.'));
   assert.match(line, /Type "yes" to continue:/);
   assert.ok(!result.out.includes(m.home));
-  assert.equal(await readFile(join(m.home, 'v1/state.json'), 'utf8'), 'x\n');
+  assert.equal(await readFile(join(m.home, 'v1/state.json'), 'utf8'), SYNTHETIC_DEVICE_STATE);
   assert.equal(await exists(m.files.command), true);
 });
 
@@ -473,6 +505,36 @@ test('the data folder must look like Faravan data and never be the home folder',
   assert.equal(await exists(m.files.autostart), true, 'nothing was removed');
 });
 
+test('uninstall keeps empty and lookalike data folders and leaves the install alone', async t => {
+  const m = await machine(t);
+  const home = join(m.userHome, 'lookalike');
+  await mkdir(home);
+  assert.match(await dataDirectoryProblem(home, m.userHome), /does not look like Faravan data/);
+  await mkdir(join(home, 'v1'));
+  await writeFile(join(home, 'v1', 'notes.txt'), 'keep this');
+  const plan = await uninstallPlan({...m.base, home, device: m.device([])});
+  assert.equal(plan.data_dir.would_remove, false);
+  const result = await m.go(['--yes'], {home});
+  assert.equal(result.code, 1);
+  assert.match(result.err, /does not look like Faravan data/);
+  assert.equal(await readFile(join(home, 'v1', 'notes.txt'), 'utf8'), 'keep this');
+  assert.equal(await exists(m.files.command), true);
+});
+
+test('uninstall distinguishes a committed coordinator from a linked profile record', async t => {
+  const m = await machine(t);
+  const home = join(m.userHome, 'host-only');
+  const host = join(home, 'coordinator');
+  await mkdir(join(home, 'v1'), {recursive:true});
+  await symlink(join(m.home, 'v1', 'state.json'), join(home, 'v1', 'state.json'));
+  await cp(join(m.home, 'v1', 'device.pem'), join(home, 'v1', 'device.pem'));
+  await mkdir(host);
+  assert.match(await dataDirectoryProblem(home, m.userHome), /does not look like Faravan data/);
+  await writeFile(join(host, 'host.json'), JSON.stringify({schema_version:1,protocol_version:1,port:8787,
+    data_dir:join(host, 'tasks'), status_path:join(host, 'status.json')}));
+  assert.equal(await dataDirectoryProblem(home, m.userHome), null);
+});
+
 test('macOS: a label-only login agent stays until its ownership can be verified', async t => {
   const m = await machine(t, {platform: 'darwin'});
   const agents = join(m.userHome, 'Library/LaunchAgents');
@@ -547,10 +609,11 @@ test('plan with no app and no data lists only what exists and changes nothing', 
   await rm(join(m.home, 'v1'), {recursive: true});
   const plan = await uninstallPlan({...m.base, device: undefined});
   assert.equal(plan.dry_run, true);
-  assert.deepEqual([plan.app_running, plan.circles, plan.would_leave, plan.blocked, plan.data_problem], [false, [], [], null, null]);
+  assert.deepEqual([plan.app_running, plan.circles, plan.would_leave, plan.blocked], [false, [], [], null]);
   assert.deepEqual(plan.files.sort(), [m.files.autostart, m.files.handler].sort());
   assert.deepEqual(plan.install, {kind: 'tarball', remove: [m.files.command, m.files.tree]});
-  assert.deepEqual(plan.data_dir, {path: m.home, would_remove: true, exists: true});
+  assert.match(plan.data_problem, /does not look like Faravan data/);
+  assert.deepEqual(plan.data_dir, {path: m.home, would_remove: false, exists: true});
   assert.deepEqual(plan.commands.map(([c]) => c), ['pkill'], 'a dry run reads no service definition, so it lists only the tray at this install\'s own path');
   assert.deepEqual(JSON.parse(JSON.stringify(plan)), plan);
   for (const path of [m.files.autostart, m.files.command, m.home]) assert.equal(await exists(path), true, path);

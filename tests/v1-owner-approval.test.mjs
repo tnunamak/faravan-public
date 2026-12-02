@@ -94,6 +94,31 @@ test('a tampered pending replay cannot use a prior successful approval', testOpt
   assert.deepEqual(await owner.app.device.rosterCache(circle.id).get(), before);
 });
 
+test('approval keeps an enrollment pending when the saved invitation is missing', testOptions, async t => {
+  const {owner, lender, circle, invite} = await setup(t, {ownerOptions:{autoApprove:false},lenderOptions:{joinWaitMs:0}});
+  const joined = await api(lender.app, '/api/circles/join', {method:'POST',body:{link:await invite()}});
+  const id = joined.enrollment.enrollment_id;
+  const store = owner.app.device.intentStore(circle.id);
+  const [saved] = (await store.list()).filter(item => item.kind === 'invite');
+  const key = 'invite:' + saved.invite.payload.invite_id;
+  await store.delete(key);
+  const before = await epoch(owner.app, circle.id);
+  const result = await owner.app.device.approveEnrollment(circle.id, id);
+  assert.deepEqual(result.approved, []);
+  assert.deepEqual(result.rejected, [{enrollment_id:id,code:'invite_state_missing'}]);
+  const refusal = await api(owner.app, '/api/circles/' + circle.id + '/approve', {method:'POST',status:409,body:{enrollmentId:id}});
+  assert.equal(refusal.code, 'enrollment_conflict');
+  const [pending] = await owner.app.device.listEnrollments(circle.id);
+  assert.equal(pending.enrollment_id, id);
+  assert.equal(pending.proof_problem, 'invite_state_missing');
+  assert.equal(await epoch(owner.app, circle.id), before);
+  assert.equal(await store.get('approved-enrollment:' + id), null);
+  await store.set(key, saved);
+  const retry = await owner.app.device.approveEnrollment(circle.id, id);
+  assert.deepEqual(retry.approved, [lender.app.device.keyId]);
+  assert.equal(await epoch(owner.app, circle.id), before + 1);
+});
+
 test('a redeemed one-time invite is approved with no click and the joiner reports success', testOptions, async t => {
   const {f, owner, lender, circle, invite} = await setup(t);
   assert.equal(await epoch(owner.app, circle.id), 1);

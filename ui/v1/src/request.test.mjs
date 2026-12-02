@@ -96,6 +96,25 @@ test('request: "Run it" stays off until the app says the request is whole, prote
   assert.match(renderedText(page({}, [card({protection:{satisfied:false, enforced:[], unenforced:[]}})])), /Open Setup/);
 });
 
+test('the disabled approval names the missing evidence or failed protection on this request', () => {
+  for (const [over, expected] of [
+    [{expiresAt:undefined}, /couldn’t confirm the deadline/i],
+    [{protection:undefined}, /safety checks are not confirmed/i],
+    [{protection:{satisfied:false}}, /did not pass its safety checks/i],
+  ]) {
+    const approvals=[card(over)];
+    const html=page({data:{...props({},approvals).data,home:{lending_blockers:{first:{detail:'UNRELATED_BLOCKER'}}}}}, approvals);
+    const button=html.match(/<button([^>]*)>Run it<\/button>/)?.[1] ?? '';
+    const described=button.match(/aria-describedby="([^"]+)"/)?.[1];
+    assert.match(button,/aria-disabled/);
+    assert.ok(described);
+    const start=html.indexOf('id="'+described+'"');
+    assert.ok(start>=0);
+    assert.match(renderedText(html.slice(html.lastIndexOf('<p',start),html.indexOf('</p>',start)+4)),expected);
+    assert.doesNotMatch(html,/UNRELATED_BLOCKER/);
+  }
+});
+
 test('request: an expired request has no buttons; a request that is gone says where it went', () => {
   const expired = page({}, [card({expiresAt:Date.now() - 1000})]);
   assert.doesNotMatch(expired, />Run it<|>Not now</);
@@ -106,10 +125,14 @@ test('request: an expired request has no buttons; a request that is gone says wh
   assert.match(renderFixture(RequestPage, props({data:{devices:{}}})), /aria-label="Loading the request"/, 'no approvals read yet: a skeleton, not "gone"');
 });
 
-test('request: the sender’s identity details and local name live under Details, not in the way', () => {
-  const out = page();
+test('request: sender identity metadata lives in the closed Details disclosure', () => {
+  const out = withoutMaskMarkers(page());
   assertDomOrder(out, ['Protection details', '>Details<', 'Sent from', 'Run it']);
-  assert.match(withoutMaskMarkers(out), /<details class="disc "><summary>Details<\/summary>/);
+  const details = out.match(/<details\b([^>]*)>\s*<summary\b[^>]*>Details<\/summary>([\s\S]*?)<\/details>/);
+  assert.ok(details, 'Details is a native disclosure, not a standalone heading');
+  assert.doesNotMatch(details[1], /\bopen(?:\s|=|$)/, 'Details starts closed');
+  assert.match(details[2], /<dt>Sent from<\/dt>\s*<dd>[\s\S]*?Sam[\s\S]*?<\/dd>/);
+  assert.doesNotMatch(out.replace(details[0], ''), /<dt>Sent from<\/dt>/, 'identity metadata is not duplicated outside Details');
   assert.match(out, /<dl class="kv"><div><dt>Sandbox<\/dt><dd>/, 'protection rows are aligned key/value pairs');
 });
 
@@ -121,7 +144,7 @@ test('request: a re-issued card (same job, new id after a local name) is followe
 });
 
 const decision = (over = {}) => renderFixture(Decision, {card:card(), own:false, name:'Sam', deadline:{state:'open', countdown:'Answer within 3 min', title:'Answer by 6:28 AM', exact:'6:28 AM'},
-  outcome:null, setOutcome() {}, blocked:false, view:{complete:true, protectionVerified:true}, mutate:async () => ({}), job:null, zone:'UTC', data:{}, ...over});
+  outcome:null, setOutcome() {}, view:{complete:true, protectionVerified:true}, mutate:async () => ({}), job:null, zone:'UTC', data:{}, ...over});
 test('decision card: declining says what happened and the way back; Run it shows progress, then the job', () => {
   const passed = renderedText(decision({outcome:{kind:'pass'}}));
   assert.match(passed, /You declined Sam’s request\. It went back to the circle\./);

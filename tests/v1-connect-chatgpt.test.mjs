@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {connectChatgpt,runConnectCommand} from '../lib/v1/connect-chatgpt.mjs';
 import {helpFor} from '../lib/v1/help.mjs';
+import {opError} from '../lib/v1/ops/execute.mjs';
 
 const hostname='owner.example.ts.net';
 
@@ -32,6 +33,20 @@ test('connect posts to the app, prints exact steps, and prints no token', async 
 });
 
 const started={url:'https://' + hostname + '/mcp', local_url:'http://127.0.0.1:5000/connect/chatgpt'};
+test('a lost Connect or Disconnect answer tells the owner to check before another write', async () => {
+  for (const stop of [false,true]) {
+    const calls=[];
+    const client={rest:async(method,path)=>{
+      calls.push([method,path]);
+      throw opError('app_unreachable',503,'Fixture response was lost.');
+    }};
+    await assert.rejects(connectChatgpt({stop},{client}),/couldn’t confirm.*Check.*before trying again/);
+    assert.deepEqual(calls,[['POST', stop?'/api/chatgpt/disconnect':'/api/chatgpt/start']]);
+  }
+  const refusal=Object.assign(opError('invalid_request',400,'Invalid route.'),{fromRest:true});
+  await assert.rejects(connectChatgpt({},{client:{rest:async()=>{throw refusal;}}}),error=>error===refusal);
+});
+
 const pend=(code,host='chatgpt.com')=>({matching_code:code,redirect_host:host,client:'ChatGPT',is_chatgpt:host==='chatgpt.com',scope:'read act'});
 function watcher({statuses,tty=true,failWith}={}) {
   const clock={t:1_000_000},slept=[],calls=[],queue=[...statuses];

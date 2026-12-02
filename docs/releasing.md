@@ -35,3 +35,7 @@ curl -fsSL https://tnunamak.github.io/faravan-updates/install.sh | sh
 ```
 
 For a teammate's desktop installation, use [Install Faravan](install.md).
+
+## Repository names
+
+The private development repository is `tnunamak/faravan`. Public source snapshots and hosted source checks use `tnunamak/faravan-public`; pass that repository as the explicit public-export destination. Signed releases, update feeds and published install URLs stay in `tnunamak/faravan-updates`. The repository rename preserves development PR numbers and old development links.

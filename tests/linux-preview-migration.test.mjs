@@ -483,3 +483,30 @@ test('the --app wrapper runs the command given after the executable', async t =>
   assert.equal(run([]).status, 0);
   assert.equal(fs.readFileSync(seen, 'utf8'), 'app|--json|', 'no tail keeps the default app command');
 });
+
+test('a committed record left behind by a recreated home is set aside and the launcher starts', async t => {
+  const f = fixture(t, 'stale-committed');
+  migratePreviewProfile({ source: f.legacy, destination: f.destination, base:f.dir });
+  // The home is later replaced by a byte-identical copy, so its inode no longer matches the old committed record.
+  const moved = f.destination + '.moved';
+  fs.cpSync(f.destination, moved, { recursive: true });
+  fs.rmSync(f.destination, { recursive: true });
+  fs.renameSync(moved, f.destination);
+  const before = await profileSnapshot(f.destination);
+  const notes = [];
+  const result = migratePreviewProfile({ source: f.legacy, destination: f.destination, base:f.dir, log: line => notes.push(line) });
+  assert.deepEqual(result, { status:'committed', mode:'copy' });
+  assert.deepEqual(await profileSnapshot(f.destination), before, 'the profile is untouched');
+  assert.equal(fs.readdirSync(f.dataHome).filter(name => /^\.faravan-preview-transaction\..*\.stale-/.test(name)).length, 1, 'the old record is kept, set aside');
+  assert.match(notes.join('\n'), /stale migration record set aside/);
+  assert.deepEqual(migratePreviewProfile({ source: f.legacy, destination: f.destination, base:f.dir }), { status:'committed', mode:'copy' }, 'and the next start needs nothing more');
+});
+
+test('a prepared record that does not match the destination still refuses startup', async t => {
+  const f = fixture(t, 'stale-prepared');
+  migratePreviewProfile({ source: f.legacy, destination: f.destination, base:f.dir });
+  const journal = fs.readdirSync(f.dataHome).find(name => name.startsWith('.faravan-preview-transaction.'));
+  const file = path.join(f.dataHome, journal);
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), phase:'prepared', ino:1 }));
+  assert.throws(() => migratePreviewProfile({ source: f.legacy, destination: f.destination, base:f.dir }), /does not match the prepared transaction/);
+});

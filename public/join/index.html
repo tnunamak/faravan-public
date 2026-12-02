@@ -36,7 +36,7 @@ label{display:block;font-weight:650;margin-bottom:5px}textarea{width:100%;min-wi
 <p id="identity">Faravan checks this invitation when you open it in the app.</p>
 <p>Check with the person who invited you if you weren't expecting this invitation.</p>
 <p class="muted">Keep this invitation private.</p>
-<p id="lan-notice" class="note" hidden>This circle uses your local network without encryption; people on the same network could read uploaded code.</p>
+<p id="lan-notice" class="note" hidden>This circle encrypts connections on your local network and checks the hosting computer’s identity.</p>
 <p id="status" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
 <p id="device-note" class="note" hidden></p>
 <div class="actions">
@@ -229,7 +229,8 @@ label{display:block;font-weight:650;margin-bottom:5px}textarea{width:100%;min-wi
       byId('lan-notice').hidden = true;
     }
     byId('retry').hidden = true;
-    const seed = fragment.slice(1);
+    const [seed, coordinatorKey, ...extra] = fragment.slice(1).split('~');
+    if (extra.length || coordinatorKey !== undefined && !/^sha256:[0-9a-f]{64}$/.test(coordinatorKey)) { say('This invitation is malformed. Ask for a new link'); return; }
     try { if (!/^[A-Za-z0-9_-]{43}$/.test(seed)) throw new Error('Invalid invitation'); decode(seed); }
     catch { say('This invitation is malformed. Ask the person who invited you for a new link'); return; }
     say('Checking this invitation…');

@@ -41,6 +41,19 @@ test('an unreadable boot id never claims a restart that did not happen', async t
   assert.equal((await p.view()).state, 'waiting');
 });
 
+test('setup progress only reports a return on one valid observation', async t => {
+  const file = join(await dir(t), 'p.json');
+  const observations = ['boot-a', 'boot-a', null];
+  const progress = createSetupProgress({file, instance:'run-a', bootId:async () => observations.shift()});
+  await progress.mark('hypervisor');
+  assert.equal((await progress.view()).state, 'waiting');
+  assert.deepEqual(observations, [null], 'view samples the boot once');
+  await writeFile(file, JSON.stringify({step:'hypervisor', reason:'restart', markedAt:1}));
+  assert.equal((await progress.view()).state, 'waiting');
+  await writeFile(file, JSON.stringify({step:'hypervisor', reason:'restart', markedAt:1e20, boot:'boot-a'}));
+  assert.equal(await progress.view(), null, 'a persisted date that cannot be displayed is ignored');
+});
+
 test('progress is cleared by its own check passing, and damaged or mismatched files are ignored', async t => {
   const d = await dir(t), file = join(d, 'p.json');
   const p = createSetupProgress({file, instance: 'a', bootId: async () => 'b'});

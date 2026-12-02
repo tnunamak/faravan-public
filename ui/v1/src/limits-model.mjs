@@ -1,6 +1,7 @@
 import {settingsFailureText} from './problem-catalog.mjs';
 import { validateLimits, scheduleOf, zoneName, limitsDraft } from './view-models.mjs';
 import { policyDraft, validatePolicy } from './lending-policy-view.mjs';
+import { guardBeforeUnload } from './unsaved-changes.mjs';
 
 /** The whole page draft: time limits and hours (view-models) plus the lending policy. */
 export function pageDraft(lending = {}, home = {}, localZone) {
@@ -42,7 +43,6 @@ export function limitsSaveError(error) {
 export function guardUnsavedLimits(win, doc, confirmLeave = () => win.confirm('Discard your unsaved changes?')) {
   const current = win.location.href;
   let approved = false;
-  const unload = event => { if (!approved) { event.preventDefault(); event.returnValue = ''; } };
   const click = event => {
     const link = event.target.closest?.('a[href]');
     if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -57,22 +57,9 @@ export function guardUnsavedLimits(win, doc, confirmLeave = () => win.confirm('D
     if (confirmLeave()) approved = true;
     else { win.history.replaceState(win.history.state, '', current); event.stopImmediatePropagation(); }
   };
-  win.addEventListener('beforeunload', unload);
+  const stopUnload = guardBeforeUnload(win, () => approved);
   win.addEventListener('hashchange', hash, true);
   doc.addEventListener('click', click, true);
-  return () => { win.removeEventListener('beforeunload', unload); win.removeEventListener('hashchange', hash, true); doc.removeEventListener('click', click, true); };
+  return () => { stopUnload(); win.removeEventListener('hashchange', hash, true); doc.removeEventListener('click', click, true); };
 }
 
-// Owner money input is canonical cents, not a rounded binary-float comparison.
-// Exponent notation is deliberately not accepted by this decimal-dollar field.
-export function ownerLimitAmount(value, minimum) {
-  const text = String(value).trim();
-  const range = 'Enter an amount from $' + minimum + ' to $1,000,000.';
-  if (!text || !Number.isFinite(Number(text)) || Number(text) < minimum || Number(text) > 1000000)
-    return {amount: null, error: range};
-  if (!/^\d+(?:\.\d{1,2})?$/.test(text))
-    return {amount: null, error: 'Enter a dollar amount with no more than two decimal places.'};
-  const [whole, fraction = ''] = text.split('.');
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-  return {amount: cents / 100, error: ''};
-}

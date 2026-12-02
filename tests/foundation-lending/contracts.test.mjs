@@ -523,3 +523,29 @@ test('started settlement requires both native cessation and resolved transport d
  assert.equal((await f.ledger.snapshot(usage.accountId)).resources[0].reserved,10000000,'Stop alone never invents final zero usage');
  assert.ok(prepared.value.reservationId);
 });
+
+test('an unused key still needs verified cessation and the release survives restart',async t=>{
+  const f=await fixture(t), attemptId=f.request.attempt.attemptId, accountId=f.request.selection.accountId;
+  assert.equal((await f.launch.prepareLend(f.request)).ok,true);
+  assert.equal((await f.launch.startLend({attemptId,operationId:'start'})).ok,true);
+  f.deps.broker.revokeJobKey=async()=>({aborted:[],unconfirmed:[],neverDispatched:true});
+  f.deps.backend.stop=async()=>({ceasedAtMs:null});
+  assert.equal((await f.launch.stopLend({attemptId,reason:'failed'})).ceasedAtMs,null);
+  assert.equal((await f.launch.settleUsage({attemptId})).error.code,'cessation_unverified');
+  const before=await f.ledger.snapshot(accountId);
+  assert.equal(before.resources[0].reserved,10000000);
+
+  f.deps.backend.stop=async()=>({ceasedAtMs:1000});
+  const release=f.ledger.release;
+  f.ledger.release=async()=>{throw Error('interrupted before ledger write');};
+  assert.equal((await f.launch.stopLend({attemptId,reason:'failed'})).ceasedAtMs,1000);
+  f.ledger.release=release;
+  assert.deepEqual(await f.ledger.snapshot(accountId),before);
+
+  const restarted=createLendingLaunch(f.deps);
+  assert.equal((await restarted.settleUsage({attemptId})).ok,true);
+  const after=await f.ledger.snapshot(accountId);
+  assert.equal(after.resources[0].reserved,0);
+  assert.equal((await restarted.settleUsage({attemptId})).ok,true);
+  assert.deepEqual(await f.ledger.snapshot(accountId),after);
+});

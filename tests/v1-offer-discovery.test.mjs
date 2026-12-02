@@ -1,7 +1,7 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOfferReader, matchingRule} from '../lib/v1/offers.mjs';
+import {createOfferReader, matchingRule, validateStandingRules} from '../lib/v1/offers.mjs';
 const view=i=>({job_digest:'sha256:'+String(i).padStart(64,'0'),state:'queued',published_at:'2026-10-20T00:00:00Z',job:{payload:{author:'sam',circle:'circle',expires_at:'2026-10-22T00:00:00Z',requirements:{harness:['codex'],limits:{wall_seconds:30}}}}});
 test('old host full scan reaches the last job at 2000, and scans at most once per minute',async()=>{
  let now=0,requests=0;
@@ -35,4 +35,20 @@ test('a standing grant with no picked wall-time limit matches jobs within the en
  const rule={id:'r',circle:'circle',people:['sam'],agents:['codex'],maxWallSeconds:null,dailyJobs:null,weeklyJobs:null,
   dailyMinutes:null,weeklyMinutes:null,expiresAt:Date.parse('2026-10-22T00:00:00Z')};
  assert.equal(matchingRule([rule],job,'codex',{now:Date.parse('2026-10-20T12:00:00Z')})?.id,'r');
+});
+
+test('a scheduled standing grant with an invalid zone stays inactive while sibling grants work',()=>{
+ const job=view(1).job.payload,now=Date.parse('2026-10-20T12:00:00Z');
+ const schedule={days:[2],from:'11:00',to:'13:00',weekends_all_day:false};
+ const valid={id:'valid',circle:'circle',people:['sam'],agents:['codex'],maxWallSeconds:30,dailyJobs:2,
+  weeklyJobs:3,dailyMinutes:3,weeklyMinutes:5,expiresAt:now+86400000,schedule,timeZone:'UTC'};
+ for(const timeZone of ['', 'Not/AZone', 'America/Chicago ', 123]){
+  const saved={...valid,id:'legacy',timeZone};
+  assert.equal(matchingRule([saved,valid],job,'codex',{now})?.id,'valid');
+  assert.throws(()=>validateStandingRules([saved],{validateZones:true}),{code:'invalid_request'});
+  assert.deepEqual(validateStandingRules([saved,valid]),[saved,valid]);
+ }
+ const inherited={...valid,timeZone:null};
+ assert.deepEqual(validateStandingRules([inherited],{validateZones:true}),[inherited]);
+ assert.equal(matchingRule([inherited],job,'codex',{now,timeZone:'UTC'})?.id,'valid');
 });

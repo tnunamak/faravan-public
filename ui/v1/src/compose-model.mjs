@@ -18,7 +18,7 @@ export function composeCircle(circles, last, current, {explicit = false} = {}) {
 // any computer that offers the agent when the job is picked up can take it.
 export function circleAgents(state) {
   const byId = new Map();
-  for (const lender of state?.lenders ?? []) for (const agent of lender.agents ?? []) {
+  for (const lender of (state?.lenders ?? []).filter(takingJobs)) for (const agent of lender.agents ?? []) {
     const adapter = agent.adapter ?? agent.id;
     const id = ['claude','claude-code','claude-code-subscription','claude-code-api-key'].includes(adapter) ? 'claude-code' : adapter;
     if (!['claude-code','codex'].includes(id) || agent.readiness !== 'ready') continue;
@@ -28,10 +28,8 @@ export function circleAgents(state) {
   }
   return [...byId.values()];
 }
-// A lender takes jobs now only in these states; paused, outside its hours, resting, blocked or updating it does not.
-// A lender row with no state comes from an older app and is counted as taking jobs.
-const TAKING_JOBS = ['ready', 'starting'];
-export const takingJobs = lender => !lender.state || TAKING_JOBS.includes(lender.state);
+// A lender row with no state comes from an older app. Current apps explicitly report readiness.
+export const takingJobs = lender => !lender.state || lender.state === 'ready';
 // Why the Agent list is empty, and what to do. Null while the list has agents or the lenders are unknown
 // (a failed or pending read has its own banner).
 // A job sent with Agent on "Let the lender choose" waits in the circle. A job with a chosen agent that no lender has
@@ -44,7 +42,7 @@ export function noAgentReason(state, circleName) {
       next: 'Turn on lending here to run it on this computer, or add your other computer or invite someone.',
       actions: [{label: 'Lend from this computer', href: '#/lend'}, {label: 'Invite someone', href: '#/circles'}]};
   }
-  const why = state.lenders.some(takingJobs)
+  const why = state.lenders.some(lender => takingJobs(lender) || lender.state === 'starting')
     ? `No computer lending in ${circle} has an agent ready right now, so no agent can take this job.`
     : `Every computer that lends in ${circle} is paused, outside its hours or not taking jobs right now, so no agent can take this job.`;
   return {why,
@@ -56,10 +54,6 @@ export function noAgentReason(state, circleName) {
 // A chosen model waits for its effort, so Send is off until one is chosen.
 export const offeredModels = (offers, agent) => [...new Set((offers ?? []).filter(o => o.harness === agent).map(o => o.model))];
 export const offeredEfforts = (offers, agent, model = '') => [...new Set((offers ?? []).filter(o => o.harness === agent && (!model || o.model === model)).map(o => o.effort))];
-// "Cheapest that fits" and "Strongest offered": the lender says which of the two it can make (`auto_intents` on its offers),
-// from the pairs it offers. A choice is offered only while some online lender for the agent says it can make that one, so an
-// older lender is never asked and a lender with no ranked model is never asked for the strongest. This screen does not work
-// out a rank or a price itself.
 // What a blank Model and Effort will run: the first offer, in the lenders' order, which the lender saved as its first choice.
 // The screen only repeats that offer; it computes no rank or price. Empty when nothing is offered for the agent.
 export function lendersChoice(offers, agent) {
@@ -72,14 +66,7 @@ export function lendersAccountChoice(accountOffers) {
   // A blank effort runs at the model's default, which is medium when offered and otherwise none.
   return `Lender’s choice: ${first.modelId}${first.effortIds.includes('medium') ? ' · medium effort' : ''}`;
 }
-export const AUTO_CHOICES = Object.freeze({cheapest: 'Cheapest that fits', strongest: 'Strongest offered'});
-export const isAutoChoice = intent => Object.hasOwn(AUTO_CHOICES, intent);
-export const autoOffered = (offers, agent, intent) => isAutoChoice(intent) && (offers ?? []).some(o => o.harness === agent && Array.isArray(o.auto_intents) && o.auto_intents.includes(intent));
-// A choice the lenders no longer support is cleared when the person changes the agent or the model. A choice this screen has never heard of
-// is kept as it is: it is shown as invalid and Send stays off until the person picks a known choice or clears it.
-export const keepAuto = (offers, {agent = '', auto = ''} = {}) => auto && (!isAutoChoice(auto) || autoOffered(offers, agent, auto)) ? auto : '';
-export function choiceOffered(offers, {agent = '', model = '', effort = '', auto = ''} = {}) {
-  if (auto) return autoOffered(offers, agent, auto);
+export function choiceOffered(offers, {agent = '', model = '', effort = ''} = {}) {
   return (!model && !effort) || (offers ?? []).some(o => o.harness === agent && (!model || o.model === model) && (!effort || o.effort === effort));
 }
 // Changing the agent or the model keeps the other choices only while the circle still offers them.

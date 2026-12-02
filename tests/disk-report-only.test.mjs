@@ -686,3 +686,83 @@ test('the removal setting is off unless it is exactly 1: unset, empty and junk v
   assert.equal(removalEnabled({ [SETTING]: ' 1 ' }), true);
   assert.match(REMOVAL_OFF_LINE, /turned off on this computer/);
 });
+
+test('opt-in leaves the pins in place after reopening for the next sweep', async () => {
+  const previousSetting = process.env[SETTING];
+  process.env[SETTING] = '1';
+  try {
+    const unrelated = { name: 'wf-00000000000000b2', status: 'stopped' };
+    const w = world({ templates: [row('1111111111111111', OLD)], sandboxes: [
+      { name: 'wf-00000000000000a1', status: 'stopped' }, unrelated,
+    ] });
+    const cacheRoot = path.join(root, `enabled-cache-${counter++}`);
+    const cache = path.join(cacheRoot, hex('9'));
+    seedCache(cache);
+    const beforeCache = treeBytes(cacheRoot);
+    const beforeImages = structuredClone(w.state.templates);
+    const { sweeper, ledger } = rig(w, { ownImages: true, caches: () => ({ root: cacheRoot, current: hex('9'), offer: true }) });
+    ledger.ownCache(cache, 'created');
+    ledger.notePins([OLD]);
+    ledger.notePins([CUR]);
+    const lease=ledger.acquireLease({item:'cache:'+cache,ttlMs:60000});
+    const persisted=()=>JSON.parse(fs.readFileSync(ledger.file,'utf8'));
+    const before= persisted();
+    assert.deepEqual(before.pins,{current:[CUR],previous:[OLD]});
+    assert.ok(before.leases[lease]);
+    createDiskLedger({ file: ledger.file, now: () => NOW - 10 * 3600 * 1000 }).recordSandbox('wf-00000000000000a1', { pin: CUR, id: 'id-wf-00000000000000a1' });
+    const summary = await sweeper.run({ trigger: 'startup' });
+    assert.equal(summary.removed, 1);
+    assert.equal(summary.removes, true);
+    assert.equal(summary.eligible, 1);
+    assert.deepEqual(summary.errors, []);
+    assert.deepEqual(w.state.argvCalls.filter(args => args[0] !== 'ls' && !(args[0] === 'template' && args[1] === 'ls')),
+      [['rm', '--force', 'wf-00000000000000a1']], 'one exact owned-sandbox removal, no other destructive command');
+    assert.deepEqual(w.state.sandboxes, [unrelated], 'the owned sandbox is actually absent and the unrelated one remains');
+    assert.deepEqual(w.state.templates, beforeImages, 'all retained image identities remain');
+    assert.deepEqual(treeBytes(cacheRoot), beforeCache, 'the unrelated cache paths and bytes remain');
+    const report=()=>readDiskReport(cacheRoot,{ledgerFile:ledger.file}).last_sweep;
+    const totals=r=>[r.removes,r.eligible,r.removed,r.reclaimedBytes];
+    const first=report();
+    assert.deepEqual(totals(first),[true,1,1,summary.reclaimedBytes]);
+    const reopened=createDiskLedger({file:ledger.file,now:()=>NOW});
+    const secondSweep=createDiskSweeper({ledger:reopened,runSbx:w.runSbx,journal:{recorded:()=>true},
+      pins:()=>[CUR],referenced:()=>new Set(),caches:()=>({root:cacheRoot,current:hex('8'),offer:true}),
+      measureFree:async()=>5*GiB,now:()=>NOW});
+    const again=await secondSweep.run({trigger:'timer'});
+    assert.deepEqual(again.errors,[]);
+    assert.equal(again.reclaimedBytes,0);
+    assert.deepEqual(totals(report()),[true,0,0,0]);
+    assert.equal(report().trigger,'timer');
+    assert.deepEqual(removalCalls(w),['rm --force wf-00000000000000a1']);
+    assert.deepEqual(w.state.sandboxes,[unrelated]);
+    assert.deepEqual(w.state.templates,beforeImages);
+    assert.deepEqual(treeBytes(cacheRoot),beforeCache);
+    const after=persisted();
+    assert.deepEqual(after.pins,before.pins);
+    assert.deepEqual(after.leases,before.leases);
+    assert.deepEqual(reopened.openOps(),[]);
+  } finally { if (previousSetting === undefined) delete process.env[SETTING]; else process.env[SETTING] = previousSetting; }
+});
+
+// Two caches that are equally old and owned, in a world with no sandbox that could hide them from the plan:
+// the only difference is the lease, so only the lease can explain which one survives.
+test('opt-in removes an unleased old cache and keeps the identical cache a job holds a lease on', async () => {
+  const previousSetting = process.env[SETTING];
+  process.env[SETTING] = '1';
+  try {
+    const cacheRoot = path.join(root, `leased-cache-${counter++}`);
+    const leased = path.join(cacheRoot, hex('5')), unleased = path.join(cacheRoot, hex('6'));
+    seedCache(leased); seedCache(unleased);
+    const leasedBytes = treeBytes(leased);
+    const w = world({ templates: [row('1111111111111111', OLD)], sandboxes: [] });
+    const { sweeper, ledger } = rig(w, { ownImages: true, caches: () => ({ root: cacheRoot, current: hex('9'), offer: true }) });
+    ledger.ownCache(leased, 'created');
+    ledger.ownCache(unleased, 'created');
+    ledger.acquireLease({ item: 'cache:' + leased, ttlMs: 60000 });
+    const summary = await sweeper.run({ trigger: 'startup' });
+    assert.deepEqual(summary.errors, []);
+    assert.equal(fs.existsSync(unleased), false, 'the unleased cache is eligible and removed');
+    assert.deepEqual(treeBytes(leased), leasedBytes, 'the leased cache keeps every path and byte');
+    assert.equal(summary.removed, 1);
+  } finally { if (previousSetting === undefined) delete process.env[SETTING]; else process.env[SETTING] = previousSetting; }
+});

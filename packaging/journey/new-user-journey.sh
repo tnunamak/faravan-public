@@ -48,10 +48,66 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 RUN_ROOT="$HOME/.tmp/faravan-journey"
 RUN="$RUN_ROOT/run-$STAMP"
 mkdir -p "$RUN_ROOT"
-if ! mkdir -m 700 "$RUN"; then
-  echo "refusing journey: cannot create a new run directory: $RUN" >&2
+# One start at a time prunes and publishes its run: the root lock is held until this run holds its own .active lock,
+# so no start can see (and delete) another start's half-created run.
+exec 8>"$RUN_ROOT/.publish.lock"
+if command -v flock >/dev/null && ! flock -w 300 8; then
+  echo "refusing journey: another journey start has held $RUN_ROOT/.publish.lock for 5 minutes; stop it and start again" >&2
   exit 2
 fi
+# Each run holds about 700 MB. Before a new run, keep only the newest earlier run (so two remain with this one), any run
+# with a KEEP file (a report names it as evidence), and the two newest passing synthetic runs of this source head (the
+# --live gate above needs them); delete the rest.
+(node --input-type=module - "$RUN_ROOT" <<'NODE'
+import fs from 'node:fs';
+import {join} from 'node:path';
+const root = process.argv[2];
+const runs = fs.readdirSync(root, {withFileTypes: true})
+  .filter(x => x.isDirectory() && /^run-\d{8}T\d{6}Z-\d+$/.test(x.name)).map(x => x.name).sort().reverse();
+const passing = runs.filter(name => {
+  try {
+    const s = JSON.parse(fs.readFileSync(join(root, name, 'summary.json'), 'utf8'));
+    // Same rule as the --live gate above, so the runs that gate counts are never pruned.
+    return s.mode === 'synthetic' && s.journeyVersion === 15 && s.harnessVersion === 15 &&
+      s.sourceHead === process.env.JOURNEY_SOURCE_HEAD && s.sourceTreeClean === true && s.pass === true;
+  } catch { return false; }
+});
+const keep = new Set([...runs.slice(0, 1), ...passing.slice(0, 2), ...runs.filter(name => fs.existsSync(join(root, name, 'KEEP')))]);
+for (const name of runs) if (!keep.has(name)) process.stdout.write(name + '\n');
+NODE
+) | while IFS= read -r old; do
+  # A run in progress holds its .active lock for its whole life; delete only while holding that lock ourselves.
+  # Without flock (macOS) delete only runs that finished cleanup (.done), or that predate run locks (no .active).
+  # summary.json is no sign of an end: a run writes it at start and updates it while it runs.
+  if command -v flock >/dev/null; then
+    flock -n "$RUN_ROOT/$old/.active" rm -rf -- "${RUN_ROOT:?}/$old" || true
+  elif [[ -f "$RUN_ROOT/$old/.done" || ! -e "$RUN_ROOT/$old/.active" ]]; then
+    rm -rf -- "${RUN_ROOT:?}/$old"
+  fi
+done
+if command -v flock >/dev/null; then
+  if ! mkdir -m 700 "$RUN"; then
+    echo "refusing journey: cannot create a new run directory: $RUN" >&2
+    exit 2
+  fi
+  # Held for this run's whole life (fd 9 stays open).
+  exec 9>"$RUN/.active"
+  flock 9
+else
+  run_stage="$(mktemp -d "$RUN_ROOT/.staging-$STAMP.XXXXXX")"
+  # Before the full cleanup handler is installed, handle early exits ourselves.
+  # If the rename already happened, leave the now-visible run eligible to prune.
+  trap 'if [[ -d "$run_stage" ]]; then rm -rf -- "$run_stage"; elif [[ -f "$RUN/.active" ]]; then : >"$RUN/.done"; fi' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  : >"$run_stage/.active"
+  # Same parent directory, so publication is a single atomic rename.
+  if ! node -e 'const fs = require("node:fs"); if (fs.existsSync(process.argv[2])) process.exit(2); fs.renameSync(process.argv[1], process.argv[2]);' "$run_stage" "$RUN"; then
+    echo "refusing journey: cannot create a new run directory: $RUN" >&2
+    exit 2
+  fi
+fi
+exec 8>&-
 export JOURNEY_RUN="$RUN" JOURNEY_SRC="$SRC" JOURNEY_MODE="$MODE"
 export JOURNEY_LIVE_CONFIRM="${JOURNEY_LIVE_CONFIRM:-0}"
 unset JOURNEY_SBX_SHORT_HOME_BASE
@@ -90,6 +146,7 @@ cleanup() {
     stop_results+=("$host_result" "$app_result")
   done >"$RUN/cleanup.log" 2>&1
   if ! node "$HERE/cleanup.mjs" "$RUN" "$status" "${stop_results[@]}" && [[ "$status" -eq 0 ]]; then status=1; fi
+  : >"$RUN/.done"
   exit "$status"
 }
 trap cleanup EXIT

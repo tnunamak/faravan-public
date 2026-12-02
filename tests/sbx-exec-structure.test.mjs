@@ -17,6 +17,16 @@ test('all sbx OS launches belong to docker-backend spawnSbxChild',()=>{
  assert.deepEqual(unfencedSites(sites,exceptions).map(({file,line,expression})=>({file,line,expression})),[],'a new process boundary needs an explicit non-sbx proof or the qualified choke point');
  assert.ok(sites.some(site=>site.qualified));
 });
+test('MCP Git-root discovery keeps an exact non-sandbox process proof',()=>{
+ const file='lib/v1/mcp.mjs',source=readFileSync(join(root,file),'utf8');
+ const sites=executableSites(source,file);
+ assert.equal(sites.filter(site=>site.scope==='runMcpServer').length,1,'one startup Git-root discovery launches a process');
+ assert.deepEqual(unfencedSites(sites,exceptions),[],'the MCP lookup requires its exact reviewed proof');
+ assert.throws(()=>nonSbxCommand('git',{FARAVAN_SBX_BIN:'git'}),error=>error.sbxLaunchRefused===true);
+ const replaced=source.replace("nonSbxCommand('git')","'sbx'");
+ assert.notEqual(replaced,source,'the lookup checks its executable before launch');
+ assert.equal(unfencedSites(executableSites(replaced,file),exceptions).length,1,'the proof cannot authorize sandbox execution');
+});
 for(const [name,source] of Object.entries({
  dynamic:"const {spawn:launch}=await import('node:child_process');launch('sbx',[])",
  commonjs:"const {execFile:run}=require('child_process');run('sbx',[])",

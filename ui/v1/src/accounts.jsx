@@ -4,6 +4,8 @@ import {createAccountClient} from './api.mjs';
 
 const strings=x=>Array.isArray(x)&&x.every(v=>typeof v==='string');
 const capability=(data,name)=>Array.isArray(data?.capabilities?.mutations)&&data.capabilities.mutations.includes(name);
+// A paired device signs accounts in; removing one or changing its settings stays on the host computer, so those controls go quiet.
+const withoutHostOnly=x=>({...x,capabilities:{...x.capabilities,mutations:(x.capabilities?.mutations??[]).filter(n=>!['remove','settings'].includes(n)),settings:[]}});
 const preference=(data,name)=>capability(data,'settings')&&Array.isArray(data?.capabilities?.settings)&&data.capabilities.settings.includes(name);
 const operation=()=>globalThis.crypto?.randomUUID?.()??('account-'+Date.now()+'-'+Math.random().toString(36).slice(2));
 const errorCode=e=>e?.status===404?'update_required':typeof e?.code==='string'?e.code:'unavailable';
@@ -25,14 +27,19 @@ const safeUrl=x=>{try {const u=new URL(x);return ['https:','http:'].includes(u.p
 
 // Local authenticated surface only. No provider-global fallback, raw responses,
 // token storage, or optimistic removal. Public DTO fields are rendered explicitly.
-export function Accounts({api,viewerSession={kind:'local'}}) {
+export function Accounts({api,viewerSession={kind:'local'},enrollProvider,onEnrolled}) {
   const client=useMemo(()=>createAccountClient(api),[api]);
   const [data,setData]=useState(null),[problem,setProblem]=useState(null),[loading,setLoading]=useState(true);
   const [provider,setProvider]=useState(''),[label,setLabel]=useState(''),[flow,setFlow]=useState(null);
   const [answer,setAnswer]=useState(''),[busy,setBusy]=useState(false),[pending,setPending]=useState({});
   const life=useRef(null),locks=useRef(new Set()),addOperation=useRef(null),removeOperations=useRef(new Map());
   const activeFlow=useRef(null),cancelFlight=useRef(new Map()),answerField=useRef(null);
-  const local=viewerSession.kind==='local';
+  const local=viewerSession.kind==='local'||viewerSession.kind==='paired';
+  const selectedProvider=data?.providers.find(p=>p.id===(enrollProvider??provider));
+  const accountLabel=label.trim() || selectedProvider?.label || '';
+  const canEnroll=['enroll','complete','cancel'].every(name=>capability(data,name));
+  const unsupported=!canEnroll || (enrollProvider ? !selectedProvider :
+    viewerSession.kind==='local' && !['remove','settings'].every(name=>capability(data,name)));
   const clearAnswer=()=>{if(answerField.current)answerField.current.value='';setAnswer('');};
   const cancelOwned=(id)=>{
     if(cancelFlight.current.has(id))return cancelFlight.current.get(id);
@@ -46,7 +53,7 @@ export function Accounts({api,viewerSession={kind:'local'}}) {
       const x=await client.list(session.controller.signal);
       if(!session.active||serial!==session.serial)return;
       if(!validSnapshot(x))throw {code:'update_required'};
-      setData(x);setProblem(null);setProvider(old=>x.providers.some(p=>p.id===old)?old:(x.providers[0]?.id??''));
+      setData(viewerSession.kind==='paired'?withoutHostOnly(x):x);setProblem(null);setProvider(old=>x.providers.some(p=>p.id===old)?old:(x.providers[0]?.id??''));
     } catch(e){if(session.active&&serial===session.serial&&e?.name!=='AbortError')setProblem(errorCode(e));}
     finally {if(session.active&&serial===session.serial)setLoading(false);}
   };
@@ -72,20 +79,27 @@ export function Accounts({api,viewerSession={kind:'local'}}) {
     finally {session.locks.delete(key);if(session.active)setBusy(false);}
   };
   const result=x=>{if(x?.ok!==true)throw {code:x?.error?.code??'update_required'};return x.value;};
+  async function finishEnrollment(session) {
+    activeFlow.current=null;
+    clearAnswer();
+    setFlow(null);
+    if(onEnrolled)onEnrolled();
+    else await reload(session);
+  }
   const add=()=>run('add',async session=>{
-    if(!capability(data,'enroll')||!capability(data,'complete')||!capability(data,'cancel'))throw {code:'update_required'};
+    if(!canEnroll||!selectedProvider)throw {code:'update_required'};
     // Uncertain retries retain both operation ID and exact original payload.
-    addOperation.current??={providerId:provider,label,operationId:operation()};
+    addOperation.current??={providerId:selectedProvider?.id,label:enrollProvider?accountLabel:label,operationId:operation()};
     const x=flowValue(result(await client.enroll(addOperation.current)));
     if(!x)throw {code:'update_required'};
     if(!session.active){if(x.state!=='complete')await cancelOwned(x.flowId);return;}
     addOperation.current=null;
-    if(x.state==='complete'){await reload(session);return;}
+    if(x.state==='complete'){await finishEnrollment(session);return;}
     activeFlow.current=x.flowId;setFlow(x);
   });
   const complete=()=>{const submitted=answer;clearAnswer();return run('complete',async session=>{
     result(await client.complete(flow.flowId,submitted));
-    if(session.active){activeFlow.current=null;setFlow(null);await reload(session);}
+    if(session.active)await finishEnrollment(session);
   });};
   const cancel=()=>{clearAnswer();return run('cancel',async session=>{
     result(await cancelOwned(flow.flowId));
@@ -95,7 +109,8 @@ export function Accounts({api,viewerSession={kind:'local'}}) {
     const response=await client.flow(flow.flowId,session.controller.signal);
     const x=flowValue(response?.ok===true?response.value:response);if(!x||x.flowId!==flow.flowId)throw {code:'update_required'};
     if(!session.active)return;
-    if(x.state==='complete'){activeFlow.current=null;clearAnswer();setFlow(null);await reload(session);}else setFlow(x);
+    if(x.state==='complete')await finishEnrollment(session);
+    else setFlow(x);
   });
   const remove=a=>run('remove:'+a.id,async session=>{
     if(!capability(data,'remove'))throw {code:'update_required'};
@@ -118,18 +133,18 @@ export function Accounts({api,viewerSession={kind:'local'}}) {
     return rank(a.id)-rank(b.id);
   }):[];
   return <section class="info-page ph-no-capture" data-telemetry-private="accounts" aria-labelledby="accounts-heading">
-    <h2 id="accounts-heading" class="t-page">Accounts</h2>
+    <h2 id="accounts-heading" class={enrollProvider?'t-title2':'t-page'}>{enrollProvider?'Sign in to lend':'Accounts'}</h2>
     {!local?<p>Open this computer’s local app to manage accounts.</p>:<>
       {problem&&<div role="alert"><p>{words(problem)}</p><button type="button" class="btn btn-secondary" disabled={busy} onClick={()=>reload()}>Check accounts</button></div>}
       {loading?<p role="status">Loading accounts…</p>:data&&<>
-        {!ordered.length&&<p>No accounts. Add an account on this computer to get started.</p>}
-        {!['enroll','complete','cancel','remove','settings'].every(n=>capability(data,n))&&<div><p>Update this host to enable unsupported account controls.</p><button type="button" class="btn btn-secondary" disabled={busy} onClick={()=>reload()}>Check host support</button></div>}
+        {!enrollProvider&&!ordered.length&&<p>No accounts. Add an account on this computer to get started.</p>}
+        {unsupported&&<div><p>Update this host to enable unsupported account controls.</p><button type="button" class="btn btn-secondary" disabled={busy} onClick={()=>reload()}>Check host support</button></div>}
         {!flow&&<div>
-          <label>Provider<select aria-label="Provider" value={provider} disabled={busy||!!addOperation.current||!capability(data,'enroll')} onChange={e=>setProvider(e.currentTarget.value)}>
+          {!enrollProvider&&<label>Provider<select aria-label="Provider" value={provider} disabled={busy||!!addOperation.current||!capability(data,'enroll')} onChange={e=>setProvider(e.currentTarget.value)}>
             {data.providers.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
-          </select></label>
-          <label>Account label<input aria-label="Account label" value={label} disabled={busy||!!addOperation.current} onInput={e=>setLabel(e.currentTarget.value)}/></label>
-          <button type="button" class="btn btn-primary" disabled={busy||!provider||!['enroll','complete','cancel'].every(n=>capability(data,n))} onClick={add}>Add account</button>
+          </select></label>}
+          <label>Account label<input aria-label="Account label" placeholder={enrollProvider?selectedProvider?.label:undefined} value={label} disabled={busy||!!addOperation.current} onInput={e=>setLabel(e.currentTarget.value)}/></label>
+          <button type="button" class="btn btn-primary" disabled={busy||!selectedProvider||!canEnroll} onClick={add}>{enrollProvider?'Start sign-in':'Add account'}</button>
         </div>}
         {flow&&<div role="group" aria-label="Active sign-in">
           <p>Finish signing in to this account.</p>
@@ -143,7 +158,7 @@ export function Accounts({api,viewerSession={kind:'local'}}) {
           <button type="button" class="btn btn-secondary" disabled={busy} onClick={cancel}>Cancel sign-in</button>
           <button type="button" class="btn btn-secondary" disabled={busy} onClick={checkFlow}>Check sign-in</button>
         </div>}
-        {ordered.map((a,index)=>{
+        {!enrollProvider&&ordered.map((a,index)=>{
           const p=data.providers.find(p=>p.id===a.providerId);
           const models=[...(p?.models??[])].sort((x,y)=>{
             const rank=id=>{const n=a.modelOrder.indexOf(id);return n<0?a.modelOrder.length:n;};return rank(x.id)-rank(y.id);

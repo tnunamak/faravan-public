@@ -636,7 +636,7 @@ export function Job({id, requestedCircle, api, circle, circles, data, revision: 
   const status = jobStatusVM(job, {now, ...context, progress: progress.data?.entries ?? [], activity: feed.activity, lastOutputAt});
   const formattedJob = formatJobProjection(job);
   const retention = useResource(api, initial.terminal && jobCircle ? base + '/retention' + query : null, vm.key);
-  const page = jobDetailVM({...job, ...changes.data, endedAt:retention.data?.ended_at}, {role, zone, recipient: recipient || changes.data?.resultAuthor?.name, agent: facts.agent});
+  const page = jobDetailVM({...job, ...changes.data, endedAt:retention.data?.ended_at}, {role, zone, recipient: recipient || changes.data?.requester?.name, agent: facts.agent});
   const threadPath = facts.own && jobCircle ? base + '/thread' + query : null;
   // This read belongs to the job route, not either visual slot. Keep it alive while
   // a ready-state transition temporarily replaces the page with the result loader.
@@ -662,7 +662,7 @@ export function Job({id, requestedCircle, api, circle, circles, data, revision: 
   const outputWarning = jobOutputWarningVM(summary, jobContextVM(transcript.data?.text).workspace_path);
   const returnedOutputs = ['message','files'].includes(changes.data?.format);
   const unsupportedResult = page.result && changes.data && changes.data.format !== 'diff' && !returnedOutputs;
-  const identity = jobVM({...job, ...changes.data, title:facts.own ? facts.title : job.title}, role, {lender,requester:recipient || changes.data?.resultAuthor?.name,now,zone,devices:data.devices,changes:changes.data});
+  const identity = jobVM({...job, ...changes.data, title:facts.own ? facts.title : job.title}, role, {lender,requester:recipient || changes.data?.requester?.name,now,zone,devices:data.devices,changes:changes.data});
   const noChanges = page.result && !returnedOutputs && identity.noChanges;
   const resultPending = resultDataPending(page, changes);
   const plainFolder = changes.data?.format==='diff' && !job.local?.sourceBranch && !job.applied && !job.local?.applied && (/\(folder\)$/.test(job.local?.source||'') || job.local?.sourceBranch==='');

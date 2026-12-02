@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Jobs, JobsList, WaitingJob, jobPageRecord, createdJobPageSeed, clearCreatedJobPageSeed, jobLastOutputAt} from './jobs.jsx';
 import {Palette, paletteKeyAction} from './palette.jsx';
-import {jobsListVM, jobVM, jobAvatarVM} from './view-models.mjs';
+import {jobsListVM, jobVM, jobAvatarVM, needsYouCount} from './view-models.mjs';
 import {renderFixture, assertDomOrder, assertNoBannedWords, renderedText} from './render.test-helper.mjs';
 
 // U14 render tests: the Jobs list, its empty and loading states, and the palette. No browser.
@@ -210,6 +210,26 @@ test('job attention exists only with a named job and an action', () => {
 
 test('a filter with no rows says so', () => {
   assert.match(renderedText(renderFixture(JobsList, {vm:jobsListVM([], {now:T, filter:'needs'}), onFilter() {}})), /No jobs match your search or filters.*Clear filters/);
+});
+
+test('Jobs and Home agree on own requests, reviewed results and incoming requests', () => {
+  const ready = {...jobs[0], format:'message'};
+  const cases = [
+    {job:ready, count:1},
+    {job:{...ready, borrowerOutcome:'helpful'}, count:0},
+    {job:{...ready, status:'Waiting'}, approval:{id:'own', jobDigest:ready.job_digest, job:{circle:'c1'}}, count:0},
+    {job:jobs[1], approval:{id:'incoming', jobDigest:jobs[1].job_digest, job:{circle:'c1'}}, count:1},
+  ];
+  for (const {job, approval, count} of cases) {
+    const approvals = approval ? [approval] : [];
+    assert.equal(needsYouCount({jobs:[job], approvals}), count, JSON.stringify(job));
+    const list = jobsListVM([job], {now:T, filter:'needs', jobApprovals:approvals});
+    assert.equal(list.filters.find(filter => filter.id === 'needs')?.count ?? 0, count, JSON.stringify(job));
+  }
+  const mismatched = jobsListVM([jobs[1]], {now:T, filter:'needs', jobApprovals:[
+    {id:'another-circle', jobDigest:jobs[1].job_digest, job:{circle:'c2'}},
+  ]});
+  assert.equal(mismatched.filters.find(filter => filter.id === 'needs'), undefined);
 });
 
 test('before the jobs load there is a skeleton, not a blank page', () => {

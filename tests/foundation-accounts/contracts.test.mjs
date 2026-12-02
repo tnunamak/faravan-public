@@ -107,6 +107,124 @@ test('possible rotation before crash is never replayed without reconciliation', 
   assert.equal(rotations, 1);
 });
 
+test('concurrent sign-ins repair one account in place and fence old guest keys', async t => {
+  const signInsReady = Promise.withResolvers();
+  const finishSignIns = Promise.withResolvers();
+  const refreshReady = Promise.withResolvers();
+  const finishRefresh = Promise.withResolvers();
+  let signIns = 0;
+  const f = fixture(t, {
+    async finishSignIn({ answer }) {
+      const signIn = ++signIns;
+      if (signIn > 1) {
+        if (signIn === 3) signInsReady.resolve();
+        await finishSignIns.promise;
+      }
+      return ok({ subjectId: answer, secret: { sentinel: 'SYNTHETIC-' + signIn },
+        expiresAtMs: signIn === 1 ? null : 9_000_000 });
+    },
+    async refresh() {
+      refreshReady.resolve();
+      await finishRefresh.promise;
+      return { ok: false, error: { code: 'account_signed_out' } };
+    },
+  });
+  const revoked = [];
+  f.proxy.revokeStreams = async ({ keyId }) => {
+    revoked.push(keyId);
+    return { aborted: [], unconfirmed: [] };
+  };
+  const { id } = (await f.enroll()).value;
+  const account = f.store.get(id);
+  const key = (await issue(f, account)).value;
+  await f.store.transaction(state => {
+    state.accountOrder = [id];
+    Object.assign(state.records[id], { enabled: false, paretoOnly: true, subjectVerificationPending: true,
+      usage: { windowHistory: [{ id: 'week', instance: 'previous', atMs: f.time, points: 2 }] } });
+  });
+  const previous = f.store.get(id);
+  const refresh = f.broker.refreshAuth(id);
+  await refreshReady.promise;
+  const flows = await Promise.all(['First repair', 'Second repair'].map(label => f.broker.enroll({ providerId: 'claude', label })));
+  const completions = flows.map(flow => f.broker.complete({ flowId: flow.value.flowId, answer: 'subject-1' }));
+  await signInsReady.promise;
+  finishRefresh.resolve();
+  const refreshResult = await refresh;
+  finishSignIns.resolve();
+
+  const results = await Promise.all(completions);
+  assert.equal(refreshResult.error.code, 'reauthorization_required');
+  const winners = results.filter(result => result.ok);
+  assert.deepEqual(winners.map(result => result.value.id), [id],
+    'exactly one completion repairs the existing account');
+  assert.equal(results.find(result => !result.ok).error.code, 'account_exists');
+  const state = f.store.read();
+  assert.deepEqual(Object.keys(state.records), [id]);
+  assert.deepEqual(state.accountOrder, [id]);
+  const repaired = state.records[id];
+  for (const field of ['label', 'enabled', 'modelPreferences', 'modelOrder', 'paretoOnly', 'usage'])
+    assert.deepEqual(repaired[field], previous[field], field);
+  assert.equal(repaired.authState, 'signed_in');
+  assert.equal(repaired.generation, previous.generation + 1);
+  assert.equal(repaired.expiresAtMs, 9_000_000);
+  assert.equal(repaired.refreshIntent, null);
+  assert.equal(repaired.subjectVerificationPending, false);
+  assert.notEqual(repaired.secretRef.id, previous.secretRef.id);
+  assert.equal(repaired.secretRef.generation, repaired.generation);
+  assert.equal(await f.store.compareAndSwap(id, previous.generation, { authState: 'reauthorization_required' }), false);
+  assert.equal(repaired.guestKeys[key.keyId].revoked, true);
+  assert.deepEqual(revoked, [key.keyId]);
+  assert.equal((await f.broker.proxy.dispatch({ key: key.key, request: request() })).error.code, 'job_key_revoked');
+  assert.equal(f.dispatches, 0);
+
+  const duplicate = await f.enroll();
+  assert.equal(duplicate.error.code, 'account_exists');
+  assert.deepEqual(f.store.get(id).secretRef, repaired.secretRef);
+  assert.equal(f.store.get(id).generation, repaired.generation);
+});
+
+test('signing in as a different verified subject leaves the account that needs repair unchanged', async t => {
+  const f = fixture(t);
+  const { id } = (await f.enroll()).value;
+  await f.store.compareAndSwap(id, 0, { authState: 'reauthorization_required' });
+  const previous = f.store.get(id);
+  const newAccount = await f.enroll('claude', 'different-subject');
+  assert.equal(newAccount.ok, true);
+  assert.notEqual(newAccount.value.id, id);
+  assert.deepEqual(f.store.get(id), previous);
+});
+
+test('a removal staged while sign-in is finishing takes precedence over account repair', async t => {
+  const verificationStarted = Promise.withResolvers();
+  const finishVerification = Promise.withResolvers();
+  let signIns = 0;
+  const f = fixture(t, {
+    refresh: async () => ({ ok: false, error: { code: 'account_signed_out' } }),
+    async finishSignIn({ answer }) {
+      if (++signIns === 2) {
+        verificationStarted.resolve();
+        await finishVerification.promise;
+      }
+      return ok({ subjectId: answer, secret: { sentinel: 'SYNTHETIC-' + signIns }, expiresAtMs: null });
+    },
+  });
+  const { id } = (await f.enroll()).value;
+  assert.equal((await f.broker.refreshAuth(id)).error.code, 'reauthorization_required');
+  const flow = await f.broker.enroll({ providerId: 'claude', label: 'Repair' });
+  const completion = f.broker.complete({ flowId: flow.value.flowId, answer: 'subject-1' });
+  await verificationStarted.promise;
+  try {
+    assert.equal((await f.broker.remove(id)).error.code, 'account_removal_pending');
+  } finally {
+    finishVerification.resolve();
+  }
+  const previous = f.store.get(id);
+  const refused = await completion;
+  assert.equal(refused.error?.code, 'account_exists');
+  assert.ok(previous.removalIntent);
+  assert.deepEqual(f.store.get(id), previous);
+});
+
 test('recovered rotation publishes by CAS; none-refresh providers make zero calls', async t => {
   let rotations = 0;
   const f = fixture(t, { refresh: async () => { rotations++; throw new Error(); },

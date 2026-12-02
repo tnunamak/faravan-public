@@ -1,0 +1,8 @@
+[Unit]
+Description=Reconcile interrupted Faravan CI sandbox and enrollment
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/faravan-ci/run.env
+ExecStart=/usr/bin/python3 %h/.local/lib/faravan-ci/sandbox-runner.py --state-dir %h/.local/state/faravan-ci --sbx-home ${FARAVAN_CI_SBX_HOME} --cleanup
+TimeoutStartSec=180

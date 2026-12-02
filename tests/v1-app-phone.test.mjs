@@ -1,3 +1,5 @@
+import {createAccountStore} from '../lib/v1/accounts.mjs';
+import {createFakeRegistry} from '../lib/v1/providers/fixtures.mjs';
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -203,7 +205,7 @@ test('over HTTPS a paired phone sees a real review card and declines it for this
 
 test('a phone paired for the full app uses the local app through its own listener, never as the person at this computer', testOptions, async t => {
   const f = await appFixture(t);
-  const {app} = await f.start('phone-full', {networkInterfaces});
+  const {app} = await f.start('phone-full', {networkInterfaces, accountProviders: createFakeRegistry()});
   const dir = await f.home('phone-full');
   const here = {cookie: await browserCookie(app), origin: new URL(app.origin).origin};
 
@@ -276,21 +278,47 @@ test('a phone paired for the full app uses the local app through its own listene
   assert.equal(earlyOp.status,403);assert.equal(earlyOp.json.code,'local_session_required');
   assert.equal((await call(phoneOrigin,'/api/ops/update_settings.set',{method:'POST',cookie:full,body:{earlyBuilds:false}})).status,200);
 
+  // A full paired device signs in accounts (including the pasted address) but removing or changing one stays on this computer.
+  const enrolled = await call(phoneOrigin, '/api/accounts', {method: 'POST', cookie: full, body: {providerId: 'claude', label: 'Remote', operationId: 'op-remote-1'}});
+  assert.equal(enrolled.status, 200, enrolled.text);
+  const finished = await call(phoneOrigin, '/api/accounts/flows/' + enrolled.json.value.flowId + '/complete', {method: 'POST', cookie: full, body: {answer: 'person@example.invalid'}});
+  assert.equal(finished.status, 200, finished.text);
+  const accountId = (await call(phoneOrigin, '/api/accounts', {cookie: full})).json.accounts[0].id;
+  const removeDenied = await call(phoneOrigin, '/api/accounts/' + accountId + '/remove', {method: 'POST', cookie: full, body: {operationId: 'op-remote-rm'}});
+  assert.equal(removeDenied.status, 403); assert.equal(removeDenied.json.code, 'local_session_required');
+  const settingsDenied = await call(phoneOrigin, '/api/accounts/' + accountId + '/settings', {method: 'POST', cookie: full, body: {expectedRevision: 1, enabled: false}});
+  assert.equal(settingsDenied.status, 403); assert.equal(settingsDenied.json.code, 'local_session_required');
+  const accountStore = createAccountStore({directory: join(dir, 'v1', 'accounts')});
+  const previousAccount = accountStore.get(accountId);
+  assert.equal(await accountStore.compareAndSwap(accountId, previousAccount.generation, {authState: 'reauthorization_required'}), true);
+  const repair = await call(phoneOrigin, '/api/accounts', {method: 'POST', cookie: full,
+    body: {providerId: 'claude', label: 'New label', operationId: 'op-remote-repair'}});
+  assert.equal(repair.status, 200, repair.text);
+  const repaired = await call(phoneOrigin, '/api/accounts/flows/' + repair.json.value.flowId + '/complete',
+    {method: 'POST', cookie: full, body: {answer: 'person@example.invalid'}});
+  assert.equal(repaired.status, 200, repaired.text);
+  const {accounts} = (await call(phoneOrigin, '/api/accounts', {cookie: full})).json;
+  assert.deepEqual(accounts.map(({id, label, authState, generation}) => [id, label, authState, generation]),
+    [[accountId, previousAccount.label, 'signed_in', previousAccount.generation + 1]]);
+  assert.equal((await call(phoneOrigin, '/api/accounts', {cookie: narrow})).status, 404, 'a requests-only device never reaches accounts');
+  assert.equal((await call(phoneOrigin, '/api/accounts', {method: 'POST', body: {providerId: 'claude', label: 'x', operationId: 'op-anon'}})).status >= 400, true);
+
   // Person-at-this-computer actions stay on this computer.
   assert.equal((await call(phoneOrigin, '/api/phone/settings', {method: 'POST', cookie: full, body: {enabled: true, address: '127.0.0.1'}})).json.code, 'local_session_required');
   const another = await api(app, '/api/phone/pairing', {method: 'POST', body: {}});
   const remotePairing = await call(phoneOrigin, '/api/phone', {cookie: full});
-  assert.equal(remotePairing.json.confirmHere, false, 'remote full access must say confirmation happens on the host');
+  assert.equal(remotePairing.json.confirmHere, true, 'a full device the owner already paired may confirm another pairing');
   assert.equal(remotePairing.json.computer, (await api(app, '/api/devices')).name, 'use the existing computer display name');
   const hostPairing = await api(app, '/api/phone', {token: null, headers: here});
   assert.equal(hostPairing.confirmHere, true, 'the host browser can confirm');
-  const confirm = await call(phoneOrigin, '/api/phone/pairing/confirm', {method: 'POST', cookie: full, body: {id: another.pairing.id, confirmed: true}});
-  assert.equal(confirm.status, 403);
-  assert.equal(confirm.json.code, 'confirm_on_this_computer');
+  const narrowConfirm = await call(phoneOrigin, '/phone/api/inbox', {cookie: narrow});
+  assert.equal(narrowConfirm.status, 200, 'a requests-only device is still only a device');
+  const barePair = await api(app, '/api/phone/pairing/confirm', {method: 'POST', body: {id: another.pairing.id, confirmed: true}, status: 403});
+  assert.equal(barePair.code, 'confirm_on_this_computer', 'the bare token still cannot confirm');
   const cancelled = await call(phoneOrigin, '/api/phone/pairing/cancel', {method: 'POST', cookie: full, body: {id: another.pairing.id}});
   assert.equal(cancelled.status, 200);
   assert.equal(cancelled.json.pairing.state, 'cancelled');
-  assert.equal(cancelled.json.confirmHere, false);
+  assert.equal(cancelled.json.confirmHere, true);
 
   // A full phone cannot become the person at this computer: no handoff link, no local session cookie.
   const minted = await call(phoneOrigin, '/api/handoff', {method: 'POST', cookie: full, body: {}});
@@ -301,7 +329,7 @@ test('a phone paired for the full app uses the local app through its own listene
   assert.ok(!String(redeem.headers['set-cookie'] ?? '').includes('faravan_local_session_'), 'no local session cookie reaches a phone');
   // Even with a local session cookie copied from this computer, a phone request is never a browser session.
   const pending = await api(app, '/api/phone/pairing', {method: 'POST', body: {}});
-  const stolen = await call(phoneOrigin, '/api/phone/pairing/confirm', {method: 'POST', cookie: full + '; ' + here.cookie, body: {id: pending.pairing.id, confirmed: true}});
+  const stolen = await call(phoneOrigin, '/api/phone/settings', {method: 'POST', cookie: full + '; ' + here.cookie, body: {enabled: true, address: '127.0.0.1'}});
   assert.equal(stolen.status, 403, stolen.text);
   await api(app, '/api/phone/pairing/cancel', {method: 'POST', body: {id: pending.pairing.id}});
 

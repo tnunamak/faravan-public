@@ -19,6 +19,9 @@ test('R3 uninstall retains the cleanup journal until external scratch is reaped'
     resources:{cpu:1,memory_mib:512,storage_mib:512,wall_seconds:60,output_bytes:1024,network_bytes:1024,max_processes:16},
     inputs:[],output_manifest:[],egress:'internet',provider_hosts:['**.openai.com']});
   await writeFile(join(handle.scratch_dir,'source'),'borrower source');await backend.destroy(handle);
+  // The cleanup journal belongs to an initialized profile; the device itself is injected.
+  await writeFile(join(home,'v1','state.json'),JSON.stringify({version:1,circles:[],activeCircle:null}));
+  await writeFile(join(home,'v1','device.pem'),'synthetic device marker');
   let errors='';
   const options={home,userHome:root,device:{listCircles:async()=>[]},platform:'linux',env:{},installDir:join(root,'checkout'),cleanupBackend:backend,
     run:async(command,args)=>({code:command==='pgrep'?1:args.includes('is-active')?3:0}),sleep:async()=>{},stdout:{write(){}},stderr:{write:text=>{errors+=text;}}};

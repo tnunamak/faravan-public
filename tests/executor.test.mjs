@@ -20,6 +20,21 @@ test('ValidatedJobSpec construction passes validateJobSpec and uses the harness 
   assert.deepEqual(spec.output_manifest, ['.wf-result/result.tar.gz']);
 });
 
+test('runJob rejects invalid specs and output folders before asking the backend', async () => {
+  const spec=buildValidatedJobSpec({taskDigest:'a'.repeat(64),harness:resolveHarness('codex'),entrypointWithPrompt:'unused'});
+  let admissions=0;
+  const backend={admitJob:async()=>{admissions++;return {ok:false,code:'fixture_refusal'};}};
+  for(const partial of [{egress:'unexpected'},{provider_hosts:[]},{entrypoint:''},{resources:{...spec.resources,cpu:0}}]) {
+    await assert.rejects(runJob({jobSpec:{...spec,...partial},backend}),{code:'invalid_job_spec'});
+  }
+  for(const outputDir of [123,{toString:()=> 'foo'},[['foo']], [], 'a/b', 'x'.repeat(256)]) {
+    await assert.rejects(runJob({jobSpec:spec,backend,outputDir}),{code:'invalid_job_spec'});
+  }
+  assert.equal(admissions,0);
+  await assert.rejects(runJob({jobSpec:spec,backend,outputDir:['faravan-output','faravan-output']}),{code:'fixture_refusal'});
+  assert.equal(admissions,1);
+});
+
 test('credential-only GitHub tasks carry the capability into the sandbox job spec', () => {
   const harness = resolveHarness('claude-code-subscription');
   const spec = buildValidatedJobSpec({ taskDigest: 'b'.repeat(64), harness, entrypointWithPrompt: harness.entrypoint, githubAccessRequired: true });
@@ -217,7 +232,9 @@ test('runJob declines unsupported policy and limits before probing or preparing'
   const backend = { probeCapabilities() { assert.fail('must decline before side effects'); }, prepare() { assert.fail('must decline before running'); } };
   await assert.rejects(runJob({ jobSpec, backend }), { code: 'storage_unenforceable' });
   jobSpec.required_limits = ['cpu'];
-  jobSpec.egress = 'unsupported';
+  delete jobSpec.egress;
+  jobSpec.egress_policy_id = 'legacy';
+  jobSpec.capability_token = 'fixture';
   await assert.rejects(runJob({ jobSpec, backend }), { code: 'policy_unenforceable' });
 });
 

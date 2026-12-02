@@ -136,6 +136,8 @@ export function Action({
   disabled = false,
   disabledReason,
   pending: externalPending = false,
+  pendingLabel,
+  pendingReason = 'Working…',
   once = false,
   className = 'btn btn-secondary',
   onSuccess,
@@ -198,10 +200,10 @@ export function Action({
         aria-describedby={busy || disabled || held || waiting || (once && succeeded) ? note : undefined}
         onClick={click}
       >
-        {busy ? 'Working…' : children}
+        {busy ? pendingLabel ?? 'Working…' : children}
       </button>
       {(busy || disabled || held || waiting || (once && succeeded)) && <span class="hint" id={note}>
-        {busy ? 'Working…' : held ? OFFLINE_REASON : waiting ? recovery.detail : once && succeeded ? 'Already completed.' : disabledReason || 'This control is unavailable right now.'}
+        {busy ? pendingReason : held ? OFFLINE_REASON : waiting ? recovery.detail : once && succeeded ? 'Already completed.' : disabledReason || 'This control is unavailable right now.'}
       </span>}
       <span class="feedback" role="status">
         {message}

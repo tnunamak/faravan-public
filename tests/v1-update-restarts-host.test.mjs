@@ -15,6 +15,7 @@ const exists = path => access(path).then(() => true, () => false);
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return {promise, resolve}; };
 const OWNER = {version: 1, platform: 'linux', host: 'test-host', pid: 424242, config: '/fake/host.json', namespace: 'pid:[test]', boot: 'test-boot', start: '42'};
 const OWNER_RECORD = {pid: 424242, owner: OWNER};
+const STAGED_RELEASE = {version:'0.2.0', released:'2026-01-01T00:00:00.000Z', sha256:'b'.repeat(64)};
 
 // The old install at lib/faravan and its staged successor at lib/faravan.next, as the updater finds them on disk.
 async function install(t) {
@@ -26,7 +27,8 @@ async function install(t) {
   await writeFile(join(installDir, '.installed-via'), 'tarball\n');
   await writeFile(join(installDir, 'bin/faravan'), 'old\n');
   await mkdir(join(installDir + '.next', 'bin'), {recursive: true});
-  await writeFile(join(installDir + '.next', 'VERSION'), '0.2.0\n');
+  await writeFile(join(installDir + '.next', 'VERSION'), STAGED_RELEASE.version + '\n');
+  await writeFile(join(installDir + '.next', '.staged-archive-sha256'), STAGED_RELEASE.sha256 + '\n');
   await writeFile(join(installDir + '.next', 'bin/faravan'), 'new\n');
   return {root, installDir, stateFile: join(root, 'home', 'v1', 'update.json')};
 }
@@ -64,7 +66,7 @@ test('a hosted coordinator is stopped before the swap and started from the new i
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir)});
-  await updater.apply({version: '0.2.0'});
+  await updater.apply(STAGED_RELEASE);
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'swap', 'start 0.2.0']);
   assert.equal(await version(s.installDir), '0.2.0');
 });
@@ -74,7 +76,7 @@ test('a new version that does not start leaves the running coordinator alone and
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events, {smokeFails: true}),
     hosts: hostFake(events, s.installDir)});
-  await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'rolled_back'});
+  await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'rolled_back'});
   assert.deepEqual(events, ['smoke staged'], 'the host is never stopped or started');
   assert.equal(await version(s.installDir), '0.1.0');
   assert.equal((await savedState(s)).failedVersion, '0.2.0');
@@ -88,7 +90,7 @@ test('a new circle host that does not become ready rolls the install back and re
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {records: [OWNER_RECORD, null],
       start: () => (++starts === 1 ? Promise.reject(new Error('not ready')) : undefined)})});
-  await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'rolled_back'});
+  await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'rolled_back'});
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'swap', 'start 0.2.0', 'record', 'restore', 'start 0.1.0']);
   assert.equal(await version(s.installDir), '0.1.0', 'the old tree is back');
   assert.equal((await savedState(s)).failedVersion, '0.2.0');
@@ -99,7 +101,7 @@ test('a failed stop aborts the update before any swap, and a coordinator that st
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {stop: async () => { throw new Error('did not stop'); }})});
-  await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'host_stop_failed'});
+  await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'host_stop_failed'});
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'record'], 'no swap and no second coordinator');
   assert.equal(await version(s.installDir), '0.1.0');
   assert.equal(await exists(s.installDir + '.next'), true, 'the staged tree is kept for a later try');
@@ -111,7 +113,7 @@ test('a legacy_exposure_pending stop refusal surfaces as a plain updater next ac
   const refusal = Object.assign(new Error('provider: legacy exposure at /saved/legacy'), {code: 'legacy_exposure_pending'});
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {stop: async () => { throw refusal; }})});
-  await assert.rejects(updater.apply({version: '0.2.0'}),
+  await assert.rejects(updater.apply(STAGED_RELEASE),
     error => error.code === 'legacy_exposure_pending'
       && error.message === 'The circle host refused to stop because of a saved legacy exposure. Review the saved legacy exposure and retry the update.'
       && !error.message.includes('provider'));
@@ -125,7 +127,7 @@ test('a failed stop that took the coordinator down starts it again from the unch
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {records: [OWNER_RECORD, null], stop: async () => { throw new Error('gone'); }})});
-  await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'host_stop_failed'});
+  await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'host_stop_failed'});
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'record', 'start 0.1.0']);
 });
 
@@ -137,7 +139,7 @@ test('the update reports done only after the new circle host reports ready', asy
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {start: () => { started.resolve(); return ready.promise; }})});
   let done = false;
-  const applied = updater.apply({version: '0.2.0'}).then(() => { done = true; });
+  const applied = updater.apply(STAGED_RELEASE).then(() => { done = true; });
   // Whichever settles first: the host start is reached, or apply finishes (which fails the check below, not hangs).
   await Promise.race([started.promise, applied]);
   assert.equal(events.at(-1), 'start 0.2.0', 'the new host is still starting');
@@ -152,7 +154,7 @@ test('with no hosted coordinator the update checks for one before the swap and s
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {records: [null]})});
-  await updater.apply({version: '0.2.0'});
+  await updater.apply(STAGED_RELEASE);
   assert.deepEqual(events, ['smoke staged', 'record', 'swap']);
   assert.equal(await version(s.installDir), '0.2.0');
 });
@@ -272,7 +274,7 @@ test('an install told where its coordinator lives will not swap while that coord
   await writeFile(join(coordinator, 'status.json'), JSON.stringify({protocol_version: 1, pid: 424242, status: 'listening'}));
   const updater = await updaterForInstall({home: join(s.root, 'home'), env: {}, installDir: s.installDir, platform: 'linux',
     coordinatorHome: coordinator, smoke: async () => {}});
-  await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'host_unverified'});
+  await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'host_unverified'});
   assert.equal(await version(s.installDir), '0.1.0');
 });
 
@@ -372,7 +374,7 @@ test('the rollback after a launch that timed out waits until that launch has exi
     start: () => startHostFromInstall({installDir: s.installDir, runtime: process.execPath, home: s.root,
       coordinatorHome: join(s.root, 'coordinator'), spawnProcess: launches.shift().spawn, timeoutMs: 50, stopWaitMs: 2000})});
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events), hosts});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'rolled_back');
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'swap', 'start 0.2.0', 'kill SIGTERM', 'coordinator stopped', 'exit', 'record', 'restore', 'start 0.1.0']);
   assert.equal(await version(s.installDir), '0.1.0');
@@ -387,7 +389,7 @@ test('a launch that will not exit blocks the rollback: the new version stays in 
     start: () => startHostFromInstall({installDir: s.installDir, runtime: process.execPath, home: s.root,
       coordinatorHome: join(s.root, 'coordinator'), spawnProcess: launches.shift().spawn, timeoutMs: 50, stopWaitMs: 30})});
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events), hosts});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'host_unverified');
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'swap', 'start 0.2.0', 'kill SIGTERM', 'kill SIGKILL']);
   assert.equal(await version(s.installDir), '0.2.0', 'the new version stays in place');
@@ -397,13 +399,16 @@ test('a launch that will not exit blocks the rollback: the new version stays in 
 test('a failed failure-record write still restarts the previous coordinator, and both errors are kept', async t => {
   const s = await install(t);
   const blocker = join(s.root, 'not-a-folder');
-  await writeFile(blocker, 'a file where the state folder should be\n');
   const events = [];
   let starts = 0;
   const updater = createUpdater({installDir: s.installDir, stateFile: join(blocker, 'update.json'), ...swapSeams(events),
     hosts: hostFake(events, s.installDir, {records: [OWNER_RECORD, null],
-      start: () => (++starts === 1 ? Promise.reject(new Error('not ready')) : undefined)})});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+      start: async () => {
+        if (++starts !== 1) return;
+        await writeFile(blocker, 'a file where the state folder should be\n');
+        throw new Error('not ready');
+      }})});
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'rolled_back');
   assert.equal(error.recovery?.restarted, true, 'the old coordinator was started again');
   assert.equal(error.recovery?.failedVersionRecorded, false, 'and the failed write is reported, not hidden');
@@ -457,7 +462,7 @@ test('a swap whose previous version cannot be put back does not start the old ho
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, smoke: swapSeams(events).smoke, hosts,
     rename: (from, to) => (from.endsWith('.prev') ? Promise.reject(disk()) : fsRename(from, to)),
     renameSync:(from,to)=>{if(from.endsWith('.next'))throw disk();return fsRenameSync(from,to);}});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'restore_failed');
   assert.match(error.message, /faravan\.prev/, 'the message says where the previous version is');
   assert.deepEqual(events, ['smoke staged', 'record', 'stop']);
@@ -475,7 +480,7 @@ test('a rollback that cannot put the previous version back does not restart the 
     rename: (from, to) => (from.endsWith('.prev') ? Promise.reject(disk()) : seams.rename(from, to)),
     hosts: hostFake(events, s.installDir, {records: [OWNER_RECORD, null],
       start: () => (++starts === 1 ? Promise.reject(new Error('not ready')) : undefined)})});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'restore_failed');
   assert.equal(starts, 1, 'only the new host was started');
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'swap', 'start 0.2.0', 'record']);
@@ -490,7 +495,7 @@ test('an update whose new tree has no Node of its own is refused before anything
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events), execPath: oldNode,
     hosts: hostFake(events, s.installDir)});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'runtime_missing');
   assert.deepEqual(events, ['smoke staged'], 'nothing is stopped or moved');
   assert.equal(await version(s.installDir), '0.1.0');
@@ -501,7 +506,7 @@ test('with no hosted coordinator, an update whose new tree has no Node of its ow
   const oldNode = await bundledNode(s.installDir);
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events), execPath: oldNode});
-  const error = await updater.apply({version: '0.2.0'}).catch(e => e);
+  const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'runtime_missing');
   assert.deepEqual(events, ['smoke staged']);
   assert.equal(await version(s.installDir), '0.1.0');
@@ -514,7 +519,7 @@ test('an update whose new tree ships its own Node swaps and starts as before, th
   const events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events), execPath: oldNode,
     hosts: hostFake(events, s.installDir)});
-  await updater.apply({version: '0.2.0'});
+  await updater.apply(STAGED_RELEASE);
   assert.deepEqual(events, ['smoke staged', 'record', 'stop 0.1.0', 'swap', 'start 0.2.0']);
   assert.equal(await version(s.installDir), '0.2.0');
 });
@@ -545,7 +550,7 @@ for (const exitOn of [['SIGKILL'], ['SIGTERM']]) test('unverified ' + exitOn[0] 
     start:()=>startHostFromInstall({installDir:s.installDir,runtime:process.execPath,
       coordinatorHome:join(s.root,'coordinator'),spawnProcess:launch.spawn,timeoutMs:10,stopWaitMs:100}),
   })});
-  const error = await updater.apply({version:'0.2.0'}).catch(error=>error);
+  const error = await updater.apply(STAGED_RELEASE).catch(error=>error);
   assert.equal(error.code,'host_unverified');
   assert.equal(error.cause.code,'launcher_unverified');
   assert.equal(await version(s.installDir),'0.2.0');
@@ -567,11 +572,11 @@ for (const mode of ['executable','missing','not-executable','directory']) test('
   }
   const updater = createUpdater({...s,...swapSeams(events),execPath:oldNode,hosts:hostFake(events,s.installDir)});
   if(mode==='executable') {
-    await updater.apply({version:'0.2.0'});
+    await updater.apply(STAGED_RELEASE);
     assert.equal(await version(s.installDir),'0.2.0');
     assert.deepEqual(events,['smoke staged','record','stop 0.1.0','swap','start 0.2.0']);
   } else {
-    await assert.rejects(updater.apply({version:'0.2.0'}),{code:'runtime_missing'});
+    await assert.rejects(updater.apply(STAGED_RELEASE),{code:'runtime_missing'});
     assert.deepEqual(events,['smoke staged']);
     assert.equal(await version(s.installDir),'0.1.0');
   }
@@ -666,7 +671,7 @@ test('an unverified refusal on the new version keeps the new install, without ro
     start:()=>startHostFromInstall({installDir:s.installDir,runtime:process.execPath,
       coordinatorHome:join(s.root,'coordinator'),spawnProcess:launch.spawn,timeoutMs:2000,stopWaitMs:100}),
   })});
-  const error = await updater.apply({version:'0.2.0'}).catch(error=>error);
+  const error = await updater.apply(STAGED_RELEASE).catch(error=>error);
   assert.equal(error.code,'host_unverified');
   assert.equal(error.cause.code,'tailscale_serve_unavailable');
   assert.equal(await version(s.installDir),'0.2.0');
@@ -702,7 +707,7 @@ const selfExitUpdate = async (t, launch) => {
         spawnProcess: launch.spawn, timeoutMs: 2000, stopWaitMs: 100})
       : undefined),
   })});
-  return {s, events, error: await updater.apply({version: '0.2.0'}).catch(error => error)};
+  return {s, events, error: await updater.apply(STAGED_RELEASE).catch(error => error)};
 };
 
 test('a host that fails by itself after stopping what it started is verified, so the update rolls back', async t => {
@@ -751,14 +756,14 @@ test('the updater log records stop, swap and start in order, and the rollback wh
   const s = await install(t), logged = [], events = [];
   const updater = createUpdater({installDir: s.installDir, stateFile: s.stateFile, ...swapSeams(events), log: line => logged.push(line),
     hosts: hostFake(events, s.installDir)});
-  await updater.apply({version: '0.2.0'});
+  await updater.apply(STAGED_RELEASE);
   assert.deepEqual(logged, ['stopping the circle host', 'swapping in version 0.2.0', 'starting the circle host on version 0.2.0']);
 
   const r = await install(t), rolled = [], more = [];
   let starts = 0;
   const failing = createUpdater({installDir: r.installDir, stateFile: r.stateFile, ...swapSeams(more), log: line => rolled.push(line),
     hosts: hostFake(more, r.installDir, {records: [OWNER_RECORD, null], start: () => (++starts === 1 ? Promise.reject(new Error('not ready')) : undefined)})});
-  await assert.rejects(failing.apply({version: '0.2.0'}), {code: 'rolled_back'});
+  await assert.rejects(failing.apply(STAGED_RELEASE), {code: 'rolled_back'});
   assert.deepEqual(rolled.map(line => line.split(':')[0].split(';')[0]), ['stopping the circle host', 'swapping in version 0.2.0',
     'starting the circle host on version 0.2.0', 'the circle host did not start on the new version', 'rolled back to the previous version']);
 });
@@ -909,9 +914,9 @@ for (const mode of ['success', 'swap-failure', 'rollback']) test('unmanaged warn
     renameSync:(from,to)=>{if(mode==='swap-failure'&&from.endsWith('.next'))throw original;return fsRenameSync(from,to);},
     log: message => logs.push(message),
   });
-  if (mode === 'success') await updater.apply({version: '0.2.0'});
-  else if (mode === 'swap-failure') await assert.rejects(updater.apply({version: '0.2.0'}), error => error === original);
-  else await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'rolled_back'});
+  if (mode === 'success') await updater.apply(STAGED_RELEASE);
+  else if (mode === 'swap-failure') await assert.rejects(updater.apply(STAGED_RELEASE), error => error === original);
+  else await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'rolled_back'});
   assert.equal(samples, 2);
   assert.deepEqual(calls, []);
   assert.equal(logs.filter(line => line === UNMANAGED_COORDINATOR_WARNING).length, 1);
@@ -924,7 +929,7 @@ test('census observation and persistence failures never replace the original upd
   const s = await install(t), original = new Error('original swap failure');
   const updater = createUpdater({...s, smoke: async () => {}, census: async () => { throw new Error('EACCES'); },
     renameSync:(from,to)=>{if(from.endsWith('.next'))throw original;return fsRenameSync(from,to);}});
-  await assert.rejects(updater.apply({version: '0.2.0'}), error => error === original);
+  await assert.rejects(updater.apply(STAGED_RELEASE), error => error === original);
   assert.equal((await updater.status()).warning, null);
 });
 
@@ -935,7 +940,7 @@ test('record snapshot suppresses warning without calling the lifecycle record pr
     census: async () => ({installIdentity: '1:10', processes: [p]}),
     hosts: {censusRecords: async () => [{pid: p.pid, owner: {start: p.start}}],
       record: async () => calls.push('record'), stop: async () => calls.push('kill'), start: async () => calls.push('start')}});
-  await assert.rejects(updater.apply({version: '0.2.0'}), {code: 'rolled_back'});
+  await assert.rejects(updater.apply(STAGED_RELEASE), {code: 'rolled_back'});
   assert.deepEqual(calls, []);
   assert.equal((await updater.status()).warning, null);
   assert.equal(logs.includes(UNMANAGED_COORDINATOR_WARNING), false);
@@ -949,7 +954,7 @@ test('warning survives hosted rollback without changing recovery or its original
       start: () => { if (++starts === 1) throw failure; }}),
     census: async () => ({installIdentity: '1:10', processes: [censusProcess(s.installDir + '.rollback-123')]}),
   });
-  await assert.rejects(updater.apply({version: '0.2.0'}), error => error.code === 'rolled_back'
+  await assert.rejects(updater.apply(STAGED_RELEASE), error => error.code === 'rolled_back'
     && error.cause === failure && error.recovery.restarted === true);
   assert.equal(await version(s.installDir), '0.1.0');
   assert.equal(starts, 2, 'only the existing managed restart/rollback sequence runs');
@@ -971,15 +976,15 @@ test('a clean census clears a previous warning and diagnostic write failures do 
   await mkdir(dirname(s.stateFile), {recursive: true});
   await writeFile(s.stateFile, JSON.stringify({warning: UNMANAGED_COORDINATOR_WARNING, unmanagedCoordinators: [{pid: 77}]}));
   const updater = createUpdater({...s, smoke: async () => {}, census: async () => ({installIdentity: '1:10', processes: []})});
-  await updater.apply({version: '0.2.0'});
+  await updater.apply(STAGED_RELEASE);
   assert.equal((await updater.status()).warning, null);
   assert.deepEqual((await updater.status()).unmanagedCoordinators, []);
   const second = await install(t), original = new Error('swap failed');
-  await mkdir(second.stateFile, {recursive: true}); // state path is deliberately unwritable as a file
-  const failed = createUpdater({...second, smoke: async () => {},
+  const failed = createUpdater({...second,
+    smoke: async () => { await mkdir(second.stateFile, {recursive: true}); },
     census: async () => ({installIdentity: '1:10', processes: [censusProcess(second.installDir + '.prev')]}),
     renameSync:(from,to)=>{if(from.endsWith('.next'))throw original;return fsRenameSync(from,to);}});
-  await assert.rejects(failed.apply({version: '0.2.0'}), error => error === original);
+  await assert.rejects(failed.apply(STAGED_RELEASE), error => error === original);
 });
 
 test('manual update prints one plain warning on success and failure; app status retains it', async () => {
@@ -1011,7 +1016,7 @@ test('a clean device_busy refusal rolls back and restarts the old host', async t
     hosts:hostFake(events,s.installDir,{records:[OWNER_RECORD,null], start:()=>{
       if (++starts === 1) throw Object.assign(new Error('The device is busy. Start hosting again.'),{code:'device_busy'});
     }})});
-  await assert.rejects(updater.apply({version:'0.2.0'}),{code:'rolled_back'});
+  await assert.rejects(updater.apply(STAGED_RELEASE),{code:'rolled_back'});
   assert.deepEqual(events,['smoke staged','record','stop 0.1.0','swap','start 0.2.0','record','restore','start 0.1.0']);
   assert.equal(await version(s.installDir),'0.1.0');
 });

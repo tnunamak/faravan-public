@@ -14,7 +14,6 @@ test('Refresh invitations stays busy until the invitation read it asked for has 
   const view = await mount(h(Invitations, {circleId: 'c1', api, revision: 0, mutate: async () => ({}), setDialog() {}}));
   await api.release();
   await advance(1000);
-  // The Action keeps this element while it is busy (its label becomes "Working…"), so the element is read, not the label.
   const refresh = view.button('Refresh invitations');
   await click(refresh);
   await advance(1000);

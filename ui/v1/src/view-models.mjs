@@ -1,3 +1,4 @@
+import {LENDING_REASONS,lendingReasonText,lendingReasonCode,NO_AGENT_ACCOUNT_HEADLINE} from '../../../lib/v1/lending-reasons.mjs';
 import {requestLine} from '../../../lib/v1/request-line.mjs';
 import {currentAccountDecision, currentCapacityWait, formatPauseDeadline} from '../../../lib/v1/lending-summary.mjs';
 import {LEGACY_COMPOSE_PROBLEMS} from '../../../lib/v1/problem.mjs';
@@ -28,7 +29,7 @@ import {lendingProjectionOf, formatLendingProjection} from './lending-projection
 import {probeFailureLine} from './lending-policy-view.mjs';
 import {lendingStatus, identityHoldCopy, fundingHoldCopy} from '../../../lib/v1/lending-status-copy.mjs';
 import {formatMembership, membershipProjectionFor} from './membership-projection-view.mjs';
-import {choiceOffered} from './compose-model.mjs';
+import {choiceOffered,takingJobs} from './compose-model.mjs';
 const computerZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const clean = (value, fallback = '') => typeof value === 'string' && value.trim()
   && !/^sha256:/.test(value) ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim() : fallback;
@@ -201,33 +202,41 @@ export function jobPageVM(job = {}, changes = {}, viewer = {}) {
  */
 /** The person started lending here: it is enabled, has a circle, or has an agent chosen. A fresh install's default of lending-on is not a start, so a computer that only borrows is never told lending setup blocks it. */
 export const lendingStarted = (home, agents = []) => Boolean(home?.lending?.enabled || home?.lending?.circle || (Array.isArray(agents) && agents.some(a => a?.useForLending)));
+const circleId = circle => circle?.id ?? circle;
+const requestDigest = request => request?.jobDigest ?? request?.job_digest;
+const requestCircle = request => circleId(request?.job?.circle ?? request?.circle);
+const sentJob = job => Boolean(job.local || job.borrowerCircle || job.role === 'sent');
+function reviewableResult(job, view = jobVM(job, 'sent')) {
+  return !['ran', 'received'].includes(job.role) && jobStateKey(job) === 'ready' &&
+    !view.noChanges && !job.borrowerOutcome;
+}
+const isIncomingApproval = card => card?.ownJob !== true && typeof card?.id === 'string' && Boolean(card.id);
 export function needsYouItems({approvals, home, readiness, agents = [], jobs, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, now = Date.now(), lendingBlockers = null} = {}) {
   const known = home?.lending_blockers || readiness || agents.length;
   // A computer that only borrows is never told it is blocked by lending setup (founder capture, 10-20).
   // Lend reads each agent through lendingAgentVM; Home must too, or a remembered owner sign-in hides the server's stop.
   const blockers = home && known && lendingStarted(home, agents) ? (lendingBlockers ?? lendPageVM(home, {readiness, agents, zone, now, showWeeklyQuota:false}).blockers) : null;
   const listed = home?.needs_you ?? home?.attention;
-  const byJobId = new Map((Array.isArray(jobs) ? jobs : []).map(job => [job.job_digest, job]));
+  const jobList = Array.isArray(jobs) ? jobs : [];
   // Local borrower evidence survives a pending identity read and re-pairing.
   const ownRequest = card => {
-    const job = byJobId.get(card?.jobDigest ?? card?.job_digest);
-    if (!job || !(job.local || job.borrowerCircle || job.role === 'sent')) return false;
-    const circle = card?.job?.circle ?? card?.circle;
-    const jobCircle = job.circle?.id ?? job.circle;
-    return !circle || !jobCircle || circle === jobCircle;
+    if (card?.ownJob === true) return true;
+    const digest = requestDigest(card);
+    if (!digest) return false;
+    const circle = requestCircle(card);
+    return jobList.some(job => job.job_digest === digest && sentJob(job) &&
+      (!circle || !circleId(job.circle) || circle === circleId(job.circle)));
   };
   const cards = Array.isArray(approvals) ? approvals : [];
-  const ownApprovalIds = new Set(cards.filter(ownRequest).map(card => card.id));
+  const ownApprovalIds = new Set(cards.filter(ownRequest).map(card => card.id).filter(Boolean));
   const ownAttention = item => isRequestItem(item) &&
     (ownApprovalIds.has(item.approvalId ?? item.id) || ownRequest(item));
-  approvals = cards.filter(card => !ownRequest(card));
-  // A job counts as a result to review only while it is sent, ready, has changes and has no borrower outcome yet.
-  // Listed results and jobs share this test, so the badge, the cards and the empty line cannot disagree.
-  const reviewable = job => !['ran','received'].includes(job.role) && jobStateKey(job) === 'ready' && !jobVM(job,'sent').noChanges && !job.borrowerOutcome;
+  approvals = cards.filter(card => isIncomingApproval(card) && !ownRequest(card));
   const listedEmptyResult = item => {
     if (item?.kind !== 'result') return false;
-    const loaded = byJobId.get(item.job_digest ?? item.id);
-    if (loaded) return jobVM(loaded).noChanges || !reviewable(loaded);
+    const loaded = jobList.find(job => job.job_digest === (item.job_digest ?? item.id) &&
+      (!requestCircle(item) || requestCircle(item) === circleId(job.circle)));
+    if (loaded) return !reviewableResult(loaded);
     // Once the job list is loaded it is the whole truth about results: a listed job it lacks has no card to show.
     if (Array.isArray(jobs)) return true;
     return !!item.job && jobVM(item.job).noChanges;
@@ -235,8 +244,8 @@ export function needsYouItems({approvals, home, readiness, agents = [], jobs, zo
   const items = (Array.isArray(listed) ? listed : []).filter(item => !ownAttention(item) && !(home?.lendingStartFailed && item?.action === 'retry') && !listedEmptyResult(item) && !item?.agent && !['policy_unenforceable', 'requirements_unsupported', 'circle_not_joined', 'lending_not_started', 'safety_check_failed', 'docker_signed_out', 'docker_not_installed', 'docker_not_running', 'sandbox_not_ready', 'circle_unreachable', 'circle_update_needed', 'agent_signed_out', 'agent_not_ready', 'no_agents'].includes(item?.kind));
   const keys = new Set(items.map(item => item.approvalId ?? item.job_digest ?? item.id).filter(Boolean));
   for (const card of Array.isArray(approvals) ? approvals : []) if (!keys.has(card.id)) {items.push({kind: 'request', id: card.id, approvalId: card.id}); keys.add(card.id);}
-  for (const job of Array.isArray(jobs) ? jobs : []) {
-    if (reviewable(job) && !keys.has(job.job_digest)) {
+  for (const job of jobList) {
+    if (reviewableResult(job) && !keys.has(job.job_digest)) {
       items.push({kind: 'result', id: job.job_digest, job}); keys.add(job.job_digest);
     }
   }
@@ -284,8 +293,7 @@ export function machineVM(home, devices, {readiness = null, agents = [], approva
     [item?.action, item?.href, item?.item?.action, item?.item?.href]
       .some(value => typeof value === 'string' && value.trim().length > 0));
   if (['blocked-partial', 'blocked', 'update'].includes(projectedState)) {
-    if (page.limitAction) [line, kind, word] = ['Per-job limit too low', 'need', 'Needs you'];
-    else if (!hasAction()) [line, kind, word] = ['Lending is blocked', 'wait', 'Waiting'];
+    if (!hasAction()) [line, kind, word] = ['Lending is blocked', 'wait', 'Waiting'];
   }
   // The chip says "Ready for requests" only when the computer verdict is ready. A hold starts no new job: the chip says what the page
   // says, with the waiting dot. Lending on with no current evidence is still checking.
@@ -301,7 +309,7 @@ export function machineVM(home, devices, {readiness = null, agents = [], approva
     [line, kind, word] = [own ? 'Running your job' : requester ? 'Running ' + requester + '’s job' : 'Running a job', 'run', 'Running'];
   }
   if (kind === 'need' && !page.exec && projectedState === 'unknown') [line, kind, word] = ['Status unavailable', 'off', 'Unknown'];
-  return {name, ...(page.limitAction ? {href:page.limitAction.href} : {}), line, kind, word, state: projectedState};
+  return {name, line, kind, word, state: projectedState};
 }
 /**
  * U3: the Lending page. Reads today's /api/status (effective state S1.1: state, reason,
@@ -316,6 +324,14 @@ export const canonicalAgentId = agent => agent?.canonical_id ?? (typeof agent?.i
 const agentLabel = id => { const canonical=typeof id==='string'&&id.endsWith('-lending')?id.slice(0,-8):id; return LENT_AGENTS[canonical] ?? clean(canonical, 'An agent'); };
 // Three failed automatic checks stop further ones. Each surface names the button it shows next to the sentence.
 export const automaticChecksStoppedLine = button => 'Automatic checks stopped after 3 failures. Press ' + button + ' to try again.';
+export const lendingAccountAgentVM = agent => {
+  if (!agent?.lendingAccount) return agent;
+  const {signedIn,eligible} = agent.lendingAccount;
+  return {...agent, lendingSignInTarget:undefined, lendingSignInSupported:!signedIn, proxySignedIn:signedIn,
+    auth_strategy:'account-broker', credential_in_guest:false, signedIn,
+    signInState:signedIn?'Signed in':'Sign-in needed', canChoose:signedIn&&eligible!==false&&agent.installed===true,
+    checking:false, automaticChecksStopped:false, signInReason:null, remedy:null};
+};
 const lendingAgentVM = agent => {
   if(!agent?.lendingSignInTarget)return agent;
   const signedIn=typeof agent.proxySignedIn==='boolean'?agent.proxySignedIn:null;
@@ -462,14 +478,6 @@ function identityHoldFor(account, agents = []) {
   return {...copy, name:agentLabel(id), target:agent?.installed !== false && agent?.signInSupported === true ? agent.id : null};
 }
 
-export function ownerLimitAction(status = {}) {
-  let d = null;
-  const held = (status.lendingPolicy?.accounts ?? []).find(account => {
-    d = currentAccountDecision(account);
-    return d && d.admitted !== true && (d.reason === 'owner_limit_too_low' || d.objective?.reasonCode === 'owner_limit_too_low');
-  });
-  return held ? {href:'#/lend/limits/owner-limit', label:'Raise limit', line:d.status?.line ?? d.objective?.reasonText} : null;
-}
 function fundingHoldFor(account) {
   const d = currentAccountDecision(account);
   return d?.admitted === true ? null : fundingHoldCopy(d?.status?.id ?? d?.reason, {provider:account?.provider, fundingReason:d?.fundingReason});
@@ -568,6 +576,7 @@ function dockerConfirmationPresentation(readiness) {
 
 function withDockerConfirmation(blockers, confirmation) {
   if (!confirmation || !blockers.items.some(item => item.key === 'docker_signin' && item.status !== 'waits')) return blockers;
+  if (confirmation.status === 'unknown' && blockers.items.some(item => item.key === 'docker_signin' && item.signInCheckPending)) return blockers;
   const items = blockers.items.map(item => item.key === 'docker_signin' ? confirmation : item);
   const needsYou = blockers.needsYou.filter(item => item.key !== 'docker_signin');
   if (confirmation.action) {
@@ -577,12 +586,19 @@ function withDockerConfirmation(blockers, confirmation) {
   return {...blockers, items, needsYou};
 }
 
+// A failed start keeps its own record beside the public reason: the retryable circle failure, or the raw blocker kind that
+// status.blockers still carries. The public reason alone is `conditions_unavailable`, which many holds share.
+const lendingStartFailedOf = status => {
+  const reason = status?.intent?.reason ?? status?.reason;
+  return Boolean(status?.lendingStartFailed) || ['lending_not_started','lending_start_failed'].includes(reason) ||
+    reason === 'conditions_unavailable' && Array.isArray(status?.blockers) && status.blockers.some(blocker => blocker?.kind === 'lending_not_started');
+};
 export function lendingVerdictVM(status = {}, blockers, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, agents = [], now = Date.now()) {
   const projection = lendingProjectionOf(status);
   const formatted = formatLendingProjection(projection, {
-    until: lendingUntil(status), now, formatClock: at => clock(at, zone),
+    until: lendingUntil(status),nextAction:status.lending?.nextAction,detail:status.lending?.detail, now, formatClock: at => clock(at, zone),
     agentName: blockers?.first?.agent ? agentLabel(blockers.first.agent) : '',
-    circleName: status.lendingStartFailed?.circleName ?? '',
+    circleName: status.lendingStartFailed?.circleName ?? '', startFailed: lendingStartFailedOf(status),
     stoppedJob: status.stoppedJob ? {requester: clean(status.stoppedJob.requester)} : null,
     hostOutage: hostOutageOf(blockers),
   });
@@ -592,7 +608,7 @@ export function lendingVerdictVM(status = {}, blockers, zone = Intl.DateTimeForm
   // A lent account with no current availability is checking, whatever the projection's admission says.
   // Only a projection that would otherwise say a request can run is turned into "checking"; its own holds keep their cause.
   const pending = formatted.ready && readiness.state === 'checking';
-  const headline = hold.accountHold ? ownerLimitAction(status) ? 'Per-job limit too low' : hold.ownerHold ? 'Check lending accounts' : 'Lending on'
+  const headline = hold.accountHold ? hold.ownerHold ? 'Check lending accounts' : 'Lending on'
     : pending ? 'Checking this computer…' : formatted.headline;
   const reason = hold.accountHold ? hold.identityHold?.line ?? hold.policyWait?.line ?? hold.idleReading ?? probeFailureLine(hold.holdDecision?.probe) ?? hold.holdDecision?.status?.line ?? hold.holdDecision?.objective?.reasonText ?? formatted.reason
     : pending ? 'Checking how much allowance the lent account has.' : formatted.reason;
@@ -619,7 +635,13 @@ export function lendPageVM(status = {}, {agents = [], use = null, now = Date.now
   const own = execution?.own === true;
   const finishing = execution ? execution.state !== 'running' : !verdict.on || projection.intent === 'paused';
   const stops = clock(execution?.stops_by ?? current?.stopsAt ?? current?.deadline ?? status.runningJob?.stopsAt, zone);
-  const exec = running ? {who, own, job:execution?.job, finishing, stops:stops ? execution?.state === 'stopping'
+  const selection = status.execution?.job === execution?.job ? execution?.selection : null;
+  const runDetails = [
+    ['Account', selection?.accountId], ['Model', selection?.modelId], ['Effort', selection?.effortId],
+  ].filter(([, value]) => typeof value === 'string' && value.length <= 256)
+    .map(([label, value]) => [label, clean(value)]).filter(([, value]) => value)
+    .map(([label, value]) => label + ': ' + value).join(' · ');
+  const exec = running ? {who, own, job:execution?.job, runDetails, finishing, stops:stops ? execution?.state === 'stopping'
     ? 'Scheduled stop: ' + stops + '. Waiting for confirmation that the job has stopped.' : 'Time limit: ' + stops : '', stopping: execution?.state === 'stopping',
     canStop: execution?.state !== 'stopping' && typeof execution?.job === 'string' && execution.job.length > 0,
     text: execution?.state === 'stopping' ? 'Stopping ' + (own ? 'your job' : who ? who + '’s job' : 'the job') + '…'
@@ -628,16 +650,19 @@ export function lendPageVM(status = {}, {agents = [], use = null, now = Date.now
   const until = lendingUntil(status);
   const pauseExpired = projection.intent === 'paused' && time(until) <= now;
   const projectedView = formatLendingProjection(projection, {
-    until, now, formatClock: at => clock(at, zone), person: who, own, circleName, dailyFacts,
+    until,nextAction:status.lending?.nextAction,detail:status.lending?.detail, now, formatClock: at => clock(at, zone), person: who, own, circleName, dailyFacts, startFailed: lendingStartFailedOf(status),
     stoppedJob: status.stoppedJob ? {requester: clean(status.stoppedJob.requester)} : null, hostOutage: hostOutageOf(blockers),
   });
   const kind = projectedView.kind;
   // A hold that clears on its own (a reserve, a quota reading still to come) needs nothing from the owner: lending stays on
   // and the reason line says when it clears. Only a hold the owner must act on asks for attention.
   const provider = executingProvider(status, projection);
-  const limitAction = verdict.readiness.state === 'ready' ? null : ownerLimitAction(status);
-  const headline = !accountHold && !verdict.pending ? projectedView.headline : limitAction ? 'Per-job limit too low' : ownerHold ? 'Check lending accounts' : 'Lending on';
+  const headline = !accountHold && !verdict.pending ? projectedView.headline : ownerHold ? 'Check lending accounts' : 'Lending on';
   const effectiveReason = identityHold?.line ?? idleReading ?? probeFailureLine(holdDecision?.probe) ?? holdDecision?.status?.line ?? holdDecision?.objective?.reasonText ?? projectedView.reason;
+  // One account being ready does not erase the other selected account’s wait.
+  const siblingHolds = verdict.readiness.state === 'ready' && projection.execution === 'idle'
+    ? verdict.agentStates.filter(agent => ['holding', 'reserved'].includes(agent.state) && agent.reason) : [];
+  const siblingHoldReason = siblingHolds.length === 1 ? siblingHolds[0].reason : null;
   const unsupported = projection.admissionReason === 'platform_unsupported';
   const idleAccounts = (status.lendingPolicy?.accounts ?? []).filter(account=>account.provider===status.allowance?.provider);
   const weekly = idleAccounts.length === 1 ? weeklyReadingOf(idleAccounts[0], now) : null;
@@ -659,11 +684,11 @@ export function lendPageVM(status = {}, {agents = [], use = null, now = Date.now
     ? {...firstAction, agent: undefined, action: 'Check agents'} : firstAction;
   return {kind,
     tone: ['blocked', 'starting', 'unknown', 'update'].includes(kind) ? 'need' : ['off', 'paused', 'outside', 'resting', 'unsupported'].includes(kind) ? 'off' : 'on',
-    icon: kind === 'blocked' ? 'alert' : 'lend', headline: dockerDisplay?.headline ?? status.summary?.headline ?? (accountHold || verdict.pending ? verdict.headline : headline), agentStates: verdict.agentStates, readiness: verdict.readiness,
+    icon: kind === 'blocked' ? 'alert' : 'lend', headline: dockerDisplay?.headline ?? (blockers.headline === NO_AGENT_ACCOUNT_HEADLINE ? blockers.headline : status.summary?.headline) ?? (accountHold || verdict.pending ? verdict.headline : headline), agentStates: verdict.agentStates, readiness: verdict.readiness,
     // A selected account is held although the projection reads ready: no new job starts, so the headline is the verdict.
-    accountHold: Boolean(accountHold), ownerHold, identityHold, limitAction,
+    accountHold: Boolean(accountHold), ownerHold, identityHold,
     // A pause can expire while the last summary is still on screen.
-    reason: dockerDisplay?.detail ?? (policyWait ? `${accountHold.provider === 'codex' ? 'Codex' : 'Claude Code'}: ${policyWait.line}` : (pauseExpired ? projectedView.reason : status.summary?.reason)
+    reason: dockerDisplay?.detail ?? siblingHoldReason ?? (policyWait ? `${accountHold.provider === 'codex' ? 'Codex' : 'Claude Code'}: ${policyWait.line}` : (pauseExpired ? projectedView.reason : status.summary?.reason)
       ?? (verdict.accountHold || verdict.pending ? verdict.reason : effectiveReason)),
     lendingProjection: projection, dailyFacts, circleName,
     switch: unsupported ? null : {on: verdict.on, shown: true}, blockers: displayBlockers, checks: lendingChecksVM(displayBlockers), exec, meters,
@@ -726,11 +751,15 @@ export function agentRowVM(agent = {}, reading = null, {now = Date.now(), accoun
   const display = lentAgentState(agent, account);
   const hold = ['holding', 'reserved', 'waiting'].includes(display.state) ? {line:display.reason} : null;
   if (hold) [word, state, kind] = [hold.line, display.state, 'wait'];
-  return {id: canonicalId, name, icon: 'terminal', state, word, kind, note: check.stopped && !check.checking ? automaticChecksStoppedLine('Check ' + name) : check.note,
+  if (blocker?.signInCheckPending && state === 'checking') word = blocker.detail.replace(/\.$/, '');
+  const ineligible=agent.lendingAccount?.signedIn===true&&agent.lendingAccount.eligible===false;
+  if(installed&&ineligible) [word,state,kind]=[
+    agent.lendingAccount.reason==='account_disabled'?'Account disabled':'Choose a model in Accounts','blocked','need'];
+  return {id: canonicalId, name, icon: 'terminal', state, word, kind, note: blocker?.signInCheckPending ? '' : check.stopped && !check.checking ? automaticChecksStoppedLine('Check ' + name) : check.note,
     sub: state === 'ready' ? ['Signed in', 'ready', clean(agent.run?.model, 'Default model'), clean(agent.run?.effort) ? clean(agent.run.effort) + ' effort' : ''].filter(Boolean) : [word],
     warn: kind === 'need', lending: agent.useForLending === true,
     // Choosing an installed agent records intent; signed-in evidence controls whether it can run.
-    canChoose: agent.canChoose === undefined ? agent.installed === true : agent.canChoose === true, canEnable: agent.installed === true && check.ready,
+    canChoose: agent.canChoose === undefined ? agent.installed === true : agent.canChoose === true, canEnable: agent.installed === true && check.ready && !ineligible,
     canCheck: installed && !check.ready, checking: check.checking,
     canSignIn: Boolean(agent.lendingSignInSupported && installed && agent.proxySignedIn !== true ||
       agent.signInSupported && installed && (blocker?.action?.startsWith('Sign in') || !agent.useForLending && check.signedOut))};
@@ -774,7 +803,7 @@ export function lendingQuotaLinesVM(snapshot = {}, approvalRequired = false, sta
       if (!windowsById.has(id) && id !== 'five_hour' && id !== 'codex:300') ids.push(id);
     if (ids.length === 0) ids.push(null);
     const accountName = account.provider === 'claude' ? 'Claude Code' : account.provider === 'codex' ? 'Codex' : 'Account';
-    const display = lentAgentState({id:account.provider === 'codex' ? 'codex' : 'claude-code-subscription', installed:true, signedIn:true, useForLending:true}, account);
+    const display = lentAgentState({id:account.provider === 'codex' ? 'codex' : 'claude-code-subscription', installed:true, signedIn:true, useForLending:true}, account, zone, now);
     const reason = currentCapacityWait(account, {now, formatClock:at=>clock(at, zone, true)})?.line ?? idleReadingLine(status, current, weeklyReadingOf(account, now)) ?? (display.state === 'holding' ? display.reason : null) ?? current.status?.line ?? current.objective?.reasonText ?? 'Waiting for a quota reading.';
     // Running execution proves admission of this job, not quota for the next one.
     // Do not replace an account's current hold with an old quote or a new percentage.
@@ -791,13 +820,13 @@ export function lendingQuotaLinesVM(snapshot = {}, approvalRequired = false, sta
       : 'about ' + Math.round(percent * 10) / 10 + '%';
     // A hold is one decision for the account: a job must fit every window. Its reason is said once, not repeated as the
     // reason of each window, and each window's open amount follows so the owner sees which window holds the job.
-    if (current.admitted !== true && (ids.length > 1 || ownerLimitAction({lendingPolicy:{accounts:[account]}}))) {
+    if (current.admitted !== true && ids.length > 1) {
       const open = ids.filter(id => !weeklyText || windowNameOf(id) !== 'week').filter(id => windowNameOf(id) === '5-hour window' && windowsById.get(id)?.state === 'not_open' ||
           finite(points[id]) && points[id] >= 0)
         .map(id => ' This ' + windowNameOf(id) + ': ' +
           (windowNameOf(id) === '5-hour window' && windowsById.get(id)?.state === 'not_open'
             ? 'not started' : percentText(points[id])) + '.');
-      return [{key: account.provider, label: accountName, text: (ownerLimitAction({lendingPolicy:{accounts:[account]}}) ? '' : reason) + (weeklyText ? ' ' + weeklyText : '') + open.join('')}];
+      return [{key: account.provider, label: accountName, text: reason + (weeklyText ? ' ' + weeklyText : '') + open.join('')}];
     }
     return ids.map(id => {
       const window = windowsById.get(id), minutes = window?.window_minutes;
@@ -927,15 +956,20 @@ export function setupVM({readiness, agents, status, devices, circle, lendingRead
     if (['lending', 'circle'].includes(item.key) || item.status === 'off') continue;
     const id = item.agent ? 'agent:' + item.agent : item.key === 'docker_signin' ? 'docker-account' : item.key === 'isolation_check' ? 'isolation' : item.key === 'agent' ? 'agents' : item.key === 'readiness_requirement' ? 'requirement:' + item.cause : 'sandboxes';
     let state = STATE[item.status] ?? 'now', extra = {}, detail = item.detail;
+    if (item.signInCheckPending && state === 'now') state = 'waits';
     const dockerRow = byName('docker_login');
     // A working listing proves no sign-in. Only Docker accepting a create is evidence; without one the step is not checked yet.
-    if (item.key === 'docker_signin' && ['ok', 'unknown'].includes(item.status) && dockerRow?.ok === true && dockerRow?.signinVerified === false) {
+    if (item.key === 'docker_signin' && item.signInCheckPending) {
+      if (item.action === 'Check again') extra = {actions: ['recheck']};
+    }
+    else if (item.key === 'docker_signin' && ['ok', 'unknown'].includes(item.status) && dockerRow?.ok === true && dockerRow?.signinVerified === false) {
       if (dockerRow.createAccepted === true) detail = 'Docker accepted Faravan\'s request to start a test workspace.';
+      else if (dockerRow.checking === true) { state = 'now'; detail = 'Checking…'; }
       // Faravan runs the test workspace itself after a sign-in. If it could not confirm, say so once, with a check that runs it again.
       else if (item.action === 'Check again') { state = 'need'; extra = {actions: ['recheck', 'docker-create']}; }
     }
     // A read that timed out or could not run is not a refusal: say Faravan is checking and will try again.
-    if (item.key === 'docker_signin' && ['blocked', 'unknown'].includes(item.status) && (dockerRow?.unknown === true || dockerRow?.cause === 'docker_signin_refresh_unavailable'))
+    else if (item.key === 'docker_signin' && ['blocked', 'unknown'].includes(item.status) && (dockerRow?.unknown === true || dockerRow?.cause === 'docker_signin_refresh_unavailable'))
       { state = 'now'; detail = 'Faravan is checking Docker and will try again.'; extra = {actions: ['recheck']}; }
     else if (item.key === 'docker_signin' && item.status === 'unknown' && item.action === 'Check again')
       { extra = {actions: ['recheck']}; }
@@ -963,13 +997,14 @@ export function setupVM({readiness, agents, status, devices, circle, lendingRead
     else if (item.key === 'readiness_requirement') { // a command the person must run is shown by itself; a sentence or button label is already in the row
       const words = item.status === 'blocked' ? remedyWords(byName(item.cause)?.remedy) : '';
       extra = {blocker:item, remedy: words && !item.detail?.includes(words) ? words : ''}; }
+    else if (item.agent && item.signInCheckPending) extra = {link: {label: 'Open Lending', href: '#/lend'}};
     else if (item.agent && item.status === 'blocked') {
       const a = (list ?? []).find(x => x.id === item.agent);
       extra = a?.installed === false ? {install: [{id: a.id, name: item.label}], link: {label: 'Open Lending', href: '#/lend'}} : {actions: ['agent-signin'], agent: {id: item.agent, name: item.label, signInSupported: a?.signInSupported === true}, link: {label: 'Open Lending', href: '#/lend'}};
     }
     else if (item.key === 'agent' && item.status === 'blocked') extra = {link: {label: 'Choose an agent in Lending', href: '#/lend'}};
     if (!(item.key === 'docker_running' && item.cause === 'kvm_access')) // Setup's own kvm row below carries the command
-    steps.push(step(id, state, item.label, detail, {dockerStopped: item.key === 'docker_running' && item.status === 'blocked' && byName('sbx_install')?.ok === true, waitsFor: item.waitsFor ?? null,  ...(item.disk ? {disk: item.disk} : {}), ...extra}));
+    steps.push(step(id, state, item.label, detail, {dockerStopped: item.key === 'docker_running' && item.status === 'blocked' && byName('sbx_install')?.ok === true, waitsFor: item.waitsFor ?? null,  ...(item.disk ? {disk: item.disk} : {}), ...(item.signInCheckPending ? {signInCheckPending:true} : {}), ...extra}));
     // Platform rows come right after the Docker row, only when their own check fails.
     if (['docker_installed', 'docker_running'].includes(item.key)) {
       const kvm = byName('kvm_access');
@@ -1003,7 +1038,7 @@ export function setupVM({readiness, agents, status, devices, circle, lendingRead
       row.state = 'need';
       row.detail = 'Automatic checks stopped after 3 failures. Open Lending and press Check agents again to try again.';
       row.link = {label:'Open Lending',href:'#/lend'};
-    } else if (!row.confirmed && ['ok','now'].includes(row.state)) {
+    } else if (!row.confirmed && !row.signInCheckPending && ['ok','now'].includes(row.state)) {
       // Keep upstream prerequisites/known install and sign-in fixes intact. Unknown or locally
       // ready agents still need an actionable current step when lending evidence is incomplete.
       row.state = !lendingReadiness && !lendingReadinessError ? 'now' : 'need';
@@ -1042,7 +1077,7 @@ export function setupVM({readiness, agents, status, devices, circle, lendingRead
     const signedAgent = selected.find(a => 'agent:' + canonicalAgentId(a) === agent.id && a.signedIn === true);
     const signIn = {...agent, title:'Sign in to your agent', required:true, confirmed:Boolean(signedAgent),
       ...(signedAgent ? {state:'ok', detail:'Signed in.', actions:[], retryLendingChecks:false, link:null} : {})};
-    if (!signedAgent) {
+    if (!signedAgent && !agent.signInCheckPending) {
       const choices = (requiredAgent ? list.filter(a => 'agent:' + canonicalAgentId(a) === requiredAgent.id) : list ?? [])
         .filter(a => a.signInSupported);
       if (choices.length) Object.assign(signIn, {state:'need', install:null, actions:[],link:null,
@@ -1122,8 +1157,7 @@ export function setupVM({readiness, agents, status, devices, circle, lendingRead
     confirmedOff: hasProjection ? projection.intent === 'off' : status?.intent?.on === false || status?.lending?.enabled === false,
     eyebrow: '',
     accountHold: Boolean(verdict.accountHold),
-    limitAction: verdict.readiness.state === 'ready' ? null : ownerLimitAction(status),
-    headline: dockerDisplay?.headline ?? (allOk && !checksPending && ownerLimitAction(status) && verdict.readiness.state !== 'ready' && !executionActive ? 'Your computer is ready' : allOk && !checksPending && on && !executionActive && !verdict.readiness.holdsBack ? 'This computer is ready to lend' : on || executionActive ? checksPending && verdict.ready && !executionActive ? 'Getting this computer ready to lend' : verdict.headline : hasProjection && projection.intent === 'unknown' ? 'Lending status unavailable' : allOk && !checksPending ? 'Your computer is ready' : 'Getting this computer ready to lend'),
+    headline: dockerDisplay?.headline ?? (allOk && !checksPending && on && !executionActive && !verdict.readiness.holdsBack ? 'This computer is ready to lend' : on || executionActive ? checksPending && verdict.ready && !executionActive ? 'Getting this computer ready to lend' : verdict.headline : hasProjection && projection.intent === 'unknown' ? 'Lending status unavailable' : allOk && !checksPending ? 'Your computer is ready' : 'Getting this computer ready to lend'),
     lead: dockerDisplay?.detail ?? (on ? (verdict.accountHold || verdict.waitReason ? verdict.reason : first ? 'Your lending choice is saved. Fix the step that needs you below.' : model.first || working || pendingLendingChecks ? 'Your lending choice is saved. Faravan is getting this computer ready.' : 'Your approval mode and limits apply.') : hasProjection && projection.intent === 'unknown' ? verdict.reason : allOk && !checksPending ? 'This computer is ready to lend with ' + names + '. Review your settings, then turn on lending.'
       : steps.some(s => s.state === 'bad') ? 'Lending stays off until it passes. Here is what happened.'
       : first ? stepsNeedYou(requiredSteps) : readinessNote || (working ? 'Checking Docker Sandboxes and coding agents.' : stepsNeedYou(requiredSteps))),
@@ -1345,8 +1379,9 @@ function localDay(ms, zone) {
 /** Sort before grouping; counts include every job, independent of the current search/filter. */
 export function jobsListVM(jobs = [], {filter = 'all', query = '', now = Date.now(), computerZone: viewZone = computerZone(), machine = '', jobApprovals = [], devices} = {}) {
   const calendarZone = viewZone || computerZone();
-  const approvalByDigest = new Map(jobApprovals.filter(card => card?.jobDigest && typeof card.id === 'string' && card.id).map(card => [card.jobDigest, card.id]));
-  const all = (Array.isArray(jobs) ? jobs : []).map(job => {
+  const jobList = Array.isArray(jobs) ? jobs : [];
+  const approvals = (Array.isArray(jobApprovals) ? jobApprovals : []).filter(card => requestDigest(card) && isIncomingApproval(card));
+  const all = jobList.map(job => {
     const role = ['ran','received'].includes(job.role) ? job.role : 'sent', at = jobUpdatedAt(job);
     const formatted = formatJobProjection(job);
     const lender = clean(job.lenderName ?? job.lender?.name ?? job.lender);
@@ -1361,9 +1396,11 @@ export function jobsListVM(jobs = [], {filter = 'all', query = '', now = Date.no
       ? [waitingCopy.previousDecision, waitingCopy.headline].filter(Boolean).join(' ')
       : waitingReason ? formatted.waitingHeadline || identity.listWord : undefined;
     const jobHref = job.job_digest ? '#/job/' + encodeURIComponent(job.job_digest) + (job.circle?.id ? '/' + encodeURIComponent(job.circle.id) : '') : '';
-    const approvalId = approvalByDigest.get(job.job_digest) && jobs.filter(candidate => candidate.job_digest === job.job_digest).length === 1 ? approvalByDigest.get(job.job_digest) : null;
+    const approvalId = !sentJob(job) ? approvals.find(card => requestDigest(card) === job.job_digest &&
+      (requestCircle(card) ? requestCircle(card) === circleId(job.circle)
+        : jobList.filter(candidate => candidate.job_digest === job.job_digest).length === 1))?.id : null;
     const attention = identity.lastKnown ? null : approvalId ? { label:'Review request', href:'#/request/' + encodeURIComponent(approvalId) }
-      : jobHref && key === 'ready' && role === 'sent' && !identity.noChanges && !identity.resultPending ? { label:'Review result', href:jobHref } : null;
+      : jobHref && !identity.resultPending && reviewableResult(job, identity) ? { label:'Review result', href:jobHref } : null;
     return {id:job.job_digest, circleId:job.circle?.id ?? '', circle:clean(job.circle?.name), role, kind:identity.kind, word:waitingReason ? (identity.lastKnown ? 'Last known: ' : '') + 'Waiting · no lender' : identity.listWord, statusTitle, key, step, glyph:identity.glyph, directionLabel:identity.directionLabel, reason:identity.reason,
       needs:Boolean(attention), attention, title, sentByAgent:job.local?.sentByAgent===true,
       lastKnown:identity.lastKnown, noChanges:identity.noChanges, resultPending:identity.resultPending, stopNote:identity.stopNote,
@@ -1521,7 +1558,7 @@ export function updateVM(home = {}, status = null, dismissedVersions = []) {
   const update = home?.update;
   if(update?.state==='restarting')return {icon:'refresh',text:'Faravan is updating'+(clean(update.version)?' to '+clean(update.version):'')+'. This page reconnects by itself.',action:null,version:clean(update.version)};
   if (update?.ready === true)
-    return {icon: 'refresh', text: 'A new version of Faravan is ready.', action: 'Reload', version: clean(update.version)};
+    return {icon: 'refresh', text: 'A new version of Faravan is ready.', action: 'Reload', actionKind: 'reload', version: clean(update.version)};
   if (!['available','staged'].includes(status?.state)) return null;
   const version = typeof status.candidate === 'string' ? clean(status.candidate) : '';
   if (!version || version === clean(status.currentVersion) || dismissedVersions.includes(version)) return null;
@@ -1623,7 +1660,7 @@ export function blockersFor(args = {}) {
   // Readiness can pass even when resuming the lender failed after a restart.
   // Keep that execution failure in the same ordered model and expose the recovery action.
   const startFailed = !['running','finishing','stopping'].includes(lendingProjectionOf(args.status).execution) &&
-    (Boolean(args.status?.lendingStartFailed) || ['lending_not_started','lending_start_failed'].includes(args.status?.intent?.reason ?? args.status?.reason));
+    lendingStartFailedOf(args.status);
   if (startFailed) {
     const selected=(args.status?.circles ?? []).find(circle=>circle.id===(args.status?.activeCircle ?? args.status?.lending?.circle));
     const name=clean(args.status?.lendingStartFailed?.circleName ?? selected?.name);
@@ -1645,13 +1682,15 @@ export function blockersFor(args = {}) {
     const check = agentCheckVM(agent, args.now);
     if (agent.installed === false) return {...item,status:'blocked',detail:'Not installed.',action:'Install ' + agentLabel(agent.id),headline:'Lending stopped: ' + agentLabel(agent.id) + ' isn’t installed',waitsFor:undefined};
     if (check.signedOut) return {...item,status:'blocked',detail:'Signed out.',action:'Sign in to ' + agentLabel(agent.id) + (agent.signInReason === 'credential_missing' ? ' again' : ''),headline:'Lending stopped: ' + agentLabel(agent.id) + ' is signed out',waitsFor:undefined};
+    if (item.signInCheckPending && !check.ready && !check.failed) return item;
     // A fresh sign-in check does not clear a machine prerequisite.
     if (item.status === 'waits') return item;
     if (check.stopped && !check.checking)
       return {...item, status: 'unknown', detail: automaticChecksStoppedLine('Check ' + agentLabel(agent.id)), action: 'Check ' + agentLabel(agent.id), automaticChecksStopped: true};
     if (check.failed || item.status === 'unknown' && !check.ready && !check.signedOut)
       return {...item, status: 'unknown', detail: check.word + '.', action: check.checking ? undefined : 'Check ' + agentLabel(agent.id)};
-    if (check.ready && (item.status === 'unknown' || item.detail === 'Signed out.')) {
+    if (check.ready && (item.status === 'unknown' || item.detail === 'Signed out.' ||
+        agent.auth_strategy === 'account-broker' && item.status === 'blocked' && item.action?.startsWith('Sign in'))) {
       const dependency = model.items.find(row => ['docker_installed','docker_running','docker_signin','isolation_check'].includes(row.key) && row.status !== 'ok');
       return dependency ? {...item,status:'waits',detail:'Waits for ' + ({docker_signin:'the Docker sign-in',}[dependency.key] ?? 'Docker Sandboxes') + '.',waitsFor:dependency.key,action:undefined,headline:undefined}
         : {...item, status: 'ok', detail: 'Ready.', action: undefined, waitsFor:undefined,headline:undefined};
@@ -1664,12 +1703,16 @@ export function blockersFor(args = {}) {
   // The evidence for each row comes from the computer verdict, the same answer every other surface reads.
   const readiness = computerReadiness({status:args.status, agents:args.agents});
   const lendingOn = lendingProjectionOf(args.status).intent === 'on';
-  model.items = model.items.map(item => {
+  model.items = model.items.map((item,index) => {
     if (item.status !== 'ok' || !item.agent) return item;
     const evidence = readiness.perAccount.find(account => account.agent === item.agent) ?? accountEvidenceOf(args.status, item.agent);
     if (evidence.evidence === 'admitted') return item;
     if (evidence.evidence === 'held') return {...item, status:'waits', detail:evidence.line, headline:undefined, action:undefined, waitsFor:undefined, holding:true};
-    return lendingOn ? {...item, status:'unknown', detail:'Checking…', action:undefined, headline:undefined, waitsFor:undefined, checking:true} : item;
+    if (!lendingOn) return item;
+    const detail = item.signInCheckPending ? beforeReconciliation[index].detail
+      : model.signInCompleted ? 'Signed in. Lending checks not yet confirmed.' : 'Checking…';
+    return {...item, status:'unknown', detail, action:undefined, headline:undefined, waitsFor:undefined, checking:true,
+      ...(model.signInCompleted ? {signInCheckPending:true} : {})};
   });
   if (model.items.some((item,index) => item !== beforeReconciliation[index])) {
     // One admitted agent is enough to lend. A held or still-checking sibling does not veto it, and neither lends on its own.
@@ -1682,6 +1725,12 @@ export function blockersFor(args = {}) {
       : model.canLend ? 'Lending is on'
       : model.items.some(item => item.status === 'unknown') ? 'Checking this computer…' : 'Lending is waiting';
   }
+  // Old agent sign-in is not an account. Name the account fix only after earlier blockers clear.
+  const projection = lendingProjectionOf(args.status);
+  if (projection.intent === 'on' && projection.execution === 'idle' && projection.admissionReason === 'no_accounts' &&
+    !model.first && !model.items.some(item => !item.agent && !['ok','off'].includes(item.status)) &&
+    !(args.status?.blockers ?? []).some(blocker => blocker.kind !== 'no_accounts'))
+    model.headline = NO_AGENT_ACCOUNT_HEADLINE;
   model.needsYou = model.items.filter(item => item.status !== 'off' && item.action &&
     (item.key !== 'lending' || startFailed && item.action === 'Resume now'));
   const byAgent = Object.fromEntries(model.items.filter(i => i.agent).flatMap(i => [i.agent,...(args.agents??[]).filter(a=>canonicalAgentId(a)===i.agent).map(a=>a.id)].map(key=>[key,i])));
@@ -1964,6 +2013,11 @@ export function waitingCopyVM(job = {}, {circle = '', zone = computerZone(), len
     projection.phase === 'waiting' && job.declined_count > 0 ? 'A lender declined this request. Another computer can still pick it up.' :
     projection.phase === 'waiting' && ['preparation_failed','sandbox_failed','sandbox_start_failed','agent_signed_out','sandbox_not_ready'].includes(previousReason)
       ? decisionMaker + ' couldn’t start it; it’s open again.' : '';
+  const latest=job.previous_attempt??job.current_attempt;
+  let returned;try{returned=typeof latest?.reason==='string'?JSON.parse(latest.reason):latest?.reason;}catch{}
+  if(projection.phase==='waiting'&&latest?.state==='released'&&Number.isSafeInteger(returned?.until)&&Object.hasOwn(LENDING_REASONS,returned.code))
+    return {headline:'Waiting: '+decisionMaker+'’s computer',
+      text:lendingReasonText(returned.code,{until:returned.until,formatTime:at=>clock(at,zone)})+' Another member may take it sooner.',previousDecision:''};
   if(job.offerWaiting) {
     const {readyCount,deciding,dailyLimitCount,dailyLimitDevices,dailyLimitNames}=job.offerWaiting;
     const availability=Number.isSafeInteger(readyCount)?readyCount+' lending '+(readyCount===1?'device is':'devices are')+' ready. ':'';
@@ -2256,12 +2310,9 @@ function missingPairCopy({model = '', effort = ''}) {
   return model ? `No lender offers ${model} right now` : `No lender offers ${effort} effort right now`;
 }
 // The saved automatic choice is one this screen does not know, or no online lender says it can make it. Send stays off; the copy says what to change.
-const autoPickCopy = auto => AUTO_ASKED[auto]
-  ? `No lender can make “${AUTO_ASKED[auto]}” right now. Choose another model, or Let the lender choose`
-  : `The saved choice “${auto}” isn’t one Faravan can send. Choose Cheapest that fits or Strongest offered, or Let the lender choose`;
 // A model is sent with its effort, never alone: a lender that offers the model only at other efforts would skip it.
 function pickBlocker(offers, choice) {
-  if (!choiceOffered(offers, choice)) return choice.auto ? autoPickCopy(choice.auto) : missingPairCopy(choice);
+  if (!choiceOffered(offers, choice)) return missingPairCopy(choice);
   return choice.model && !choice.effort ? `Choose an effort for ${choice.model}` : '';
 }
 // `instead`: a circle whose host answers, offered while this circle's host does not (composeCircle in compose-model.mjs).
@@ -2275,7 +2326,7 @@ export function composeVM({prompt = '', repo = {status: 'idle'}, circle = {}, su
   const help=plainFolder?['You can send this folder as files. To get changes back as a branch, run ',{code:'git init'},' in this folder, or choose another.']:refusal?.help;
   const refusedState = refusal ? (Object.hasOwn(LEGACY_COMPOSE_PROBLEMS,repo.refusal?.state)?repo.refusal.state:'compose.repo-missing') : '';
   const offline = state.networked !== false && host.reachable === false && state.sendReachable !== true;
-  const lenders = (state.lenders ?? []).filter(l => !l.self).map(l => clean(l.label, unnamed));
+  const lenders = (state.lenders ?? []).filter(l => !l.self && takingJobs(l)).map(l => clean(l.label, unnamed));
   const pickWhy = pickBlocker(state.offers, choice);
   const hostOffline = hostOfflineBanner(state, circleName, {now, zone});
   if (instead?.id && submission === 'idle') hostOffline.action = {label: 'Send to ' + clean(instead.name, 'another circle') + ' instead', circle: instead.id};
@@ -2306,7 +2357,7 @@ export function composeVM({prompt = '', repo = {status: 'idle'}, circle = {}, su
 
 /* ---- H1 Hosting in the app (EXPERIENCE M5; circles.host-choose, host-running, host-woke, host-address-changed) ---- */
 export const HOST_METHODS = [
-  {id:'lan',title:'Local network only',needs:'Friends on the same local network.',fact:'Traffic on this network is unencrypted.',warn:true},
+  {id:'lan',title:'Local network only',needs:'Friends on the same local network.',fact:'Code and prompts are encrypted on this network.',warn:true},
   {id:'private',title:'Private network',needs:'Friends with access to the same private network.',fact:'Review available offers in a terminal.'},
   {id:'public',title:'Public HTTPS',needs:'A stable HTTPS route verified by Gozar.',fact:'Anyone with the address can reach sign-in. Only members can use the circle.'},
 ];
@@ -2444,11 +2495,11 @@ export function homePageVM({jobs = null, approvals = null, changes = null, recei
     const provider = providerOf(offer.agent);
     const account = options.home.lendingPolicy?.accounts?.find(entry =>
       (entry.accountKey ?? entry.provider) === (offer.accountKey ?? provider));
-    const reason = offer.reason === 'quota_reserve' ? 'owner_reserve' : offer.reason;
-    const wait = reason === 'owner_reserve'
+    const reason = lendingReasonCode(offer.reason);
+    const wait = reason === 'no_spare'
       ? currentCapacityWait(account, {now, formatClock:at=>clock(at, options.zone, true)}) : null;
     const checkAfterExpiry = wait?.state === 'waiting' && currentAccountDecision(account).wait.nextEvaluationAtMs >= offer.expiresAt;
-    const status = lendingStatus({reason, pendingRequest:true});
+    const status = lendingStatus({reason:reason==='no_spare'?'owner_reserve':reason, pendingRequest:true});
     return {id:offer.id, agent:agentLabel(offer.agent), line:checkAfterExpiry
       ? 'Your remaining allowance is being kept for you. This request is held by the lender’s reserve and may expire before allowance becomes available.'
       : wait?.line ?? (status.id === 'usage_estimate' ? 'Checking whether this computer can start the request.' : status.line)};

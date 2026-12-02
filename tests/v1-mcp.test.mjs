@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { EventEmitter, once } from 'node:events';
+import {setImmediate as tick} from 'node:timers/promises';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fixture } from './helpers/v1-journey.mjs';
@@ -33,6 +34,67 @@ function rpc(input,output) {
 const init=protocolVersion=>({protocolVersion,capabilities:{},clientInfo:{name:'hermetic-test',version:'1'}});
 const value=response=>{assert.ok(response.result,JSON.stringify(response));assert.notEqual(response.result.isError,true,JSON.stringify(response));
   const parsed=JSON.parse(response.result.content[0].text);assert.deepEqual(response.result.structuredContent,parsed);return parsed;};
+
+test('MCP cancellation retains the request until the operation settles', {timeout:5000}, async () => {
+  const input = new PassThrough(), output = new PassThrough(), peer = rpc(input, output);
+  const entered = Promise.withResolvers(), held = Promise.withResolvers();
+  let calls = 0, stopped = false;
+  const running = runMcpServer({input, output, toolsets:['legacy'], opsClient:{}, telemetry:{observeFact(){}},
+    operations:{get:async (_args, {signal}) => { calls++; entered.resolve(signal); return held.promise; }}
+  }).then(() => { stopped = true; });
+  try {
+    await peer.request('initialize', init('2025-11-25'));
+    const params = {name:'get_job', arguments:{digest:'sha256:'+'a'.repeat(64)}};
+    peer.send(10, 'tools/call', params);
+    const signal = await entered.promise;
+    peer.notify('notifications/cancelled', {requestId:10});
+    await peer.request('ping');
+    assert.equal(signal.aborted, true);
+    peer.send(10, 'tools/call', params);
+    await peer.request('ping');
+    assert.equal(calls, 1, 'cancelled but unsettled operations still own their ID');
+    assert.equal(peer.messages.filter(message => message.id === 10).length, 1);
+    assert.equal(peer.messages.find(message => message.id === 10).error.code, -32600);
+    input.end();
+    await tick();
+    assert.equal(stopped, false, 'EOF observes operation settlement');
+  } finally {
+    held.resolve({status:'Finished'});
+    input.end();
+    await running;
+  }
+  assert.equal(peer.messages.filter(message => message.id === 10).length, 1, 'no late reply for the cancelled operation');
+});
+
+test('MCP closes a blocked output before queued replies grow without bound', {timeout:5000}, async () => {
+  const controller = new AbortController();
+  const output = new EventEmitter();
+  let writes = 0, reads = 0, destroyed = false, firstWrite;
+  output.write = (_line, callback) => { writes++; firstWrite ??= callback; return false; };
+  const input = {
+    destroy() { destroyed = true; },
+    async *[Symbol.asyncIterator]() {
+      while (!destroyed && reads < 6000) {
+        reads++;
+        yield JSON.stringify({jsonrpc:'2.0', method:'ping', id:`${reads}-`+'x'.repeat(240)})+'\n';
+      }
+    },
+  };
+  const running = runMcpServer({input, output, signal:controller.signal, opsClient:{}});
+  try {
+    for (let i = 0; i < 2; i++) await tick();
+    assert.equal(destroyed, true, 'a blocked client is disconnected');
+    assert.ok(reads < 6000, `consumed all ${reads} requests with no writable output`);
+    assert.equal(writes, 1);
+    await running;
+  } finally {
+    controller.abort();
+    // The legacy chain still waits on every callback; its fake output must drain when cleaning up a red reproduction.
+    output.write = (_line, callback) => { callback(); return true; };
+    firstWrite?.();
+    await running;
+  }
+});
 
 test('stdio MCP initializes, keeps the five annotated job tools, and completes verified job journey',async t=>{
   const f=await fixture(t);await f.provisionFromHome();

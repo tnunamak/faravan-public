@@ -29,7 +29,7 @@ test('shared agent prose keeps punctuation whitespace and machine tokens exact',
       'Claude Code Claude Code Codex Gemini CLI GitHub CLI OpenCode'],
     ['"codex", (gemini). \'gh-cli\' opencode.', '"Codex", (Gemini CLI). \'GitHub CLI\' OpenCode.'],
     ['codex\tcodex\n  gemini  ', 'Codex\tCodex\n  Gemini CLI  '],
-    ['Codex Gemini CLI Claude Code GitHub CLI OpenCode CODEX Gemini', 'Codex Gemini CLI Claude Code GitHub CLI OpenCode CODEX Gemini'],
+    ['Codex Gemini CLI Claude Code GitHub CLI OpenCode CODEX Gemini', 'Codex Gemini CLI Claude Code GitHub CLI OpenCode Codex Gemini CLI'],
   ];
   for (const [input, expected] of cases) assert.equal(sharedAgentText(input), expected);
   const machine = [
@@ -672,7 +672,8 @@ test('jobsListVM filters: sent by me, ran for others, needs you', () => {
   assert.deepEqual(rowsOf(view({filter:'needs'})), [], 'a result without confirmed changes does not offer review');
   const known = listJobs.map(job => job.job_digest === 'sha256:a'
     ? {...job, receipt:{...job.receipt, candidate_format:'diff', diffstat:{files:1}}} : job);
-  const actionable = jobsListVM(known, {now:T,filter:'needs',jobApprovals:[{jobDigest:'sha256:d',id:'review-d'}]});
+  const incoming = known.map(job => job.job_digest === 'sha256:d' ? {...job, role:'received', local:undefined} : job);
+  const actionable = jobsListVM(incoming, {now:T,filter:'needs',jobApprovals:[{jobDigest:'sha256:d',id:'review-d',job:{circle:'c1'}}]});
   assert.deepEqual(rowsOf(actionable).map(r => r.id), ['sha256:a', 'sha256:d']);
   assert.deepEqual(view({filter:'ran'}).filters.map(f => [f.id, f.on]), JOB_FILTERS.filter(([id])=>id !== 'needs').map(([id]) => [id, id === 'ran']));
   assert.equal(jobsListVM([], {now:T}).count, 0);
@@ -1647,7 +1648,7 @@ test('package availability never replaces the existing ready or restarting UI si
   const {updateVM} = await import('./view-models.mjs');
   const available={state:'available',candidate:'1.1.0'};
   const ready=updateVM({update:{ready:true,version:'1.0.1'}},available,['1.1.0']);
-  assert.deepEqual(ready,{icon:'refresh',text:'A new version of Faravan is ready.',action:'Reload',version:'1.0.1'});
+  assert.deepEqual(ready,{icon:'refresh',text:'A new version of Faravan is ready.',action:'Reload',actionKind:'reload',version:'1.0.1'});
   const restarting=updateVM({update:{state:'restarting',version:'1.0.1'}},available);
   assert.equal(restarting.action,null);
   assert.match(restarting.text,/reconnects by itself/);
@@ -1749,6 +1750,7 @@ test('stopping supersedes a start-failure reason and offers no resume action', (
   assert.ok(!vm.blockers.needsYou.some(item=>item.action==='Resume now'));
   assert.doesNotMatch(JSON.stringify(vm.blockers),/Lending couldn’t start/);
   const failed=page({state:'blocked',reason:'lending_not_started',lendingStartFailed:{circleName:'Weekend'}});
+  assert.equal(failed.lendingProjection.admissionReason,'conditions_unavailable');
   assert.match(failed.reason,/Lending couldn’t start/,'a real failed start keeps its explanation');
 });
 
@@ -1990,7 +1992,7 @@ test('apply preview names the submitted branch without showing commit hashes',()
 
 test('machine chip distinguishes blocked lending from a job decision that needs you', () => {
   const blocked = withLendingProjection({...status, attention:[{}]},
-    {intent:'on',intentState:'blocked',admission:'blocked',admissionReason:'sandbox_not_ready'});
+    {intent:'on',intentState:'blocked',admission:'blocked',admissionReason:'sandbox_cannot_start'});
   const context = {readiness:{ready:true,checks:[]},agents:[{id:'codex',useForLending:true,installed:true,signedIn:true}], now};
   const waiting = machineVM(blocked, {}, context);
   assert.deepEqual([waiting.line, waiting.kind, waiting.word], ['Lending is blocked', 'wait', 'Waiting']);
@@ -1998,12 +2000,49 @@ test('machine chip distinguishes blocked lending from a job decision that needs 
   assert.deepEqual([action.line, action.kind, action.word], ['Needs you', 'need', 'Needs you']);
 });
 
-test('a proven owner per-job limit remains actionable on the machine chip', () => {
-  const blocked = withLendingProjection({...status, lendingPolicy:{accounts:[{
-    provider:'codex',decision:{availability:{admitted:false,reason:'owner_limit_too_low'}}}]}},
-    {intent:'on',intentState:'blocked',admission:'blocked',admissionReason:'owner_limit_too_low'});
-  const chip = machineVM(blocked, {}, {readiness:{ready:true,checks:[]},
-    agents:[{id:'codex',useForLending:true,installed:true,signedIn:true}],now});
-  assert.equal(chip.href, '#/lend/limits/owner-limit');
-  assert.deepEqual([chip.line, chip.kind, chip.word], ['Per-job limit too low', 'need', 'Needs you']);
+// Minimal form of the captured empty-account status; old agent sign-in is still true.
+function noAccountStatus(dockerExpired = false) {
+  const docker = {key:'docker_signin', label:'Docker sign-in', status:dockerExpired?'blocked':'ok',
+    detail:dockerExpired?'Expired at 1:56 PM.':'Signed in.',
+    ...(dockerExpired?{action:'Sign in to Docker',headline:'Lending stopped: your Docker sign-in expired'}:{})};
+  return withLendingProjection({lending:{enabled:true}, lendingPolicy:{accounts:[]},
+    blockers:[...(dockerExpired?[{kind:'docker_signed_out'}]:[]),{kind:'no_accounts'}],
+    summary:{headline:'Jobs can’t start',reason:'No agent account is configured.'},
+    lending_blockers:{headline:dockerExpired?docker.headline:'Lending is on',first:dockerExpired?docker:null,canLend:!dockerExpired,
+      items:[docker,{key:'lending',label:'Lending',status:'ok',detail:'On.'},
+        {key:'agent',agent:'codex',label:'Codex',status:dockerExpired?'waits':'ok',detail:dockerExpired?'Waits for the Docker sign-in.':'Ready.',
+          ...(dockerExpired?{waitsFor:'docker_signin'}:{})}]}},
+    {admission:'blocked',admissionReason:'no_accounts'});
+}
+const noAccountAgents = [{id:'codex',useForLending:true,installed:true,signedIn:true}];
+const noAccountHeadline = 'Lending is on, but no agent account is set up: add one in Settings → Accounts';
+import {trayLines as noAccountTrayLines} from './blockers.mjs';
+import {homeLendingSummary as noAccountHomeSummary} from './home-lending.mjs';
+test('empty accounts: Home and tray name Settings → Accounts when Docker is ready', () => {
+  const status = noAccountStatus();
+  const homeView = lendPageVM(status,{agents:noAccountAgents});
+  assert.equal(homeView.headline,noAccountHeadline);
+  assert.equal(noAccountHomeSummary(homeView),'Lending on, but no agent account is set up: add one in Settings → Accounts');
+  assert.equal(noAccountTrayLines(blockersFor({status,agents:noAccountAgents}))[0][0],noAccountHeadline);
+});
+test('empty accounts: Docker sign-in remains the first fix', () => {
+  const status = noAccountStatus(true);
+  const readiness = {ready:false,checks:[{name:'docker_login',ok:false}]};
+  assert.equal(lendPageVM(status,{agents:noAccountAgents,readiness}).headline,'Lending stopped: sign in to Docker');
+  assert.equal(noAccountTrayLines(blockersFor({status,agents:noAccountAgents}))[0][0],'Lending stopped: your Docker sign-in expired');
+});
+
+test('empty accounts: other holds and active jobs keep their headlines', () => {
+  const cases = [
+    withLendingProjection(noAccountStatus(),{intent:'off',admission:'blocked',admissionReason:'no_accounts'}),
+    withLendingProjection(noAccountStatus(),{intent:'paused',admission:'blocked',admissionReason:'no_accounts'}),
+    withLendingProjection(noAccountStatus(),{admission:'blocked',admissionReason:'no_accounts',execution:'running',executionJob:'job'}),
+    {...noAccountStatus(),blockers:[{kind:'no_accounts'},{kind:'circle_unreachable'}]},
+    {...noAccountStatus(),lending_blockers:{...noAccountStatus().lending_blockers,
+      items:[{key:'docker_signin',label:'Docker sign-in',status:'unknown',detail:'Checking…'}]}},
+  ];
+  for (const status of cases) {
+    assert.equal(lendPageVM({...status,summary:{headline:'Existing headline'}},{agents:noAccountAgents}).headline,'Existing headline');
+    assert.notEqual(blockersFor({status,agents:noAccountAgents}).headline,noAccountHeadline);
+  }
 });

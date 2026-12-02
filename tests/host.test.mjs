@@ -27,7 +27,7 @@ test('host reachability selects an audience or opaque offer and binds LAN to a p
   assert.deepEqual(routeSelector('offer:never-seen-before'),{reach:'internet',providerId:'never-seen-before'});
   assert.throws(()=>routeSelector('http://public.example'),/Choose public, private/);
   assert.equal(resolveLanUrl({port:8787,networkInterfaces:{eth0:[{family:'IPv4',internal:false,address:'10.23.4.10'}]}}),
-    'http://10.23.4.10:8787');
+    'https://10.23.4.10:8787');
 });
 
 test('v1 host creates locally, provisions, starts and publishes through injected seams; rerun keeps identity', async () => {
@@ -55,7 +55,7 @@ test('v1 host creates locally, provisions, starts and publishes through injected
       provisioned = JSON.parse(await readFile(circle.provisioningPath, 'utf8'));
       assert.equal(provisioned.lan_mode, true);
       assert.equal(provisioned.roster.payload.lan_mode, true);
-      assert.equal(provisioned.roster.payload.coordinator, 'http://10.23.4.10:8787');
+      assert.equal(provisioned.roster.payload.coordinator, 'https://10.23.4.10:8787');
     },
     startServer:async config => {
       starts++; events.push('start');
@@ -67,7 +67,7 @@ test('v1 host creates locally, provisions, starts and publishes through injected
   };
   try {
     const first = await hostV1({home, name:'Friends', tunnel:'lan'}, seams);
-    assert.equal(first.origin, 'http://10.23.4.10:8787');
+    assert.equal(first.origin, 'https://10.23.4.10:8787');
     assert.equal(first.circle.lanMode, true);
     assert.deepEqual(events, ['provision','start','ready','publish','invite']);
     assert.equal(first.invite, 'stub-invite-1', 'host prints the short link when there is one');

@@ -3,7 +3,7 @@ import {problemView,browserProblemContext} from './problem-catalog.mjs';
 import {requestCapacity} from './request-capacity.mjs';
 import {ParentJobLink} from './job-parent.jsx';
 import {SourceManifest} from './source-choice.jsx';
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Connection, Link, Note, enc, circleName, ProblemNotice, OFFLINE_REASON } from './shared.jsx';
 import { Avatar, Button, Card, Disclosure, Facts, Icon, Spinner } from './ds/index.mjs';
 import { PageSkeleton } from './shell-states.jsx';
@@ -122,8 +122,7 @@ export function RequestPage({ id, api, data, errors, refresh, refreshRunJobs, ci
     facts = requestFactsVM(card, { own }),
     checks = [card.job?.verify?.cmd, ...(Array.isArray(card.job?.checks) ? card.job.checks : []).map(check => check?.cmd)].map(cmd => safeName(cmd, '')).filter(Boolean),
     context = requestContextVM(view.prompt),
-    contextReady = requestContextReady(context),
-    blocked = !contextReady || deadline.state !== 'open' || !view.complete || !view.protectionVerified || !card.jobDigest;
+    contextReady = requestContextReady(context);
   const project = requestProjectVM(card, view.source, context.followup);
   const parent = card.job?.parent;
   const parentHref = /^sha256:[a-f0-9]{64}$/.test(parent?.job_digest) && /^sha256:[a-f0-9]{64}$/.test(parent?.result_digest) && card.job?.circle ? jobHref(parent.job_digest, card.job.circle) : null;
@@ -190,18 +189,31 @@ export function RequestPage({ id, api, data, errors, refresh, refreshRunJobs, ci
         </div>
 
         <aside class="rq-decide" aria-label="Your answer">
-          <Decision {...{jobConfirmedAt, jobReadFailed, contextReady, contextWithheld: context.withheld, card, own, name, deadline, outcome, setOutcome, blocked, view, mutate, job, zone, data, refresh}} />
+          <Decision {...{jobConfirmedAt, jobReadFailed, contextReady, contextWithheld: context.withheld, card, own, name, deadline, outcome, setOutcome, view, mutate, job, zone, data, refresh}} />
         </aside>
       </div>
     </div>
   );
 }
 
-export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady = true, contextWithheld = false, card, own, name, deadline, outcome, setOutcome, blocked, view, mutate, job, zone, data, refresh }) {
+export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady = true, contextWithheld = false, card, own, name, deadline, outcome, setOutcome, view, mutate, job, zone, data, refresh }) {
   const [deferred, setDeferred] = useState(false);
   const href = jobHref(card.jobDigest, card.job?.circle);
   const {offline}=useContext(Connection), answering=useRef(false);
   const capacity=requestCapacity(data?.home, data?.home?.lending, Date.now(), card);
+  const reasonId = useId();
+  const protectionReason = card.protection?.satisfied === false
+    ? 'This job did not pass its safety checks.' : 'This job’s safety checks are not confirmed.';
+  const contextReason = contextWithheld
+    ? 'Earlier context was withheld by a safety scan. Approval is blocked. Ask the sender to review and remove unsafe material before sending a new request.'
+    : 'We couldn’t read the complete request. Ask the sender to resend it.';
+  const runReason = offline ? OFFLINE_REASON
+    : !contextReady && contextWithheld ? contextReason
+    : deadline.state !== 'open' ? 'Faravan couldn’t confirm the deadline. Refresh this request.'
+    : !view.complete || !card.jobDigest ? "We couldn't load everything needed to review this job. Refresh this page."
+    : !contextReady ? contextReason
+    : !view.protectionVerified ? protectionReason
+    : !capacity.canRun ? capacity.text || 'This computer can’t run it right now.' : '';
   // A decision or deadline may remove the focused control. Move focus to the result only when that happens.
   const said = useRef(), runAction = useRef(), lastDecisionFocus = useRef(null), [focusHandoff, setFocusHandoff] = useState(false), key = `${outcome?.kind || 'none'}:${deadline.state}:${deferred}`, previous = useRef(key);
   useLayoutEffect(() => {
@@ -217,13 +229,13 @@ export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady =
       const focusedControlDisappeared = Boolean(lastDecisionFocus.current && !lastDecisionFocus.current.isConnected);
       setFocusHandoff(focusedControlDisappeared);
       if (focusedControlDisappeared) {
-        const target=!deferred&&(!outcome||outcome.kind==='error')&&deadline.state==='open'&&!blocked&&!offline&&capacity.canRun ? runAction.current?.querySelector('button') : said.current;
+        const target=!deferred&&(!outcome||outcome.kind==='error')&&!runReason ? runAction.current?.querySelector('button') : said.current;
         target?.focus();
       }
     }
   }, [key]);
   const answer = async kind => {
-    if(answering.current||offline||(kind==='run'&&(blocked||!capacity.canRun)))return;
+    if(answering.current||offline||(kind==='run'&&runReason))return;
     answering.current=true;
     // Keep this card and this page’s own answer before mutate can refresh approvals away.
     setOutcome({kind, pending:true});
@@ -240,7 +252,7 @@ export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady =
     const started = requestStartedVM(job, {device: 'your computer', zone, accepted: !outcome.pending, pending: outcome.pending, readFailed: jobReadFailed, confirmedAt: jobConfirmedAt});
     const waiting = started.transitional === true;
     return (
-      <div class="rq-card is-done ph-no-capture" data-telemetry-private="request">
+      <div class="rq-card is-done ph-no-capture" data-view="request" data-state="run" data-telemetry-private="request">
         <p class="rq-state" ref={said} tabIndex="-1" role="status" aria-live="polite">{waiting ? <Spinner /> : <Icon name={started.terminal||started.phase==='unknown' ? 'alert' : 'check'} size="sm" />}<span>{started.line}</span></p>
         {started.canStop && <p class="rq-hint">To stop this job, open it and choose Stop.</p>}
         <Button kind="primary" href={href}>{started.canStop ? 'Open job and stop controls' : 'Open the job'}</Button>
@@ -249,7 +261,7 @@ export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady =
   }
   if (outcome?.kind === 'taken') {
     return (
-      <div class="rq-card is-done ph-no-capture" data-telemetry-private="request">
+      <div class="rq-card is-done ph-no-capture" data-view="request" data-state="taken" data-telemetry-private="request">
         <p class="rq-state" ref={said} tabIndex="-1" role="status" aria-live="polite"><Icon name="alert" size="sm" /><span>{outcome.line}</span></p>
         <Button kind="secondary" href="#/home">Back to Home</Button>
       </div>
@@ -257,7 +269,7 @@ export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady =
   }
   if (outcome?.kind === 'pass' || deadline.state === 'expired' || deadline.state === 'review-ended') {
     return (
-      <div class="rq-card is-done ph-no-capture" data-telemetry-private="request">
+      <div class="rq-card is-done ph-no-capture" data-view="request" data-state={outcome?.kind === 'pass' ? 'pass' : deadline.state} data-telemetry-private="request">
         <p class="rq-state" ref={said} tabIndex="-1" role={outcome ? 'status' : undefined} aria-live={outcome ? 'polite' : undefined}>{outcome ? null : <Icon name="clock" size="sm" />}<span>{outcome?.kind === 'pass' ? (outcome.pending ? 'Declining this request…' : requestDeclinedVM({offer:card.offer,own, name})) : deadline.line}</span></p>
         {!outcome && ['expired','review-ended'].includes(deadline.state) && !focusHandoff && <p class="sr" role="status" aria-live="polite">{deadline.line}</p>}
         {outcome?.kind === 'error' && <p role="alert" class="rq-answer-error">{outcome.message}</p>}
@@ -266,34 +278,29 @@ export function Decision({ jobConfirmedAt, jobReadFailed = false, contextReady =
       </div>
     );
   }
-  if (deferred) return <div class="rq-card ph-no-capture" data-telemetry-private="request">
+  if (deferred) return <div class="rq-card ph-no-capture" data-view="request" data-state="deferred" data-telemetry-private="request">
     <p class="rq-state" ref={said} tabIndex="-1" role="status">Still pending{deadline.exact ? ' until ' + deadline.exact : ''}. You can review it later.</p>
     <Button kind="secondary" href="#/home">Back to Home</Button>
     <Button kind="secondary" onClick={() => setDeferred(false)}>Review again</Button>
   </div>;
   return (
-    <div class="rq-card ph-no-capture" data-telemetry-private="request">
+    <div class="rq-card ph-no-capture" data-view="request" data-state={runReason ? 'review' : 'ready'} data-telemetry-private="request">
       {outcome?.kind === 'error' && <p ref={said} tabIndex="-1" role="alert" class="rq-answer-error">{outcome.message}</p>}
       <p class={'rq-clock' + (deadline.urgent ? ' urgent' : '')} title={deadline.title}>
         <Icon name="clock" size="sm" /><span aria-hidden={!card.offer && deadline.state!=='unknown' ? 'true' : undefined}>{deadline.countdown}</span>
         {!card.offer && deadline.exact && <span class="rq-exact">by {deadline.exact}</span>}
       </p>
-      {capacity.text && <p class="rq-hint" role="status">{capacity.text}</p>}
+      {capacity.text && capacity.text !== runReason && <p class="rq-hint" role="status">{capacity.text}</p>}
       {capacity.capped && <Button kind="secondary" href="#/lend/limits">Raise today's limit</Button>}
       {capacity.admission === 'unknown' && refresh && <Button kind="secondary" onClick={() => refresh()}>Refresh status</Button>}
       <p class="rq-hint rq-disclosure">{REQUEST_APPROVAL_DISCLOSURE.split('AI-provider').flatMap((part, i) => i ? [<span class="nowrap">AI-provider</span>, part] : [part])}</p>
-      {(blocked||offline||!capacity.canRun) && <p class="rq-hint" ref={said} tabIndex="-1">Approval is unavailable. Review the request details and status before approving.</p>}
-      {!contextReady && <p role="alert">{contextWithheld ? "Earlier context was withheld by a safety scan. Approval is blocked. Ask the sender to review and remove unsafe material before sending a new request." : "We couldn’t read the complete request. Ask the sender to resend it."}</p>}
+      {runReason && <p class="rq-hint" id={reasonId} ref={said} tabIndex="-1" role={runReason === contextReason ? 'alert' : runReason === capacity.text ? 'status' : undefined}>{runReason}{runReason === protectionReason && <> <Link page="setup">Open Setup</Link></>}</p>}
       <div class="rq-actions">
         <Button kind="secondary" onClick={() => setDeferred(true)}>Not now</Button>
-        <span class="rq-run-action" ref={runAction}><Button kind="primary" disabled={blocked||offline||!capacity.canRun} disabledReason={offline ? OFFLINE_REASON : blocked ? 'This request can’t be run yet.' : capacity.text || 'This computer can’t run it right now.'} onClick={() => answer('run')}>Run it</Button></span>
+        <span class="rq-run-action" ref={runAction}><Button kind="primary" disabled={Boolean(runReason)} disabledReason={runReason} noHint aria-describedby={runReason ? reasonId : undefined} onClick={() => answer('run')}>Run it</Button></span>
       </div>
       <Button kind="secondary" disabled={offline} disabledReason={OFFLINE_REASON} onClick={() => answer('pass')}>Decline</Button>
       <p class="rq-hint rq-help">Not now keeps this request pending until its deadline. {card.offer ? "Decline removes it from this computer; other lenders can still run it." : "Decline returns it to the circle; other lenders can still run it."}</p>
-      {(!view.complete || !card.jobDigest) && <Note>We couldn't load everything needed to review this job. Refresh this page.</Note>}
-      {!view.protectionVerified && (
-        <p class="rq-hint"><strong>{data.home?.lending_blockers?.first?.detail || 'This job’s safety checks are not confirmed.'}</strong> <Link page="setup">Open Setup</Link></p>
-      )}
     </div>
   );
 }

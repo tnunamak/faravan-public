@@ -1,14 +1,16 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { readFile, mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { startAuthFlow } from '../lib/auth-flow.mjs';
 import { join } from 'node:path';
-import { appFixture, api, syntheticBackend, waitFor } from './helpers/v1-app-fixture.mjs';
+import { appFixture, api, bounded, syntheticBackend, waitFor } from './helpers/v1-app-fixture.mjs';
 import { HARNESS_ADAPTERS } from '../lib/harnesses/index.mjs';
 import { createSignin, startProviderSignIn, SIGNIN_STARTING_STAGES } from '../lib/v1/signin.mjs';
 import { beginSignIn, progressView, readProgress } from '../ui/v1/src/signin.mjs';
+import { agentRowVM, blockersFor, setupVM } from '../ui/v1/src/view-models.mjs';
+import { lendingBlockers, trayLines } from '../lib/v1/blockers.mjs';
 
 const testOptions = { timeout: 20000 };
 const SECRET = 'sk-secret-token-0123456789';
@@ -72,6 +74,84 @@ test('start returns the verification URL and code; polling reaches success and r
   const activity = await api(app, '/api/activity');
   assert.ok(activity.some(e => e.type === 'signin' && e.data.status === 'complete'));
   assert.ok(!JSON.stringify(activity).includes('login.example.test'), 'events never carry the URL');
+});
+
+test('completed Docker sign-in promptly qualifies unresolved Docker, Claude and Codex checks', {timeout:60000}, async t => {
+  const f=await appFixture(t),backend=syntheticBackend(f.root),docker=recorder();
+  const then=Date.now();
+  let elapsed=0,checking=false,holdObservation=false,verified=false;
+  const held=deferred(),working=new Set(),observationStarted=deferred();
+  t.after(()=>held.resolve());
+  const summary=backend.protectionSummary;
+  backend.protectionSummary=async(...args)=>{
+    if(holdObservation&&args[1]?.observation){observationStarted.resolve();await held.promise;}
+    const value=await summary(...args);
+    value.observed_at=new Date(then+(verified?elapsed:0)).toISOString();
+    Object.assign(value.preflight.checks.find(row=>row.name==='docker_login'),{signinVerified:false,checking:!verified,createAccepted:verified});
+    return value;
+  };
+  const ids=['claude-code-subscription','codex'];
+  const home=await f.home('owner');
+  await mkdir(join(home,'v1'),{recursive:true});
+  await writeFile(join(home,'v1','app-settings.json'),JSON.stringify({
+    version:1,intent:'off',agents:Object.fromEntries(ids.map(id=>[id,true])),
+    lendingAuth:Object.fromEntries(ids.map(id=>[id,true])),
+  }));
+  const {app}=await f.start('owner',{
+    backend,clock:{now:()=>then+elapsed},monotonic:()=>elapsed,readinessCacheMs:1,
+    adapters:HARNESS_ADAPTERS.filter(a=>ids.includes(a.spec.harness_id)).map(a=>({...a,installed:true,signedIn:null})),
+    lendingStoreBackedAgents:[],lendingSignInProbe:async()=>({secretPresent:true,signedIn:null}),
+    lendingIdentityProbe:async({harnessNames})=>{
+      if(checking){working.add(harnessNames[0]);await held.promise;}
+      return {providers:harnessNames.map(harness_id=>({harness_id,installed:true,signedIn:verified?true:null}))};
+    },
+    signin:{startDocker:docker},
+  });
+  await api(app,'/api/readiness?refresh=true');
+  await api(app,'/api/agents/refresh',{method:'POST',body:{agents:ids}});
+  const flow=await post(app,'/api/signin/docker');
+  assert.equal(flow.status,'awaiting_browser');
+  elapsed=2000;
+  checking=true;
+  backend.confirmSignIn=()=>{working.add('docker');return held.promise;};
+  docker.calls[0].handle.complete();
+  try {
+    await waitFor(async()=>(await api(app,'/api/signin/'+flow.flowId)).status==='complete','sign-in complete');
+    await waitFor(()=>working.size===3,'three outstanding checks');
+    holdObservation=true;
+    await api(app,'/api/readiness');
+    await observationStarted.promise;
+    elapsed+=10000;
+    const status=await bounded(api(app,'/api/status'),'status while the probes are outstanding',5000);
+    const [readiness,agents]=await Promise.all([api(app,'/api/readiness'),api(app,'/api/agents')]);
+    const model=status.lending_blockers;
+    const rows=[model.items.find(row=>row.key==='docker_signin'),...ids.map(id=>model.items.find(row=>row.agent===id))];
+    assert.deepEqual(rows.map(row=>row.detail),Array(3).fill('Last checked 12 s ago.'));
+    assert.equal(readiness.ready,false);
+    assert.equal(model.canLend,false);
+    assert.equal(trayLines(model).filter(([line])=>line.endsWith('Last checked 12 s ago')).length,3);
+    const setup=setupVM({readiness,agents,status});
+    const setupRows=[setup.steps.find(step=>step.id==='docker-account'),setup.steps.find(step=>step.id.startsWith('agent:'))];
+    assert.ok(setupRows.every(row=>row.detail==='Last checked 12 s ago.'&&row.state!=='now'));
+    const lending=blockersFor({status,readiness,agents});
+    assert.deepEqual(ids.map(id=>agentRowVM(agents.find(agent=>agent.id===id),lending.byAgent[id]).word),
+      Array(2).fill('Last checked 12 s ago'));
+    verified=true;
+  } finally {held.resolve();}
+  await api(app,'/api/readiness?refresh=true');
+  await waitFor(async()=>{
+    const model=(await api(app,'/api/status')).lending_blockers;
+    return model.items.filter(row=>row.key==='docker_signin'||ids.includes(row.agent)).every(row=>row.status==='ok');
+  },'the three verified sign-in results');
+});
+
+test('a completed sign-in with no prior observation gives an unknown verdict without an age',()=>{
+  const model=lendingBlockers({docker:{installed:true,running:true,signedIn:null},intent:{on:true},
+    agents:[{id:'codex',enabled:true,installed:true,signedIn:null}],
+    checking:{machine:true,agents:['codex'],signInChecks:{now:13000,agents:{codex:undefined}}}});
+  const rows=model.items.filter(row=>row.key==='docker_signin'||row.agent==='codex');
+  assert.deepEqual(rows.map(row=>[row.status,row.detail]),Array(2).fill(['unknown','Sign-in not yet verified.']));
+  assert.equal(model.canLend,false);
 });
 
 test('provider sign-in drains an active background identity check before starting', testOptions, async t => {
@@ -856,13 +936,25 @@ test('a Docker sign-in that fails writes a diagnostic row with its class and exi
   const docker = async () => { throw new SbxLoginError('Docker sign-in ended before showing a browser link (exit 1).', { diagnosticReason: 'login_browser_unavailable', exitCode: 1 }); };
   const f = await appFixture(t);
   const { app } = await f.start('owner', { backend: dockerBackend(f.root, { docker: false, signedIn: false }), identityProbe: async () => ({}), signin: { startDocker: docker } });
-  await post(app, '/api/signin/docker').catch(() => {});
+  const failed = await post(app, '/api/signin/docker', 409);
+  assert.equal(failed.code, 'signin_failed');
   const file = join(await f.home('owner'), 'v1', 'lending-errors.jsonl');
-  const rows = await waitFor(async () => {
-    try { const r = (await readFile(file, 'utf8')).trim().split('\n').map(JSON.parse).filter(e => e.phase === 'signin' && e.target === 'docker'); return r.length ? r : null; } catch { return null; }
-  }, 'a docker sign-in diagnostic row');
-  assert.equal(rows[0].code, 'login_browser_unavailable');
-  assert.equal(rows[0].exit_code, 1);
+  let last = { state: 'not read', rows: [] };
+  const row = await waitFor(async () => {
+    try {
+      const rows = (await readFile(file, 'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse)
+        .filter(entry => entry.phase === 'signin' && entry.target === 'docker');
+      last = { state: 'read', rows: rows.map(({code, exit_code}) => ({code, exit_code})) };
+      return rows[0] ?? null;
+    } catch (error) {
+      last = { state: error.code ?? error.name, rows: [] };
+      return null;
+    }
+  }, 'a docker sign-in diagnostic row').catch(cause => {
+    throw new Error('Docker sign-in diagnostic not observed; last read: ' + JSON.stringify(last), {cause});
+  });
+  assert.equal(row.code, 'login_browser_unavailable');
+  assert.equal(row.exit_code, 1);
 });
 
 // Every server receipt is serialized by view(), including wait's nested flow.
@@ -896,4 +988,18 @@ test('codes without a provider expiry use the server sign-in window, no-code rec
   const noCode=createSignin({backend:()=>({}),startDocker:async()=>fakeFlow({code:undefined}),onComplete:async()=>{}});
   t.after(()=>noCode.close());
   assert.equal((await noCode.start('docker')).expiresInMs,undefined);
+});
+test('sign-in rejects malformed targets and timer configuration before provider work', async () => {
+  let lookedUp = 0;
+  const adapters = async () => { lookedUp++; return []; };
+  for (const timeoutMs of [null, 0, -1, 1.5, NaN, Infinity, '1000', 2 ** 31]) {
+    assert.throws(() => createSignin({adapters, timeoutMs}), {code:'invalid_request'});
+  }
+  const signin = createSignin({adapters});
+  for (const target of [undefined, null, {}, '', ' docker ', 'x'.repeat(129)]) {
+    await assert.rejects(signin.start(target), {code:'invalid_request'});
+  }
+  assert.equal(lookedUp, 0);
+  await assert.rejects(signin.start('unknown-agent'), {code:'not_found'});
+  assert.equal(lookedUp, 1);
 });

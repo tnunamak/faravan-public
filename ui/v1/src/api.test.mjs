@@ -275,6 +275,37 @@ test('reconnect cancels a pending paused banner after a failed connection',async
     assert.deepEqual(connections,[true]);
   }finally{stop();}
 });
+
+test('a stream reconnects from its saved cursor while cancellation is pending', async t => {
+  t.mock.timers.enable({apis:['setTimeout','setInterval','Date'], now:0});
+  const paths = [], events = [];
+  const closing = Promise.withResolvers(), lateRead = Promise.withResolvers();
+  let cancelled = 0, firstRead = true;
+  const frame = id => ({value:new TextEncoder().encode(`data: {"id":${id},"type":"job","data":{}}\n\n`)});
+  const api = {request: async path => {
+    paths.push(path);
+    const first = paths.length === 1;
+    return {headers:new Headers({'content-type':'text/event-stream'}), body:{getReader:() => ({
+      read:() => first ? firstRead ? (firstRead = false, Promise.resolve(frame(7))) : Promise.resolve({done:true}) : lateRead.promise,
+      cancel:() => { if (first) cancelled++; return closing.promise; },
+    })}};
+  }};
+  const stop = watchUpdates(api, async () => {}, () => {}, {retryBase:10, onEvent:event => events.push(event.id)});
+  try {
+    await flushStream();
+    assert.equal(cancelled, 1);
+    t.mock.timers.tick(10);
+    await flushStream();
+    assert.deepEqual(paths, ['events?after=0', 'events?after=7']);
+    stop();
+    lateRead.resolve(frame(8));
+    closing.resolve();
+    t.mock.timers.tick(100_000);
+    await flushStream();
+    assert.deepEqual(events, [7]);
+    assert.equal(paths.length, 2);
+  } finally { stop(); }
+});
 test('only a durable healthy stream resets backoff and starts a fresh grace window',async(t)=>{
   t.mock.timers.enable({apis:['setTimeout','setInterval','Date']});
   let stream;const opened=[],connections=[];

@@ -124,6 +124,11 @@
             "name"
           ]
         },
+        "coordinator_key_id": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "Device identity of the TLS coordinator. Its public key must belong to a signed member."
+        },
         "coordinator": {
           "type": "string",
           "format": "uri",

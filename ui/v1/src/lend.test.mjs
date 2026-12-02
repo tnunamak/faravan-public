@@ -164,7 +164,7 @@ test('a partial block keeps the switch on and lists the signed-out agent among t
   const out = page({lendingProjection:{schemaVersion:2,kind:'lending',intent:'on',admission:'blocked',admissionReason:'agent_signed_out',execution:'idle',executionJob:null,
       evidence:{intentState:'ready',dailyLimitReached:false,executionState:'idle'},version:'fixture'},needs_you:[{kind:'agent_signed_out', agent:'claude-code-subscription'}]},
     {agents:[{...agents[0], signedIn:false, signInSupported:true}, agents[1]]});
-  assertDomOrder(withoutMaskMarkers(out), ['Jobs can’t start', 'No job can start until a lent agent is signed in.', 'class="legacy blocker-signin primary"', 'Workspace checks passed', 'Agents you lend', 'Signed out']);
+  assertDomOrder(withoutMaskMarkers(out), ['Jobs can’t start', 'The agent account is signed out.', 'class="legacy blocker-signin primary"', 'Workspace checks passed', 'Agents you lend', 'Signed out']);
   assert.match(withoutMaskMarkers(out), /class="signin"/);
   assert.match(out, /aria-checked="true"/);
   assert.doesNotMatch(renderedText(out), /count(ed)? (toward|against)/);
@@ -185,6 +185,31 @@ test('safety stop, off, paused, running and resting each show their own hero', (
   assert.match(renderedText(page({state:'resting', reason:'daily_limit'})), /Done for today/);
 });
 
+
+test('the running job shows its signed choice and omits a missing effort', () => {
+  const active = {...lending, status:'running', current:'attempt-1'};
+  const home = withLendingProjection({lending:active, execution:{state:'running',job:'attempt-1',
+    selection:{accountId:'account-b',modelId:'model-running',effortId:null}}},
+    {intent:'on',intentState:'blocked',admission:'blocked',admissionReason:'sandbox_not_ready',execution:'running',executionJob:'attempt-1'});
+  const out = page(home, {lending:active});
+  assert.match(renderedText(out), /Account: account-b · Model: model-running/);
+  assert.doesNotMatch(renderedText(out), /Effort: null/);
+  assert.match(renderedText(out), /Stop this job…/);
+});
+
+test('the running card hides malformed details and choices from another attempt', () => {
+  const active = {...lending, status:'running', current:'attempt-1'};
+  const projection = {intent:'on',intentState:'blocked',admission:'blocked',admissionReason:'sandbox_not_ready',
+    execution:'running',executionJob:'attempt-1'};
+  const oversize = 'w'.repeat(257);
+  const selection = {accountId:6,modelId:oversize,effortId:'high'};
+  const home = execution => withLendingProjection({lending:active,execution}, projection);
+  const invalid = renderedText(page(home({state:'running',job:'attempt-1',selection}), {lending:active}));
+  assert.doesNotMatch(invalid, /Account:|Model: w/);
+  assert.match(invalid, /Effort: high/);
+  const unrelated = renderedText(page(home({state:'running',job:'another-attempt',selection}), {lending:active}));
+  assert.doesNotMatch(unrelated, /Effort: high/);
+});
 
 test('a new-work block keeps a running job reachable even with no requester label', () => {
   const active = {...lending, status:'running', current:'attempt-1'};
@@ -571,4 +596,31 @@ test('owner reserve distinguishes a dated reset from an automatic check', () => 
   assert.equal(wait('window_reset', deadline).state, 'expired');
   assert.equal(wait('probe_retry_at', deadline).state, 'expired');
   assert.equal(wait('unknown').state, 'unknown');
+});
+
+for (const dockerExpired of [false,true]) test('empty accounts: rendered Lend headline '+(dockerExpired?'keeps Docker first':'names the account fix'), () => {
+  const docker = {key:'docker_signin',label:'Docker sign-in',status:dockerExpired?'blocked':'ok',
+    detail:dockerExpired?'Expired at 1:56 PM.':'Signed in.',
+    ...(dockerExpired?{action:'Sign in to Docker',headline:'Lending stopped: your Docker sign-in expired'}:{})};
+  const home = withLendingProjection({lendingPolicy:{accounts:[]},
+    blockers:[...(dockerExpired?[{kind:'docker_signed_out'}]:[]),{kind:'no_accounts'}],
+    summary:{headline:'Jobs can’t start',reason:'No agent account is configured.'},
+    lending_blockers:{headline:dockerExpired?docker.headline:'Lending is on',first:dockerExpired?docker:null,canLend:!dockerExpired,
+      items:[docker,{key:'lending',label:'Lending',status:'ok',detail:'On.'},
+        {key:'agent',agent:'codex',label:'Codex',status:dockerExpired?'waits':'ok',detail:dockerExpired?'Waits for the Docker sign-in.':'Ready.',
+          ...(dockerExpired?{waitsFor:'docker_signin'}:{})}]}},
+    {admission:'blocked',admissionReason:'no_accounts'});
+  const out = page(home,{agents:[{id:'codex',useForLending:true,installed:true,signedIn:true}],
+    data:{home:{...home,lending},approvals:[],activity:[],readiness:{ready:!dockerExpired,checks:[{name:'docker_login',ok:!dockerExpired}]}}});
+  const headline = renderedText(out.match(/<h2 class="headline">([^]*?)<\/h2>/)[1]);
+  assert.equal(headline,dockerExpired?'Lending stopped: sign in to Docker':
+    'Lending is on, but no agent account is set up: add one in Settings → Accounts');
+});
+
+test('another circle does not inherit the selected circle’s lending mode', () => {
+  const alternate = {id:'second-circle',name:'Second circle',origin:'http://second',rosterMembershipVerified:true};
+  const out = renderedText(page({}, {circles:[...circles,alternate]}));
+  assert.match(out, /Weekend projects Ask me each time Selected/);
+  assert.match(out, /Second circle Not selected/);
+  assert.doesNotMatch(out, /Second circle Ask me each time/);
 });

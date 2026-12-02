@@ -9,11 +9,16 @@ permissions:
   contents: read
 jobs:
   linux:
-    runs-on: ubuntu-24.04
+    if: github.repository != 'tnunamak/faravan' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.repository == 'tnunamak/faravan' && format('faravan-ci-{0}-{1}-{2}', github.run_id, github.run_attempt, github.workflow_sha) || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.repository == 'tnunamak/faravan' && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
+      - run: python3 -m unittest discover -s scripts/ci -p 'test_*.py' -v
       - run: npm ci
       - run: npm --prefix ui ci
       - run: npx --no-install playwright install --with-deps chromium
@@ -35,6 +40,8 @@ jobs:
       - name: Check public tree dependencies
         run: node scripts/public-tree.mjs "$RUNNER_TEMP/public-tree"
   macos:
+    # macOS qualification runs on the public export without paid private minutes.
+    if: github.repository != 'tnunamak/faravan'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4

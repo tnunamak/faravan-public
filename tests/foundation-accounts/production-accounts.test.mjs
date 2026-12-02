@@ -6,6 +6,8 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
 import {createLendingLedger,createLendingLaunch} from '../../lib/v1/lending-launch.mjs';
+import {decideLending} from '../../lib/v1/lending-decision.mjs';
+import {createAccountExecution} from '../../lib/v1/account-execution.mjs';
 import {mkdtemp,rm,writeFile,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
@@ -19,7 +21,8 @@ import {createAccountsApi} from '../../lib/v1/accounts-http.mjs';
 import {resolveSelection} from '../../lib/v1/run-request.mjs';
 import {getHarnessAdapter,resolveHarness} from '../../lib/harnesses/index.mjs';
 import {createImageArgs,loadImagePins} from '../../lib/sbx-image-pins.mjs';
-import {spawn} from 'node:child_process';
+import {execFile,spawn} from 'node:child_process';
+import {promisify} from 'node:util';
 import {attachGuestBrokerTunnel,accountProxyRequestListener,GUEST_RELAY_SOURCE} from '../../lib/v1/guest-broker-tunnel.mjs';
 import {appFixture,api} from '../helpers/v1-app-fixture.mjs';
 
@@ -192,8 +195,9 @@ test('lender filters persist and fence a prepared selection before start', async
 });
 
 
-for(const changeKind of ['model-off','effort-off','unchanged'])test(
+for(const changeKind of ['model-off','effort-off','unchanged','unused-key'])test(
   'composed account settings fence the last dispatch boundary: '+changeKind,{timeout:30000},async t=>{
+  const starts=changeKind==='unchanged'||changeKind==='unused-key';
   const world=nativeWorld(),directory=await mkdtemp(join(tmpdir(),'faravan-dispatch-settings-'));
   t.after(()=>rm(directory,{recursive:true,force:true}));
   const stack=await productionStack(t,join(directory,'accounts'),world);
@@ -265,18 +269,20 @@ for(const changeKind of ['model-off','effort-off','unchanged'])test(
   const renewed=await Promise.race([atHandoff,pendingStart.then(()=>{throw new Error('launch ended before broker handoff');})]);
   assert.equal(renewed.ok,true,'real broker accepted the exact selection before mutation');
   assert.equal(startedRuns.length,0);
-  if(changeKind!=='unchanged'){
+  if(!starts){
     await change({modelId:'native-model',enabled:changeKind!=='model-off',
       effortIds:changeKind==='effort-off'?['low']:['low','high']});
     assert.notEqual((await settings()).revision,settingsRevision);
   }
   proceed();
   const result=await pendingStart;
-  if(changeKind==='unchanged'){
+  if(starts){
     assert.equal(result.value.kind,'started');
     assert.equal(startedRuns.length,1);
     assert.deepEqual(startedRuns[0].run.receipt,receipt);
     assert.deepEqual(events,[]);
+  }
+  if(changeKind==='unchanged'){
     const running=await launch.pending();
     await change({modelId:'native-model',enabled:false,effortIds:['low','high']});
     // Saved preferences govern new dispatch, not revocation of an already running attempt.
@@ -284,6 +290,27 @@ for(const changeKind of ['model-off','effort-off','unchanged'])test(
     assert.deepEqual(await launch.startLend(startInput),result);
     assert.equal(startedRuns.length,1);
     assert.deepEqual(events,[]);
+  }else if(changeKind==='unused-key'){
+    const usage={accountId:account.id,jobReadings:[],state:'ready',reading:{accountId:account.id,
+      observedAtMs:world.now(),coverage:{kind:'unknown'},postingUncertaintyMs:null,
+      windows:[{id:'seven_day',instance:'week-sentinel',capacityMicro:100000000,usedHiMicro:94000000,
+        maxOwnerRateMicroPerMs:0,resetsAtMs:world.now()+86400000}]}};
+    const nextDecision=async()=>{
+      const current=await settings(), nowMs=world.now();
+      return decideLending({schemaVersion:1,nowMs,account:{...account,enabled:true},usage,policy:current,
+        ledger:await ledger.snapshot(account.id),history:{accountId:account.id,rows:[]},runtime:{canStart:true},
+        job:{id:'next-small-job',attemptId:'next-small-attempt',selection},
+        eligibility:{evaluatedAtMs:nowMs,settingsRevision:current.revision,enabledNow:true}},{review:true});
+    };
+    assert.equal((await nextDecision()).kind,'wait','the first reservation accounts for all spare');
+    assert.equal((await launch.stopLend({attemptId:receipt.attemptId,reason:'failed'})).ceasedAtMs,world.now());
+    const next=await nextDecision();
+    assert.equal(next.kind,'review','a stopped job that never used the account cannot hold the spare until reset');
+    assert.equal(next.amount.byResource[0].amount,6000000);
+    const restarted=createLendingLaunch({journal,settings,ledger,broker,providers:stack.providers,backend,coordinator,clock:world.now});
+    const settled=await ledger.snapshot(account.id);
+    assert.equal((await restarted.settleUsage({attemptId:receipt.attemptId,usage})).ok,true);
+    assert.deepEqual(await ledger.snapshot(account.id),settled,'restarting and replaying settlement returns the allowance once');
   }else{
     assert.equal(result.error.code,'settings_conflict');
     assert.equal(startedRuns.length,0);
@@ -331,16 +358,66 @@ for(const providerId of ['codex','claude'])test(providerId+': one sign-in per ac
   await stack.broker.close();
   stack=await productionStack(t,directory,world);
   assert.equal((await stack.broker.list()).length,2);assert.equal(world.logins(),2);
+  world.advance(1000);
+  const restartedReader=stack.broker.getAccountUsage(a.id);
+  assert.equal(restartedReader.snapshot(world.now()).state,'ready');
+  assert.ok(restartedReader.snapshot(world.now()).nextReadAtMs>world.now());
+  const execution=createAccountExecution({...stack,directory:join(directory,'lending'),clock:world.now,
+    settings:async()=>({enabled:true,revision:1,strategy:'automatic',strategyParams:{},protectionPosition:'keep_more_for_me'})});
+  t.after(()=>execution.close());
+  const review=()=>execution.lendability({accountId:a.id,review:true});
+  const beforeFunding=await review();
+  assert.equal(world.usageReads.length,1);
+  const restartedKey=await issue(stack,a,'job-restart');
+  assert.equal(restartedKey.ok,true);
+  const refused=await guest(stack.origin,providerId,restartedKey.value.key,body);
+  assert.equal(refused.status,403);
+  assert.deepEqual(await refused.json(),{code:'auth_temporarily_unavailable'});
+  assert.equal(world.upstream.length,1,'the subscription refusal occurs before a provider POST');
+  await Promise.all([restartedReader.requestRead({reason:'admission'}),restartedReader.requestRead({reason:'status'})]);
+  const restarted=await guest(stack.origin,providerId,restartedKey.value.key,body);
+  assert.equal(restarted.status,200,await restarted.text());
+  assert.equal(world.upstream.at(-1).authorization,'Bearer ACCESS_one');
+  assert.equal(beforeFunding.reason,'conditions_unavailable','a saved usage reading cannot offer a job before funding is checked');
+  assert.equal((await review()).kind,'review','the current process proved funding, so the account can offer a job');
+  await restartedReader.requestRead({reason:'status'});
+  assert.equal(world.usageReads.length,2,'the restarted process shares one fresh subscription check');
   const kb=await issue(stack,b,'job-2');assert.equal(kb.ok,true,JSON.stringify(kb));
   await stack.broker.getAccountUsage(b.id).requestRead({reason:'admission'});
   const second=await wait(()=>guest(stack.origin,providerId,kb.value.key,body));assert.equal(second.status,200,await second.text());
   assert.equal(world.upstream.at(-1).authorization,'Bearer ACCESS_two');
-  assert.equal(world.upstream.length,2);assert.equal(world.logins(),2,'no second sign-in for either account');
+  assert.equal(world.upstream.length,3);assert.equal(world.logins(),2,'no second sign-in for either account');
   // The host alone refreshes, once per account and independent of any provider CLI file.
   world.advance(550000);
   const key2=await issue(stack,a,'job-3');await stack.broker.getAccountUsage(a.id).requestRead({reason:'admission'});
   const third=await wait(()=>guest(stack.origin,providerId,key2.value.key,body));assert.equal(third.status,200,await third.text());
   assert.equal(world.upstream.at(-1).authorization,'Bearer ACCESS_one_R');assert.equal(world.refreshes(),1);
+});
+
+test('the native startup funding check preserves a provider Retry-After across restart',async t=>{
+  const world=nativeWorld(),directory=await mkdtemp(join(tmpdir(),'faravan-funding-backoff-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  let stack=await productionStack(t,directory,world);
+  const account=await enroll(stack,'codex','backoff',{lend:true});
+  await stack.broker.getAccountUsage(account.id).requestRead({reason:'admission'});
+  await stack.broker.close();
+  world.advance(1000);
+  const send=world.send;
+  let throttled=0;
+  world.send=async(url,options)=>{
+    if(!url.endsWith('/usage'))return send(url,options);
+    throttled++;
+    return new Response(null,{status:429,headers:{'retry-after':'600'}});
+  };
+  stack=await productionStack(t,directory,world);
+  const read=await stack.broker.getAccountUsage(account.id).requestRead({reason:'status'});
+  assert.equal(read.state,'backoff');
+  assert.equal(read.nextReadAtMs,world.now()+600000);
+  await stack.broker.close();
+  stack=await productionStack(t,directory,world);
+  assert.equal((await stack.broker.getAccountUsage(account.id).requestRead({reason:'admission'})).state,'backoff');
+  assert.equal(throttled,1);
+  assert.equal(world.upstream.length,0);
 });
 
 // ---- The guest must be able to reach the broker, or the account is not offered ----
@@ -395,12 +472,16 @@ function streamingWorld(){
   const world=nativeWorld(),gates=[];let mode=null;const original=world.send;
   world.send=async(url,options)=>{
     if(mode&&options.method==='POST'){
+      const headers=new Headers(options.headers);
+      assert.equal(headers.has('openai-model')||headers.has('x-openai-model'),false,'a guest cannot send a provider model header upstream');
       const encoder=new TextEncoder(),gate=Promise.withResolvers();gates.push(gate);
-      const chunks=mode.chunks;
+      const {chunks,holdOpen,onCancel,openaiModel}=mode;
       return new Response(new ReadableStream({async start(c){
         c.enqueue(encoder.encode(chunks[0]));await gate.promise;
-        for(const rest of chunks.slice(1))c.enqueue(encoder.encode(rest));c.close();}}),
-        {status:200,headers:{'content-type':'text/event-stream'}});
+        for(const rest of chunks.slice(1))c.enqueue(encoder.encode(rest));
+        if(!holdOpen)c.close();
+      },cancel(){onCancel?.();}}),
+        {status:200,headers:{'content-type':'text/event-stream',...(openaiModel?{'openai-model':openaiModel}:{})}});
     }
     return original(url,options);
   };
@@ -409,15 +490,16 @@ function streamingWorld(){
 }
 const sse=event=>'data: '+JSON.stringify(event)+'\n\n';
 async function openGuest(origin,key,body){
-  const request=httpRequest(origin+'/api/account-proxy/codex/responses',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'}});
+  const request=httpRequest(origin+'/api/account-proxy/codex/responses',{method:'POST',headers:{
+    authorization:'Bearer '+key,'content-type':'application/json','openai-model':'guest-model','x-openai-model':'guest-model'}});
   const received=[];const done=Promise.withResolvers(),first=Promise.withResolvers();
   request.on('response',response=>{response.on('data',chunk=>{received.push(chunk.toString());first.resolve();});
-    response.on('end',()=>done.resolve({status:response.statusCode,text:received.join(''),complete:true}));
+    response.on('end',()=>done.resolve({status:response.statusCode,text:received.join(''),complete:true,modelHeader:response.headers['openai-model']}));
     response.on('error',error=>done.resolve({status:response.statusCode,text:received.join(''),complete:false,error}));
     response.on('aborted',()=>done.resolve({status:response.statusCode,text:received.join(''),complete:false}));});
   request.on('error',error=>{first.resolve();done.resolve({status:0,text:'',complete:false,error});});
   request.end(JSON.stringify(body));
-  return {first:first.promise,done:done.promise,received};
+  return {first:first.promise,done:done.promise,received,close:()=>request.destroy()};
 }
 const codexBody={model:'native-model',reasoning:{effort:'high'}};
 async function streamingStack(t){
@@ -431,15 +513,41 @@ async function streamingStack(t){
 test('a guest reads the first streamed bytes before the provider finishes, and the served model is recorded at the end',{timeout:30000},async t=>{
   const {world,stack,account,key}=await streamingStack(t);
   const completed=sse({type:'response.completed',response:{object:'response',id:'r1',status:'completed',model:'native-model'}});
-  world.stream({chunks:[sse({type:'response.output_text.delta',delta:'hi'}),completed]});
+  world.stream({openaiModel:'native-model',chunks:[sse({type:'response.output_text.delta',delta:'hi'}),completed]});
   const guest=await openGuest(stack.origin,key,codexBody);
   await Promise.race([guest.first,new Promise((_,reject)=>setTimeout(()=>reject(Error('first chunk was buffered until the end')),5000))]);
   assert.match(guest.received.join(''),/output_text\.delta/);
   assert.doesNotMatch(guest.received.join(''),/response\.completed/);
   world.gates[0].resolve();
   const result=await guest.done;assert.equal(result.complete,true);assert.match(result.text,/response\.completed/);
+  assert.equal(result.modelHeader,undefined,'the host does not reflect the upstream model header to the guest');
   const operations=Object.values(stack.store.get(account.id).dispatchOperations);
   assert.deepEqual(operations.map(op=>op.observedModel),['native-model']);
+  assert.equal(operations[0].modelDiagnostic.outcome,'model_recorded');
+});
+test('Codex keeps terminal model evidence when the guest closes before HTTP EOF',{timeout:30000},async t=>{
+  const {world,stack,account,key}=await streamingStack(t);
+  const observed=()=>stack.broker.executionObservation({
+    selection:{providerId:'codex',accountId:account.id,modelId:'native-model',effortId:'high'},
+    jobId:'job-s',attemptId:'attempt-s',
+  });
+  const upstreamCancelled=Promise.withResolvers();
+  const terminal=sse({type:'response.completed',response:{object:'response',id:'r1',status:'completed',model:'native-model'}});
+  world.stream({openaiModel:'native-model',holdOpen:true,onCancel:upstreamCancelled.resolve,
+    chunks:[sse({type:'response.output_text.delta',delta:'hi'})+terminal.slice(0,30),terminal.slice(30)+': '+'.'.repeat(100)+'\n\n']});
+  const guest=await openGuest(stack.origin,key,codexBody);
+  await guest.first;
+  try {
+    assert.equal(observed(),null,'a partial terminal frame carries no proof');
+    world.gates[0].resolve();
+    await waitFor(()=>guest.received.join('').includes(terminal),'the completed terminal frame');
+    assert.equal(observed()?.model,'native-model','evidence is saved before the terminal frame reaches the guest');
+  } finally {guest.close();}
+  await upstreamCancelled.promise;
+  assert.equal(observed()?.model,'native-model','guest cancellation preserves the already observed terminal model');
+  const keyId=Object.keys(stack.store.get(account.id).guestKeys)[0];
+  await stack.broker.revokeJobKey(keyId);
+  assert.equal(observed(),null,'revocation still fences the terminal evidence');
 });
 test('a streamed reply that carries the host token is cut before those bytes reach the guest',{timeout:30000},async t=>{
   const {world,stack,key}=await streamingStack(t);
@@ -451,12 +559,68 @@ test('a streamed reply that carries the host token is cut before those bytes rea
   assert.equal(result.complete,false);assert.doesNotMatch(result.text,/ACCESS_one/);
 });
 test('revoking the key ends an open stream',{timeout:30000},async t=>{
-  const {world,stack,key}=await streamingStack(t);
-  world.stream({chunks:[sse({type:'response.output_text.delta',delta:'hi'}),sse({type:'late'})]});
+  const {world,stack,account,key}=await streamingStack(t);
+  world.stream({openaiModel:'native-model',chunks:[sse({type:'response.output_text.delta',delta:'hi'}),
+    sse({type:'response.completed',response:{object:'response',id:'late',status:'completed',model:'native-model'}})]});
   const guest=await openGuest(stack.origin,key,codexBody);await guest.first;
   const keyId=Object.keys(Object.values(stack.store.read().records)[0].guestKeys)[0];
   await stack.broker.revokeJobKey(keyId);world.gates[0].resolve();
   const result=await guest.done;assert.equal(result.complete,false);assert.doesNotMatch(result.text,/late/);
+  assert.ok(Object.values(stack.store.get(account.id).dispatchOperations).every(op=>op.observedModel==null));
+  await waitFor(()=>Object.values(stack.store.get(account.id).dispatchOperations)[0]?.modelDiagnostic?.outcome,
+    'the aborted observation is reported');
+  assert.equal(Object.values(stack.store.get(account.id).dispatchOperations)[0].modelDiagnostic.outcome,'aborted');
+});
+
+test('native model diagnostics retain finite failure classes without recording provider values',async t=>{
+  const world=nativeWorld(),send=world.send,directory=await mkdtemp(join(tmpdir(),'faravan-model-diagnostic-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const privateValue='fixture-private-should-never-persist';
+  const terminal=sse({type:'response.completed',response:{id:privateValue,model:privateValue}});
+  const created=sse({type:'response.created',response:{id:privateValue}});
+  const unrelated=sse({type:'response.output_item.done',response:{id:privateValue,model:privateValue}});
+  const cases=[
+    {body:created+unrelated+sse({type:'response.completed',response:{id:privateValue}}),
+      headers:{'x-openai-model':privateValue},expected:{outcome:'missing_model',
+      httpAlternateModel:true,created:true,payloadModel:true,terminal:'completed',terminalId:true}},
+    {body:'data: '+privateValue+'\n\n',expected:{outcome:'malformed_sse'}},
+    {body:created,expected:{outcome:'no_terminal',created:true}},
+    {body:sse({type:'response.failed',response:{id:privateValue}}),expected:{outcome:'invalid_terminal',terminal:'failed',terminalId:true}},
+    {body:sse({type:'response.created',response:{id:privateValue},headers:{'x-openai-model':privateValue}})+terminal,
+      headers:{'openai-model':'different'},expected:{outcome:'conflicting_model',httpModel:true,created:true,eventModel:true,
+        payloadModel:true,terminal:'completed',terminalId:true}},
+    {body:terminal,headers:{'content-type':'text/private-'+privateValue},expected:{outcome:'no_observation',mime:'other',observer:'none'}},
+    {body:privateValue,headers:{'content-type':'application/json'},expected:{outcome:'malformed_json',mime:'json',observer:'json'}},
+    {body:terminal,status:429,expected:{outcome:'http_error',http:'error',observer:'none'}},
+    {body:null,status:204,expected:{outcome:'no_body',observer:'none'}},
+  ];
+  let reply;
+  world.send=(url,options)=>options.method==='POST'?new Response(reply.body,{
+    status:reply.status??200,headers:{'content-type':'text/event-stream','x-private':privateValue,...reply.headers},
+  }):send(url,options);
+  const stack=await productionStack(t,directory,world),account=await enroll(stack,'codex','diagnostic',{lend:true});
+  await stack.broker.getAccountUsage(account.id).requestRead({reason:'admission'});
+  const selection={providerId:'codex',accountId:account.id,modelId:'native-model',effortId:'high'};
+  for(const [i,item] of cases.entries()){
+    reply=item;
+    const jobId='job-diag-'+i,attemptId='attempt-diag-'+i;
+    const key=await stack.broker.issueJobKey({selection,jobId,attemptId,leaseProof:{schemaVersion:1,signedEnvelope:'{}'}});
+    assert.equal(key.ok,true);
+    const response=await fetch(stack.origin+'/api/account-proxy/codex/responses/lite',{method:'POST',
+      headers:{authorization:'Bearer '+key.value.key,'content-type':'application/json'},body:JSON.stringify(codexBody)});
+    assert.equal(response.status,item.status??200);
+    await response.text();
+    await waitFor(()=>Object.values(stack.store.get(account.id).dispatchOperations)
+      .find(op=>op.binding.attemptId===attemptId)?.modelDiagnostic,'final diagnostic persisted');
+    const operation=Object.values(stack.store.get(account.id).dispatchOperations).find(op=>op.binding.attemptId===attemptId);
+    assert.equal(typeof operation.upstreamId,'string','the later dispatch write preserves the diagnostic');
+    assert.deepEqual(operation.modelDiagnostic,{
+      route:'responses_lite',mime:'sse',observer:'sse',http:'ok',httpModel:false,httpAlternateModel:false,
+      created:false,nestedModel:false,eventModel:false,payloadModel:false,terminal:'none',terminalId:false,...item.expected,
+    });
+    assert.ok(!JSON.stringify(operation).includes(privateValue));
+    assert.equal(stack.broker.executionObservation({selection,jobId,attemptId}),null);
+  }
 });
 
 // ---- The clean-install route: a guest-loopback relay over the host-controlled exec channel ----
@@ -504,6 +668,97 @@ test('a guest process reaches the host broker through the tunnel with no hostnam
   // Teardown closes the listener and ends the relay process.
   const exited=once(child,'close');tunnel.close();await exited;
   await assert.rejects(post(kb.value.key));
+});
+
+// Opt-in CLI contract check. The only network destinations are the private relay and a denying proxy.
+const codexCli=process.env.FARAVAN_TEST_CODEX_CLI;
+for(const modelSource of ['HTTP header','SSE event header','SSE response body'])
+test('the native Codex CLI sends a signed selection through the private HTTP broker with a model in the '+modelSource,{skip:!codexCli,timeout:30000},async t=>{
+  const home=await mkdtemp(join(tmpdir(),'faravan-codex-cli-'));
+  t.after(()=>rm(home,{recursive:true,force:true}));
+  const denied=[];
+  const proxy=createServer((req,res)=>{
+    denied.push(req.url);
+    res.writeHead(400).end('fixture proxy denies direct requests');
+  });
+  proxy.on('connect',(req,socket)=>{
+    denied.push(req.url);
+    socket.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n');
+  });
+  proxy.listen(0,'127.0.0.1');await once(proxy,'listening');
+  t.after(()=>new Promise(resolve=>{proxy.closeAllConnections();proxy.close(resolve);}));
+  const proxyUrl='http://127.0.0.1:'+proxy.address().port;
+
+  const modelId='gpt-6.1-sol',world=nativeWorld(),send=world.send;
+  world.drivers.codex.getModels=()=>[{id:modelId,name:'Fixture model',reasoning:true}];
+  // Tagged Codex 0.172 fixtures use compact created and completed response envelopes.
+  const fromBody=modelSource==='SSE response body';
+  const response={id:'resp_fixture',
+    ...(fromBody?{model:modelId}:{}),
+    usage:{input_tokens:3,output_tokens:2,total_tokens:5}};
+  const item={id:'msg_fixture',type:'message',role:'assistant',status:'completed',
+    content:[{type:'output_text',text:'OK',annotations:[]}]};
+  world.send=async(url,options)=>{
+    const result=await send(url,options);
+    if(options.method!=='POST')return result;
+    const terminalReply=[
+      {type:'response.created',response:{id:response.id,...(fromBody?{model:modelId}:{}),
+        ...(modelSource==='SSE event header'?{headers:{'OpenAI-Model':modelId}}:{})}},
+      {type:'response.output_item.done',item},
+      {type:'response.completed',response},
+    ].map(sse).join('');
+    return new Response(new ReadableStream({start(controller){
+      // Codex can finish a turn on the terminal event before the provider closes its connection.
+      controller.enqueue(Buffer.from(terminalReply+': '+'.'.repeat(100)+'\n\n'));
+    }}),{headers:modelSource==='HTTP header'?{'openai-model':modelId}:
+      modelSource==='SSE event header'?{'content-type':'text/event-stream'}:{}});
+  };
+
+  let stack,tunnelOrigin,tunnel;
+  ({origin:tunnelOrigin,tunnel}=await openTunnel(t,(req,res)=>
+    serveAccountProxy({req,res,providerId:'codex',providers:stack.providers,broker:stack.broker}).catch(()=>res.destroy())));
+  stack=await productionStack(t,join(home,'accounts'),world,{proxyOrigin:()=>tunnelOrigin});
+  const account=await enroll(stack,'codex','cli-fixture');
+  await enableFixtureModel(stack.store,account.id,modelId);
+  await stack.broker.getAccountUsage(account.id).requestRead({reason:'admission'});
+  const selection={providerId:'codex',accountId:account.id,modelId,effortId:'medium'};
+  const jobId='job-cli',attemptId='attempt-cli';
+  const issued=await stack.broker.issueJobKey({selection,jobId,attemptId,leaseProof:{schemaVersion:1,signedEnvelope:'{}'}});
+  assert.equal(issued.ok,true);
+  const amount={unit:'native',nativeUnit:'tokens',byResource:[{id:'tokens',instance:null,amount:100}]};
+  const receipt={schemaVersion:1,accountId:account.id,jobId,attemptId,policyVersion:'fixture',quotedLedgerRevision:0,
+    settingsRevision:1,evaluatedAtMs:world.now(),amount,mode:'observed'};
+  const enforcement={amount,wallLimitMs:20000,stopOnBudget:true,metering:'estimated',limitations:[]};
+  const adapter=stack.providers.getProvider('codex').value;
+  const run=adapter.makeRun({selection,jobKey:issued.value.key,job:{promptText:'Say OK'},receipt,enforcement});
+  assert.equal(run.ok,true);
+  const execution=promisify(execFile)(codexCli,run.value.args,{cwd:home,timeout:18000,env:{
+    PATH:process.env.PATH,HOME:home,CODEX_HOME:home,HTTP_PROXY:proxyUrl,HTTPS_PROXY:proxyUrl,
+    NO_PROXY:'127.0.0.1',no_proxy:'127.0.0.1',...run.value.env,
+  }});
+  execution.child.stdin.end();
+  const outcome=await execution.catch(error=>error);
+  assert.equal(world.upstream.length,1,'model request must reach the broker; denied routes: '+denied.join(', '));
+  assert.ok(!denied.some(url=>url.includes('api.openai.com')||url.endsWith('/responses')),denied.join(', '));
+  assert.equal(world.upstream[0].url,'https://chatgpt.com/backend-api/codex/responses');
+  assert.equal(world.upstream[0].authorization,'Bearer ACCESS_cli-fixture');
+  assert.equal(world.upstream[0].body.model,modelId);
+  assert.equal(world.upstream[0].body.reasoning?.effort,'medium');
+  assert.equal(world.upstream[0].body.stream,true);
+  assert.equal(world.upstream[0].body.store,false);
+  assert.doesNotMatch(outcome.stdout??'',/ACCESS_cli-fixture|REFRESH_cli-fixture/);
+  assert.equal(outcome.code,undefined,outcome.stdout);
+  assert.match(outcome.stdout,/"type":"turn.completed"/);
+  tunnel.close();
+  assert.equal(stack.broker.executionObservation({selection,jobId,attemptId})?.model,modelId,
+    'the completed upstream response proves the model before HTTP EOF');
+  const [operation]=Object.values(stack.store.get(account.id).dispatchOperations);
+  assert.deepEqual(operation.modelDiagnostic,{
+    route:'responses',mime:modelSource==='SSE event header'?'sse':'missing',observer:'sse',
+    http:'ok',httpModel:modelSource==='HTTP header',httpAlternateModel:false,
+    created:true,nestedModel:modelSource==='SSE event header',eventModel:false,payloadModel:fromBody,
+    terminal:'completed',terminalId:true,outcome:'model_recorded',
+  });
 });
 
 test('the tunnel streams, preserves large bodies and drops its connections when closed',{timeout:30000},async t=>{
@@ -566,8 +821,8 @@ test('aged native reading survives failed refresh and a real signed Auto launch'
   backend.start=async(h,options)=>{
     // Synthetic workspace preparation also uses start. Only the bound account run talks to the broker.
     if (!h._entrypoint.startsWith('env ')) return start(h,options);
-    const key=/OPENAI_API_KEY=([^']+)/.exec(h._entrypoint)?.[1];
-    const base=/OPENAI_BASE_URL=([^']+)/.exec(h._entrypoint)?.[1];
+    const key=/FARAVAN_CODEX_JOB_KEY=([^']+)/.exec(h._entrypoint)?.[1];
+    const base=/model_providers\.faravan\.base_url="([^"]+)"/.exec(h._entrypoint)?.[1];
     assert.ok(key&&base,'native provider must supply guest key and proxy origin');
     assert.equal(new URL(base).origin,liveApp.origin);
     const response=await guest(liveApp.origin,'codex',key,codexBody);
@@ -578,7 +833,7 @@ test('aged native reading survives failed refresh and a real signed Auto launch'
     return start(h,options);
   };
   const {owner,lender,circle,realHeartbeats}=await f.realConnect({lenderOptions:{
-    backend,accountProviders:seed.providers,accountTransportFetch:world.send,
+    syntheticAccounts:false,backend,accountProviders:seed.providers,accountTransportFetch:world.send,
   }});
   liveApp=lender.app;
   assert.equal(lender.home,home);

@@ -43,11 +43,46 @@ test('request VM carries the allowance and friend minutes, and omits unknown or 
   assert.equal(requestVM({friendMinutes:0}).friendMinutes,0);
 });
 
+test('a stalled allowance read leaves app status responsive and ignores the late reading', {timeout:30000}, async t=>{
+  const f=await appFixture(t), pending=Promise.withResolvers();
+  t.after(()=>pending.resolve(null));
+  let hang=false, calls=0, readSignal;
+  const fresh=remaining=>({provider:'claude',remaining,observedAt:Date.now()-1000,resetsAt:Date.now()+86400000});
+  const {lender}=await f.connect({quotaReadDeadlineMs:40,quotaReader:({signal}={})=>{
+    calls++;
+    if(!hang)return fresh(70);
+    readSignal=signal;
+    return pending.promise;
+  }});
+  await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
+  assert.equal((await api(lender.app,'/api/status')).allowance.remaining,70);
+  hang=true;
+  const before=calls;
+  const transport=api(lender.app,'/api/status');
+  let timer;
+  try {
+    const response=await Promise.race([transport,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('status waited for the stalled allowance read')),2500);
+    })]);
+    assert.equal(response.allowance.remaining,70,'the previous still-fresh observation remains available');
+    assert.equal(readSignal?.aborted,true);
+    assert.equal((await api(lender.app,'/api/status')).allowance.remaining,70);
+    assert.equal(calls,before+1,'a stalled reader still owns its in-flight slot');
+  } finally {
+    clearTimeout(timer);
+    hang=false;
+    pending.resolve(fresh(5));
+    await transport;
+  }
+  assert.equal((await api(lender.app,'/api/status')).allowance.remaining,70);
+  assert.equal(calls,before+2,'after settlement a new read supplies current evidence');
+});
+
 for(const harness of ['claude-code-subscription','codex'])
   test('approval API projects the week allowance only for '+harness,{timeout:120000},async t=>{
     const fresh=()=>({provider:'claude',remaining:70.5,observedAt:Date.now()-1000,resetsAt:Date.now()+86400000});
     let quota=fresh();
-    const f=await appFixture(t),{owner,lender,circle}=await f.connect({
+    const f=await appFixture(t),{owner,lender,circle}=await f.connect({syntheticAccounts:harness.startsWith('claude')?'claude':'codex',
       adapters:[{spec:legacyProxyHarness(harness),installed:true,signedIn:true,
         harnessVersion:'synthetic-only',models:[],capabilities:[]}],
       quotaReader:async()=>quota,
@@ -61,7 +96,7 @@ for(const harness of ['claude-code-subscription','codex'])
     await api(lender.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
     await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
     await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-    await api(owner.app,'/api/jobs',{method:'POST',body:{circle:circle.id,
+    await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
       git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),
       prompt:'Synthetic weekly allowance request.',harness}});
     const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'review card',30000);

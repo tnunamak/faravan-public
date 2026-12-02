@@ -162,7 +162,17 @@ test('RequestPage mounted: a daily minute or job cap from Home blocks with its o
 
 test('RequestPage mounted: acceptance waits through approved, then renders projected running status',async()=>{
  const page=await open({wall:600,usedMs:0});
- await click(page.run());
+ const run=page.run();
+ assert.equal(page.view.$('[data-view="request"]').dataset.state,'ready');
+ assert.equal(page.view.$('.rq-clock').closest('[aria-live]'),null);
+ run.focus();
+ await click(run);
+ assert.equal(page.view.$('[data-view="request"]').dataset.state,'run');
+ assert.equal(page.api.postsOf(/accept$/).length,1);
+ assert.equal(page.run(),null);
+ assert.equal(page.view.button('Not now'),null);
+ assert.equal(document.activeElement,page.view.$('.rq-state'));
+ assert.equal(page.view.$('.rq-state').getAttribute('aria-live'),'polite');
  assert.match(page.view.text(),/Your approval was received\. Waiting for confirmation that the job has started\./);
  await page.api.answer(/jobs\//,{jobProjection:adaptLegacyJob({state:'claimed',approval:'approved'})});
  assert.match(page.view.text(),/Your approval was received\. Waiting for confirmation that the job has started\./,'approved but not started still waits for start confirmation');
@@ -171,6 +181,8 @@ test('RequestPage mounted: acceptance waits through approved, then renders proje
  read.settle('ok',{jobProjection:adaptLegacyJob({state:'running',current_attempt:{execution_started_at:new Date(START).toISOString()}})});
  await advance(0);
  assert.match(page.view.text(),/Started on your computer/);
+ assert.equal(page.view.$('[data-view="request"]').dataset.state,'run');
+ assert.equal(page.view.button('Open job and stop controls').getAttribute('href'),'#/job/'+encodeURIComponent(card(600).jobDigest)+'/c1');
  assert.equal(page.runRefreshes(),1,'a confirmed start refreshes the shared job list used by the sidebar');
 });
 

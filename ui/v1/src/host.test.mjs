@@ -29,7 +29,7 @@ test('keep-awake pending and failed release never claim confirmed sleep preferen
 test('host setup describes the three audiences and keeps the invitation address explicit', () => {
   const out=choose();
   assertDomOrder(out,['<b>Circle name</b>','How friends reach this computer','<b>Local network only</b>',
-    'Traffic on this network is unencrypted.', '<b>Private network</b>', '<b>Public HTTPS</b>',
+    'Code and prompts are encrypted on this network.', '<b>Private network</b>', '<b>Public HTTPS</b>',
     'Invitations use one fixed address.', 'This computer runs the circle.', 'Start circle', 'Start from a terminal']);
   assert.equal((out.match(/type="radio"/g)||[]).length,3);
   assert.deepEqual(HOST_METHODS.map(item=>item.id),['lan','private','public']);

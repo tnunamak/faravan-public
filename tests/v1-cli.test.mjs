@@ -7,13 +7,25 @@ import { PassThrough } from 'node:stream';
 import { runMcpServer } from '../lib/v1/mcp.mjs';
 import { join } from 'node:path';
 import { fixture, parseOne } from './helpers/v1-journey.mjs';
-import { problemForError, statusLabel, statusMessage, runV1Command, createJobOperations, joinMessage } from '../lib/v1/cli.mjs';
+import { problemForError, problemText, exitCodeForError, statusLabel, statusMessage, runV1Command, createJobOperations, joinMessage } from '../lib/v1/cli.mjs';
 import { canonicalize, signEnvelope, digest } from '../lib/protocol/index.mjs';
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { openDevice } from '../lib/v1/device.mjs';
 import { createClient } from '../lib/v1/client.mjs';
 import * as protocol from '../lib/protocol/index.mjs';
 import { forgeries } from './helpers/v1-short-invite.mjs';
+
+test('the terminal busy error tells the person how long the host asked them to wait', () => {
+  const error = {code:'rate_limited', status:429, retryable:true, retryAfterSeconds:120, message:'fixture private text'};
+  const problem = problemForError(error);
+  assert.equal(problem.retry_after_seconds, 120);
+  assert.match(problemText(problem), /Try again in 120 seconds\./);
+  assert.doesNotMatch(problemText(problem), /in a moment|fixture private text/);
+  assert.equal(exitCodeForError(error), 5);
+  for (const retryAfterSeconds of [-1, NaN, Infinity, '120', Number.MAX_SAFE_INTEGER]) {
+    assert.equal(problemForError({...error, retryAfterSeconds}).retry_after_seconds, undefined);
+  }
+});
 
 
 test('join formatter distinguishes terminal membership and unknown approval policy',()=>{
@@ -61,6 +73,13 @@ test('owner-store job JSON names the owner as its home',async t=>{
   const f=await fixture(t),circle=await create(f),digest=await submit(f,circle);
   assert.deepEqual(parseOne(await f.cli(['job','status',digest,'--circle',circle,'--json'])).jobHome,{origin:f.origin,ownerOrigin:f.origin});
 });
+test('owner-store job list rows name the owner as their home too',async t=>{
+  const f=await fixture(t),circle=await create(f);
+  await submit(f,circle);
+  const rows=parseOne(await f.cli(['job','list','--circle',circle,'--json']));
+  assert.equal(rows.length,1);
+  assert.deepEqual(rows[0].jobHome,{origin:f.origin,ownerOrigin:f.origin});
+});
 test('circle join copy follows verified membership and retries an unknown saved intent',()=>{
   const joined={id:'circle',name:'Friends',origin:'https://example.test'};
   const unknown={...joined,joinIntent:{outcome:'unknown'}};
@@ -92,34 +111,31 @@ test('shared ops and legacy CLI carry requested model and effort into the signed
   }};
   const base={circle,prompt:'Requested reasoning',git:{url:'https://example.test/synthetic.git',commit:'a'.repeat(40)},
     result:{kind:'message'},model:'synthetic-model'};
-  const sent=await runOp('jobs.submit',{...base,budget_v1:{effort:'high'}},context);
+  const sent=await runOp('jobs.submit',{...base,effort:'high'},context);
   const shared=f.jobs.get(sent.jobDigest).job;
-  assert.deepEqual(shared.payload.requirements.model,{any_of:['synthetic-model']});
-  assert.deepEqual(shared.payload.budget_v1,{effort:'high'});
-  assert.ok(shared.payload.requirements.capabilities.includes('budget_v1'));
+  assert.equal(shared.payload.runRequest.effortId,'high');
+  assert.ok(shared.payload.runRequest.models.every(model=>model.modelId==='synthetic-model'));
+  assert.ok(shared.payload.requirements.capabilities.includes('run_request_v1'));
   assert.equal(digest(shared.payload),sent.jobDigest);
   const legacy=await submit(f,circle,['--model','synthetic-model','--effort','high']);
   const signed=f.jobs.get(legacy).job;
-  assert.deepEqual(signed.payload.requirements.model,{any_of:['synthetic-model']});
-  assert.deepEqual(signed.payload.budget_v1,{effort:'high'});
+  assert.deepEqual(signed.payload.runRequest,shared.payload.runRequest);
   assert.equal(digest(signed.payload),legacy);
   const omitted=await runOp('jobs.submit',base,context);
-  assert.equal(f.jobs.get(omitted.jobDigest).job.payload.budget_v1,undefined);
+  assert.equal(f.jobs.get(omitted.jobDigest).job.payload.runRequest.effortId,null);
   const plain=await submit(f,circle);
-  assert.equal(f.jobs.get(plain).job.payload.budget_v1,undefined);
-  const withCap=await submit(f,circle,['--budget-v1','{"max_list_usd":10,"effort":"high"}','--effort','high']);
-  assert.deepEqual(f.jobs.get(withCap).job.payload.budget_v1,{max_list_usd:10,effort:'high'});
+  assert.equal(f.jobs.get(plain).job.payload.runRequest.effortId,null);
+
 });
 
 test('legacy requested effort refuses invalid and conflicting inputs before network',async t=>{
   const f=await fixture(t),circle=await create(f),before=f.requests.length;
   for(const extra of [
-    ['--effort','ultra'],['--effort','null'],
+    ['--effort',''],
     ['--budget-v1','{"effort":"low"}','--effort','high'],
-    ['--budget-v1','null'],['--budget-v1','{}'],['--budget-v1','not-json'],
-    ['--budget-v1','{"effort":null}'],['--budget-v1','{"max_list_usd":0}','--effort','high'],
-    ['--budget-v1','{"max_list_usd":1.5}'],['--budget-v1','{"max_list_usd":100001}'],
-    ['--budget-v1','{"extra":true,"effort":"high"}'],
+    ['--budget-v1','not-json'],
+    ['--budget-v1','{"max_list_usd":0}','--effort','high'],
+    ['--budget-v1','{"max_list_usd":1.5}'],
   ]) {
     const result=await f.cli(['job','submit','--yes','--git',git,'--prompt','Refuse invalid reasoning','--circle',circle,'--json',...extra]);
     assert.equal(result.code,2,result.stdout+result.stderr);
@@ -196,7 +212,7 @@ test('borrowers can fix a check command in the signed request without running it
   assert.equal(f.requests.length,before,'invalid checks are rejected before any network request');
   const plain=await submit(f,circle);
   assert.equal(f.jobs.get(plain).job.payload.verify,undefined);
-  assert.deepEqual(f.jobs.get(plain).job.payload.requirements.capabilities,['filtered_git_v1']);
+  assert.deepEqual(f.jobs.get(plain).job.payload.requirements.capabilities,['filtered_git_v1','run_request_v1']);
   const ops=createJobOperations({home:await f.home()});
   const request={git,prompt:'Check this',circle,draftId:'check-command-0001',verify:{cmd:'npm test'}};
   const sent=await ops.submit(request), replay=await ops.submit(request);
@@ -664,14 +680,14 @@ test('offline create succeeds locally and explains provisioning with an injected
 });
 
 test('LAN provisioning and invite bind mode and display name; join warns before sending',async t=>{
-  const f=await fixture(t),origin='http://10.23.4.5:9000';
+  const f=await fixture(t),origin='https://10.23.4.5:9000';
   const owner=await openDevice({home:await f.home('lan-owner'),ensureDefault:false});
   const circle=await owner.createCircle(origin,{name:'Kitchen circle',publish:false,lanMode:true});
   const provisioning=JSON.parse(await readFile(circle.provisioningPath,'utf8'));
   assert.equal(provisioning.lan_mode,true);
   assert.equal(provisioning.roster.payload.lan_mode,true);
   assert.equal(provisioning.roster.payload.coordinator,origin);
-  await assert.rejects(()=>owner.createCircle(origin,{name:'Kitchen circle',publish:false}),/invalid_origin/);
+  await assert.rejects(()=>owner.createCircle(origin,{name:'Kitchen circle',publish:false}),/transport_mismatch/);
   await assert.rejects(()=>owner.createCircle('http://public.example',{publish:false,lanMode:true}),/invalid_origin/);
   const root=createPrivateKey(await readFile(join(await f.home('lan-owner'),'v1','roots',circle.id+'.pem')));
   const seed=Buffer.alloc(32,17),key=protocol.privateKeyFromSeed(seed),now=Math.floor(Date.now()/1000);
@@ -736,14 +752,14 @@ for(const [kind,expected] of [['message','message'],['files','files'],['branch',
 }
 
 test('client rejects mismatched cached and published LAN roster bindings before transport',async t=>{
-  const f=await fixture(t),home=await f.home('binding-owner'),origin='http://10.4.3.2:9000';
+  const f=await fixture(t),home=await f.home('binding-owner'),origin='https://10.4.3.2:9000';
   const owner=await openDevice({home,ensureDefault:false});
   const circle=await owner.createCircle(origin,{name:'Bound circle',publish:false,lanMode:true});
   const root=createPrivateKey(await readFile(join(home,'v1','roots',circle.id+'.pem')));
   const snapshot=await owner.rosterCache(circle.id).get();
   let requests=0;
   const fetch=async()=>{requests++;throw new Error('must not send');};
-  for(const change of [{coordinator:'http://10.4.3.3:9000'},{lan_mode:undefined,coordinator:'https://queue.example'}]) {
+  for(const change of [{coordinator:'https://10.4.3.3:9000'},{lan_mode:undefined,coordinator:'https://queue.example'}]) {
     const payload={...snapshot.current.payload,...change};
     if(payload.lan_mode===undefined)delete payload.lan_mode;
     const current=protocol.signEnvelope('roster',payload,root);

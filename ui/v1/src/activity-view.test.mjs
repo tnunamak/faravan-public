@@ -119,16 +119,23 @@ test('job identity and definitive statuses prevent tick-driven starts and finish
 
 test('agent toggles ignore refreshes and repeated state but retain distinct agents', () => {
   assert.deepEqual(rows([
-    event('agents',10,{id:'a',useForLending:true}),
-    event('agents',11,{id:'a',useForLending:true}),
-    event('agents',12,{agents:[{id:'a',useForLending:false}],refreshed:true}),
-    event('agents',13,{id:'b',useForLending:true}),
-    event('agents',14,{id:'a',useForLending:false}),
-    event('agents',15,{id:'a',useForLending:true}),
+    event('agents',10,{id:'codex',useForLending:true}),
+    event('agents',11,{id:'codex',useForLending:true}),
+    event('agents',12,{agents:[{id:'codex',useForLending:false}],refreshed:true}),
+    event('agents',13,{id:'claude',useForLending:true}),
+    event('agents',14,{id:'codex',useForLending:false}),
+    event('agents',15,{id:'codex',useForLending:true}),
   ]).map(row => [row.title,row.when]), [
-    ['a turned on for lending','45 min ago'],['a turned off for lending','46 min ago'],
-    ['b turned on for lending','47 min ago'],['a turned on for lending','50 min ago']
+    ['Codex turned on for lending','45 min ago'],['Codex turned off for lending','46 min ago'],
+    ['Claude Code turned on for lending','47 min ago'],['Codex turned on for lending','50 min ago']
   ]);
+});
+
+test('activity uses a generic label for an unknown agent', () => {
+  assert.deepEqual(rows([
+    event('agents', 10, {id:'fixture-agent', useForLending:true}),
+    event('agents', 11, {id:'codex', useForLending:false}),
+  ]).map(row => row.title), ['Codex turned off for lending', 'Agent turned on for lending']);
 });
 
 test('same titles stay separate across circles and actors, and noise does not break adjacency', () => {
