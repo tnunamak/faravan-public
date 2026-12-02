@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { verifyRuntime, stageGuestRuntime, runtimeWorkspaceArgs, installGuestRuntime, guestHashCommand, runtimeStartFailed, guardRuntimeReadiness } from '../lib/guest-runtime.mjs';
-import { guardRunCommand, guardStopCommand } from '../lib/faravan-guard-host.mjs';
+import { guardRunCommand, guardStopCommand } from '../lib/sparekin-guard-host.mjs';
 import { FAILURE_CODES } from '../lib/v1/failures.mjs';
 const sha = text => createHash('sha256').update(text).digest('hex');
 const bad = {code:'guard_runtime_unavailable'};
@@ -22,7 +22,7 @@ test('runtime verification rejects missing and changed files, including after ca
 });
 test('packaging reuses the Linux host runtime and produces a verified, staged manifest', async t => {
   const dir = await mkdtemp(path.join(tmpdir(), 'guest-package-')); t.after(() => rm(dir,{recursive:true,force:true}));
-  execFileSync('bash',['packaging/bundle-node.sh','linux','x64',dir],{env:{...process.env,FARAVAN_NODE_BIN:process.execPath}});
+  execFileSync('bash',['packaging/bundle-node.sh','linux','x64',dir],{env:{...process.env,SPAREKIN_NODE_BIN:process.execPath}});
   execFileSync('bash',['packaging/bundle-guest-runtime.sh','linux','x64',dir]);
   assert.equal((await guardRuntimeReadiness({root:dir,arch:'x64',home:path.join(dir,'data')})).ok,true);
   const source = path.join(dir,'runtime/bin/node');
@@ -87,8 +87,8 @@ test('guest hash check runs and rejects mismatched or missing runtime bytes', as
 
 test('Mac package resources contain manifests for both Linux guest architectures', async t => {
   const dir = await mkdtemp(path.join(tmpdir(), 'guest-mac-package-')); t.after(() => rm(dir,{recursive:true,force:true}));
-  execFileSync('bash',['packaging/bundle-node.sh','darwin','arm64',dir],{env:{...process.env,FARAVAN_NODE_BIN:process.execPath}});
-  execFileSync('bash',['packaging/bundle-guest-runtime.sh','darwin','arm64',dir],{env:{...process.env,FARAVAN_NODE_BIN:process.execPath}});
+  execFileSync('bash',['packaging/bundle-node.sh','darwin','arm64',dir],{env:{...process.env,SPAREKIN_NODE_BIN:process.execPath}});
+  execFileSync('bash',['packaging/bundle-guest-runtime.sh','darwin','arm64',dir],{env:{...process.env,SPAREKIN_NODE_BIN:process.execPath}});
   const manifest=JSON.parse(await readFile(path.join(dir,'guest-runtime/manifest.json')));
   assert.deepEqual(Object.keys(manifest).sort(),['linux-arm64','linux-x64']);
   for (const arch of ['arm64','x64']) await verifyRuntime(path.join(dir,'guest-runtime','linux-'+arch,'node'),manifest['linux-'+arch].sha256);

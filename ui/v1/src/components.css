@@ -1,4 +1,4 @@
-/* Faravan components (round-2 brand). Adapted from docs/design/experience/mockups/src/system.css
+/* Sparekin components (round-2 brand). Adapted from docs/design/experience/mockups/src/system.css
    (section 5 on); the spike applies the round-2 design brief. */
 /* ---------- 5. Components ---------- */
 .btn{--h:36px;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);height:var(--h);min-height:var(--h);min-width:var(--h);padding:0 var(--btn-inline-pad);border-radius:9px;

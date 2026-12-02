@@ -52,9 +52,9 @@ The installed app uses its pinned bundled Node, never a system Node.
 
 ```sh
 # Apple silicon (native)
-PACKAGE_VERSION=0.1.0 ARCH=arm64 FARAVAN_RELEASE_BUILD=1 bash packaging/macos/build-app.sh out-arm64
+PACKAGE_VERSION=0.1.0 ARCH=arm64 SPAREKIN_RELEASE_BUILD=1 bash packaging/macos/build-app.sh out-arm64
 # Intel (native)
-PACKAGE_VERSION=0.1.0 ARCH=x64 FARAVAN_RELEASE_BUILD=1 bash packaging/macos/build-app.sh out-x64
+PACKAGE_VERSION=0.1.0 ARCH=x64 SPAREKIN_RELEASE_BUILD=1 bash packaging/macos/build-app.sh out-x64
 # On either Mac, after transferring both native bundles without losing modes:
 bash packaging/macos/build-universal.sh out-arm64/Faravan.app out-x64/Faravan.app out-universal/Faravan.app
 bash packaging/macos/verify-app.sh out-universal/Faravan.app universal
@@ -71,11 +71,11 @@ The unsigned preview stage applies ad-hoc integrity signatures after merging,
 including the notifier bundle. These identify no developer and do not notarize
 the app. They do not satisfy Gatekeeper’s Developer ID requirement.
 
-The outer bundle uses its native `faravan-launch` Finder entry, the explicit
-`faravan` CLI wrapper, Go/cgo `faravan-tray`, the kernel process-identity helper, nested
-`Helpers/FaravanNotify.app` with a separate identity, and
+The outer bundle uses its native `sparekin-launch` Finder entry, the explicit
+`faravan` CLI wrapper, Go/cgo `sparekin-tray`, the kernel process-identity helper, nested
+`Helpers/SparekinNotify.app` with a separate identity, and
 `Resources/Faravan.icns` made from the committed icon set. Application modules,
-UI and pinned Node are under `Resources/faravan`.
+UI and pinned Node are under `Resources/sparekin`.
 
 ## Login lifecycle
 
@@ -90,16 +90,16 @@ Or run the installed CLI:
 /Applications/Faravan.app/Contents/MacOS/faravan autostart off
 ```
 
-The user-scoped `com.faravan.agent` LaunchAgent passes an absolute, XML-escaped
-path to `faravan-launch --background` in the GUI session. `RunAtLoad=true` starts
+The user-scoped `com.sparekin.agent` LaunchAgent passes an absolute, XML-escaped
+path to `sparekin-launch --background` in the GUI session. `RunAtLoad=true` starts
 it at login, and `KeepAlive` restarts unsuccessful exits with a three-second throttle.
-Opening the app also registers a session-only `com.faravan.agent.resident` job
+Opening the app also registers a session-only `com.sparekin.agent.resident` job
 from the data home's `v1/resident.plist`, so crash recovery does not require login startup.
 A saved Quit prevents automatic restarts; opening the app explicitly clears it.
 Startup uses the existing lending choice; it does not opt a borrower into lending.
 The supervisor retains bounded diagnostics in `<data-home>/v1/logs/launcher.log`
-(for the stable build, `~/.faravan/v1/logs/launcher.log`, or `~/.faravan/v1/logs/launcher.log` on a Mac
-that ran Faravan before; for a labeled preview build,
+(for the stable build, `~/.faravan/v1/logs/launcher.log`, or `~/.sparekin/v1/logs/launcher.log` on a Mac
+that ran Sparekin before; for a labeled preview build,
 `~/Library/Application Support/Faravan Preview LABEL/v1/logs/launcher.log`; a custom data home may differ).
 The directory is mode 0700 and file 0600. After a write exceeds 1 MiB, the file is
 trimmed to its last 512 KiB. This is launch/tray diagnostic evidence, not a complete
@@ -118,15 +118,15 @@ without stopping the app. Disabling retains a disabled plist so off/on can reuse
 launcher without stopping it; uninstall removes the plist.
 The status reports Faravan’s configured choice; macOS Login Items can still
 block background startup. If the app was deleted, remove startup with `autostart off` from another installed
-copy, or remove `~/Library/LaunchAgents/com.faravan.agent.plist`.
+copy, or remove `~/Library/LaunchAgents/com.sparekin.agent.plist`.
 
 Use `faravan uninstall --keep-data` before moving the app to Trash or running
-`brew uninstall --cask faravan`. It keeps your owned circles, leaves any circles you only joined, and removes startup entries;
+`brew uninstall --cask sparekin`. It keeps your owned circles, leaves any circles you only joined, and removes startup entries;
 keep-data preserves the local data. A cask uninstall does not leave joined circles or remove login preferences;
 the app’s uninstall command does both. Cask cleanup is reserved for explicit zap
 because Homebrew also runs uninstall stanzas during upgrades.
-`brew zap` is a separate deliberate deletion of the default `~/.faravan` data;
-custom `FARAVAN_HOME` and legacy data are not removed by the cask.
+`brew zap` is a separate deliberate deletion of the default `~/.sparekin` data;
+custom `SPAREKIN_HOME` and legacy data are not removed by the cask.
 
 ## Acceptance boundary
 

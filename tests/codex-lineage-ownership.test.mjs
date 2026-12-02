@@ -63,9 +63,9 @@ function rotatingProvider(initial) {
 
 test('an owner Codex job gets a copy that cannot renew, so Faravan stays the one holder of its sign-in',{skip:process.platform==='win32'},async t=>{
   const home=await freshHome(t,'codex-lineage-');
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
   // Faravan's own sign-in, with an access token that would expire before the job ends.
   const source=await createProviderSource(home,'codex');
   await writeFile(join(source.directory,'auth.json'),JSON.stringify(codexValue(jwt(Date.now()+120e3),'synthetic-refresh-0')),{mode:0o600});

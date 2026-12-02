@@ -21,7 +21,7 @@ async function setup(t,{capabilities=[...HOST_CAPABILITIES]}={}) {
   const circle=[...f.circles.keys()].at(-1);
   f.override=async({res,route})=>{
     if(route!=='/capabilities')return false;
-    const body=canonicalize({artifact_head:false,faravan:null,min_member:null,capabilities});
+    const body=canonicalize({artifact_head:false,sparekin:null,min_member:null,capabilities});
     res.writeHead(200,{'content-type':'application/json','content-length':Buffer.byteLength(body)});res.end(body);return true;
   };
   return {f,circle,ops:createJobOperations({home:await f.home()})};
@@ -126,25 +126,25 @@ async function tree(f,files) {
 }
 const transcriptOf=text=>JSON.stringify({type:'result',subtype:'success',is_error:false,result:text})+'\n';
 
-test('readResult returns a message job\'s final message and saves it beside faravan-output/',async t=>{
+test('readResult returns a message job\'s final message and saves it beside sparekin-output/',async t=>{
   const {f,circle,ops}=await setup(t);
   const {jobDigest}=await ops.submit({noSource:true,result:{kind:'message'},prompt:'Name a cat',circle});
   await f.complete(jobDigest,'owner',{output:{kind:'message'},transcript:transcriptOf('# Names\n\n- Miso'),
-    candidate:await tree(f,{'faravan-output/names.csv':'Miso\n'}),receipt:{candidate_format:'tree'}});
+    candidate:await tree(f,{'sparekin-output/names.csv':'Miso\n'}),receipt:{candidate_format:'tree'}});
   const out=join(f.root,'message-out');await mkdir(out);
   const read=await ops.readResult({digest:jobDigest,circle,out});
   assert.equal(read.preview,'# Names\n\n- Miso');
   assert.deepEqual(read.output,{kind:'message'});
   assert.equal(read.message_path,join(out,'message.md'));
   assert.equal(await readFile(join(out,'message.md'),'utf8'),'# Names\n\n- Miso\n');
-  assert.equal(await readFile(join(out,'faravan-output/names.csv'),'utf8'),'Miso\n');
+  assert.equal(await readFile(join(out,'sparekin-output/names.csv'),'utf8'),'Miso\n');
 });
 
 test('readResult cannot write the profile cache after migration acquires its gate', async t => {
   const {f,circle,ops} = await setup(t);
   const {jobDigest} = await ops.submit({noSource:true,result:{kind:'files'},prompt:'file',circle});
   await f.complete(jobDigest,'owner',{output:{kind:'files'},transcript:transcriptOf('done'),
-    candidate:await tree(f,{'faravan-output/result.txt':'result'}),receipt:{candidate_format:'tree'}});
+    candidate:await tree(f,{'sparekin-output/result.txt':'result'}),receipt:{candidate_format:'tree'}});
   const home = await f.home(), device = await openDevice({home});
   const client = await device.client(circle);
   let release;
@@ -185,7 +185,7 @@ test('typed result extraction rejects hidden root files before writing the answe
  const {f,circle,ops}=await setup(t);
  const {jobDigest}=await ops.submit({noSource:true,result:{kind:'message'},prompt:'x',circle});
  await f.complete(jobDigest,'owner',{output:{kind:'message'},transcript:transcriptOf('real answer'),
-   candidate:await tree(f,{'faravan-output/visible.txt':'ok','unexpected.js':'bad'}),receipt:{candidate_format:'tree'}});
+   candidate:await tree(f,{'sparekin-output/visible.txt':'ok','unexpected.js':'bad'}),receipt:{candidate_format:'tree'}});
  const out=join(f.root,'namespace-out');await mkdir(out);
  await assert.rejects(ops.readResult({digest:jobDigest,circle,out}),{code:'path_traversal'});
  assert.deepEqual(await readdir(out),[]);
@@ -195,11 +195,11 @@ test('a linked follow-up refuses an older target before uploading any artifacts'
  const {f,circle,ops}=await setup(t);
  const {jobDigest}=await ops.submit({circle,prompt:'Parent',noSource:true,result:{kind:'message'}});
  await f.complete(jobDigest,'owner',{output:{kind:'message'},transcript:transcriptOf('Done'),
-   candidate:await tree(f,{'faravan-output/answer.txt':'Done'}),receipt:{candidate_format:'tree'}});
+   candidate:await tree(f,{'sparekin-output/answer.txt':'Done'}),receipt:{candidate_format:'tree'}});
  const parentResult=f.jobs.get(jobDigest).result_digest;
  f.override=async({res,route})=>{
    if(route!=='/capabilities')return false;
-   const body=canonicalize({artifact_head:false,faravan:null,min_member:null,capabilities:['heartbeat_v1']});
+   const body=canonicalize({artifact_head:false,sparekin:null,min_member:null,capabilities:['heartbeat_v1']});
    res.writeHead(200,{'content-type':'application/json','content-length':Buffer.byteLength(body)});res.end(body);return true;
  };
  const before=f.requests.filter(r=>r.method==='PUT').length,submitted=posts(f);

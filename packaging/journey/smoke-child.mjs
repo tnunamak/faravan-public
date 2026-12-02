@@ -56,7 +56,7 @@ if (cfg.live) {
     // The installed app no longer writes lending-pace50-state.json (#480 moved lending to enrolled accounts). Its account
     // and week were only labels for the harness's own synthetic meter, so both modes use fixed labels.
     const account = 'synthetic-account', accountWeek = 'synthetic-week-1';
-    const {parseGuardLine} = await import(libs + 'faravan-guard-host.mjs');
+    const {parseGuardLine} = await import(libs + 'sparekin-guard-host.mjs');
     holdOptions = {hold: false, change: {path: 'answer.txt', bytes: 'the smoke change\n'}, liveMessage: 'smoke agent is working',
       finalMessage: 'Grey waves fold to foam,\nsalt wind carries gull voices,\nthe tide keeps its time.', captureStream: true};
     // The backend reads this same object, so the hold and release IPC below reach the running job.
@@ -79,7 +79,7 @@ if (cfg.live) {
       return {delivered: true, fallback: null, reason: 'owner'};
     };
     const innerStart = backend.start.bind(backend);
-    // Same metering as tests/helpers/pace50-app-sandbox.mjs: one faravan.meter line through the host parser, then the
+    // Same metering as tests/helpers/pace50-app-sandbox.mjs: one sparekin.meter line through the host parser, then the
     // provider counter moves by the metered cost, so the next reading shows the spend.
     backend.start = async (handle, opts = {}) => {
       if (/^mkdir -p \.wf-result .*tar czf \.wf-result\/result\.tar\.gz -C .*faravan-output/.test(handle._entrypoint)) typedOutputRuns.add(handle.scratch_dir);
@@ -87,7 +87,7 @@ if (cfg.live) {
       if (!opts.lendingBudget) return undefined;
       const costUsd = Math.min(cfg.costUsd, opts.lendingBudget.budget.limit);
       const provider = handle._entrypoint.includes('codex exec') ? 'codex' : 'claude';
-      const line = JSON.stringify({type: 'faravan.meter', v: 1, seq: 1, at: new Date().toISOString(), source: provider === 'codex' ? 'codex-rollout' : 'claude-stream',
+      const line = JSON.stringify({type: 'sparekin.meter', v: 1, seq: 1, at: new Date().toISOString(), source: provider === 'codex' ? 'codex-rollout' : 'claude-stream',
         model: provider === 'codex' ? 'gpt-6-luna' : HAIKU, tokens: cfg.tokens, windows: [], cost_usd: costUsd, final: true});
       const reading = parseGuardLine(line);
       if (!reading) throw new Error('the synthetic sandbox wrote a meter line the host would reject');
@@ -101,7 +101,7 @@ if (cfg.live) {
       meterRuns.push({cost_usd: costUsd, budget_limit: opts.lendingBudget.budget.limit, stop: handle._ownerStop ? 'owner' : null});
       // The real backend contract (lib/docker-backend.mjs start): {stop: StopRecord|null, meter}. The executor reads
       // stop.stop_reason (lib/executor.mjs 406), and lender.mjs 754 writes the "Stopped by the lender" copy for 'owner'.
-      return {stop: handle._ownerStop ? {schema: 'faravan.stop.v1', stop_reason: 'owner'} : null, meter: reading};
+      return {stop: handle._ownerStop ? {schema: 'sparekin.stop.v1', stop_reason: 'owner'} : null, meter: reading};
     };
     ({app} = await fixture.start(cfg.role, {...common, home: HOME, backend, lendingPace50: {source, account, account_week_id: accountWeek}}));
   } else {

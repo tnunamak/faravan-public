@@ -80,17 +80,17 @@ test('the macOS icon set is complete, sized for iconutil and drawn on the Apple 
 
 test('the app and the notification helper have separate identities and real metadata', async () => {
   const raw = Symbol('xml');
-  const fill = async path => { const xml = (await readFile(join(root, path), 'utf8')).replaceAll('@@VERSION@@', '1.2.3').replaceAll('@@MIN_MACOS@@', MIN_MACOS).replaceAll('@@BUNDLE_ID@@', 'com.faravan.app').replaceAll('@@HELPER_BUNDLE_ID@@', 'com.faravan.app.notify').replaceAll('@@APP_NAME@@', 'Faravan'); return {...parsePlist(xml), [raw]: xml}; };
+  const fill = async path => { const xml = (await readFile(join(root, path), 'utf8')).replaceAll('@@VERSION@@', '1.2.3').replaceAll('@@MIN_MACOS@@', MIN_MACOS).replaceAll('@@BUNDLE_ID@@', 'com.sparekin.app').replaceAll('@@HELPER_BUNDLE_ID@@', 'com.sparekin.app.notify').replaceAll('@@APP_NAME@@', 'Faravan'); return {...parsePlist(xml), [raw]: xml}; };
   const app = await fill('packaging/macos/Info.plist'), helper = await fill('packaging/macos/notify/Info.plist');
-  assert.equal(app.CFBundleIdentifier, 'com.faravan.app');
-  assert.equal(app.CFBundleExecutable, 'faravan-launch');
+  assert.equal(app.CFBundleIdentifier, 'com.sparekin.app');
+  assert.equal(app.CFBundleExecutable, 'sparekin-launch');
   assert.equal(app.CFBundleIconFile, 'Faravan');
   assert.equal(app.CFBundlePackageType, 'APPL');
   assert.equal(app.LSUIElement, true);
   assert.equal(app.LSMinimumSystemVersion, MIN_MACOS);
   assert.equal(app.CFBundleShortVersionString, '1.2.3'); assert.equal(app.CFBundleVersion, '1.2.3');
-  assert.equal(helper.CFBundleIdentifier, 'com.faravan.app.notify');
-  assert.equal(helper.CFBundleExecutable, 'faravan-notify');
+  assert.equal(helper.CFBundleIdentifier, 'com.sparekin.app.notify');
+  assert.equal(helper.CFBundleExecutable, 'sparekin-notify');
   assert.equal(helper.CFBundleDisplayName, 'Faravan', 'notifications are titled Faravan');
   assert.equal(helper.CFBundleIconFile, 'Faravan');
   assert.equal(helper.LSUIElement, true);
@@ -101,21 +101,21 @@ test('the app and the notification helper have separate identities and real meta
     await run('python3', ['-I', '-c', 'import plistlib,sys; plistlib.loads(sys.argv[1].encode())', xml]);
 });
 
-test('bundle identity uses one app and notification identity', () => {
-  assert.deepEqual(bundleIdentity(), { name: 'Faravan', id: 'com.faravan.app', helperId: 'com.faravan.app.notify' });
-  assert.deepEqual(bundleIdentity({ name: 'Faravan', bundleId: 'com.faravan.app', helperBundleId: 'com.faravan.app.notify' }), {
-    name: 'Faravan', id: 'com.faravan.app', helperId: 'com.faravan.app.notify',
+test('bundle identity preserves stable identifiers and separates preview app and notification identities', () => {
+  assert.deepEqual(bundleIdentity(), { name: 'Faravan', id: 'com.sparekin.app', helperId: 'com.sparekin.app.notify' });
+  assert.deepEqual(bundleIdentity({ name: 'Faravan Preview Canary', bundleId: 'com.sparekin.preview.canary', helperBundleId: 'com.sparekin.preview.canary.notify' }), {
+    name: 'Faravan Preview Canary', id: 'com.sparekin.preview.canary', helperId: 'com.sparekin.preview.canary.notify',
   });
 });
 
 test('bundle verification accepts channel-specific app and notification identifiers', async t => {
   const w = await work(t), app = await makeApp(w.dir, { arch: 'universal' });
-  const channel = { id: 'faravan', name: 'Faravan', bundleId: 'com.faravan.app', helperBundleId: 'com.faravan.app.notify' };
-  await writeFile(join(app, 'Contents/Resources/faravan/channel.json'), JSON.stringify(channel));
-  const appPlist = join(app, 'Contents/Info.plist'), helperPlist = join(app, 'Contents/Helpers/FaravanNotify.app/Contents/Info.plist');
+  const channel = { id: 'preview-canary', name: 'Faravan Preview Canary', bundleId: 'com.sparekin.preview.canary', helperBundleId: 'com.sparekin.preview.canary.notify' };
+  await writeFile(join(app, 'Contents/Resources/sparekin/channel.json'), JSON.stringify(channel));
+  const appPlist = join(app, 'Contents/Info.plist'), helperPlist = join(app, 'Contents/Helpers/SparekinNotify.app/Contents/Info.plist');
   const appName = xml => xml.replaceAll('<key>CFBundleName</key><string>Faravan</string>', `<key>CFBundleName</key><string>${channel.name}</string>`).replaceAll('<key>CFBundleDisplayName</key><string>Faravan</string>', `<key>CFBundleDisplayName</key><string>${channel.name}</string>`);
-  await writeFile(appPlist, appName((await readFile(appPlist, 'utf8')).replace('com.faravan.app', channel.bundleId)));
-  await writeFile(helperPlist, appName((await readFile(helperPlist, 'utf8')).replace('com.faravan.app.notify', channel.helperBundleId)).replace('<key>CFBundleName</key><string>FaravanNotify</string>', `<key>CFBundleName</key><string>${channel.name}Notify</string>`));
+  await writeFile(appPlist, appName((await readFile(appPlist, 'utf8')).replace('com.sparekin.app', channel.bundleId)));
+  await writeFile(helperPlist, appName((await readFile(helperPlist, 'utf8')).replace('com.sparekin.app.notify', channel.helperBundleId)).replace('<key>CFBundleName</key><string>FaravanNotify</string>', `<key>CFBundleName</key><string>${channel.name}Notify</string>`));
   await assert.doesNotReject(verifyApp(app, { arch: 'universal' }));
 });
 
@@ -140,36 +140,36 @@ test('two native legs merge into one universal bundle: every Mach-O gets both sl
   const merged = await merge(w, arm, x64);
   assert.equal(merged.code, 0, merged.stderr + merged.stdout);
   const app = join(w.dir, 'universal out/Faravan.app');
-  for (const path of ['Contents/MacOS/faravan-launch', 'Contents/MacOS/faravan-tray', 'Contents/MacOS/faravan-process-identity', 'Contents/MacOS/faravan-update-exchange', 'Contents/Helpers/FaravanNotify.app/Contents/MacOS/faravan-notify', 'Contents/Resources/faravan/runtime/bin/node']) {
+  for (const path of ['Contents/MacOS/sparekin-launch', 'Contents/MacOS/sparekin-tray', 'Contents/MacOS/sparekin-process-identity', 'Contents/MacOS/sparekin-update-exchange', 'Contents/Helpers/SparekinNotify.app/Contents/MacOS/sparekin-notify', 'Contents/Resources/sparekin/runtime/bin/node']) {
     assert.deepEqual(machOArchs(await readFile(join(app, path))), {fat: true, archs: ['arm64', 'x86_64']}, path);
     assert.equal((await stat(join(app, path))).mode & 0o777, 0o755, path + ' stays executable');
   }
   assert.equal((await readFile(join(w.dir, 'tools.log'), 'utf8')).trim().split('\n').length, 6, 'one lipo per Mach-O');
-  assert.equal(await readFile(join(app, 'Contents/MacOS/faravan'), 'utf8'), await readFile(join(arm, 'Contents/MacOS/faravan'), 'utf8'));
-  const link = join(app, 'Contents/Resources/faravan/node_modules/.bin/tool');
+  assert.equal(await readFile(join(app, 'Contents/MacOS/sparekin'), 'utf8'), await readFile(join(arm, 'Contents/MacOS/sparekin'), 'utf8'));
+  const link = join(app, 'Contents/Resources/sparekin/node_modules/.bin/tool');
   assert.ok((await lstat(link)).isSymbolicLink(), 'npm bin links stay links');
   assert.equal(await readlink(link), '../tool/cli.js');
   assert.match(merged.stdout, /universal \(arm64 \+ x86_64\)/);
   assert.match(merged.stdout, /unsigned/i, 'the output says plainly that it is unsigned');
-  assert.deepEqual(machOArchs(await readFile(join(arm, 'Contents/MacOS/faravan-tray'))).archs, ['arm64'], 'the legs are left as they were');
+  assert.deepEqual(machOArchs(await readFile(join(arm, 'Contents/MacOS/sparekin-tray'))).archs, ['arm64'], 'the legs are left as they were');
   const checked = await result(run('bash', [verify, app, 'universal'], {env: w.env}));
   assert.equal(checked.code, 0, checked.stderr);
   assert.match(checked.stdout, /native checks skipped/i, 'verification says what it could not check off macOS');
 });
 
 const rejections = [
-  ['a non-binary file differs', async (arm, x64) => writeFile(join(x64, 'Contents/Resources/faravan/lib/v1/app.mjs'), 'export const x64 = true;\n'), /Contents\/Resources\/faravan\/lib\/v1\/app\.mjs: contents differ/],
-  ['a symlink points elsewhere', async (arm, x64) => { const l = join(x64, 'Contents/Resources/faravan/node_modules/.bin/tool'); await rm(l); await symlink('../other/cli.js', l); }, /node_modules\/\.bin\/tool: symlink targets differ/],
-  ['a path is a symlink in one leg and a file in the other', async (arm, x64) => { const l = join(x64, 'Contents/Resources/faravan/node_modules/.bin/tool'); await rm(l); await writeFile(l, 'x'); }, /node_modules\/\.bin\/tool: symlink in arm64, file in x86_64/],
-  ['a symlink leaves the bundle', async (arm, x64) => { for (const leg of [arm, x64]) await symlink('../../../../outside', join(leg, 'Contents/Resources/faravan/escape')); }, /escape: symlink .* leaves the bundle/],
-  ['a symlink is absolute', async (arm, x64) => { for (const leg of [arm, x64]) await symlink('/usr/local/bin/node', join(leg, 'Contents/Resources/faravan/abs')); }, /abs: symlink .* is absolute/],
-  ['a file exists in one leg only', async (arm, x64) => writeFile(join(arm, 'Contents/Resources/faravan/extra.txt'), 'only arm\n'), /extra\.txt: only in arm64/],
-  ['permissions differ', async (arm, x64) => chmod(join(x64, 'Contents/Resources/faravan/lib/v1/app.mjs'), 0o755), /app\.mjs: modes differ \(644 vs 755\)/],
-  ['the legs are swapped', null, /faravan-launch: arm64 leg has x86_64/],
-  ['a binary is Mach-O in one leg only', async (arm, x64) => writeFile(join(x64, 'Contents/MacOS/faravan-tray'), '#!/bin/sh\n'), /faravan-tray: Mach-O in arm64 only/],
-  ['a leg is already universal', async (arm, x64) => writeFile(join(arm, 'Contents/MacOS/faravan-tray'), fatMachO([machO('arm64'), machO('x86_64')])), /faravan-tray: arm64 leg is already fat/],
+  ['a non-binary file differs', async (arm, x64) => writeFile(join(x64, 'Contents/Resources/sparekin/lib/v1/app.mjs'), 'export const x64 = true;\n'), /Contents\/Resources\/sparekin\/lib\/v1\/app\.mjs: contents differ/],
+  ['a symlink points elsewhere', async (arm, x64) => { const l = join(x64, 'Contents/Resources/sparekin/node_modules/.bin/tool'); await rm(l); await symlink('../other/cli.js', l); }, /node_modules\/\.bin\/tool: symlink targets differ/],
+  ['a path is a symlink in one leg and a file in the other', async (arm, x64) => { const l = join(x64, 'Contents/Resources/sparekin/node_modules/.bin/tool'); await rm(l); await writeFile(l, 'x'); }, /node_modules\/\.bin\/tool: symlink in arm64, file in x86_64/],
+  ['a symlink leaves the bundle', async (arm, x64) => { for (const leg of [arm, x64]) await symlink('../../../../outside', join(leg, 'Contents/Resources/sparekin/escape')); }, /escape: symlink .* leaves the bundle/],
+  ['a symlink is absolute', async (arm, x64) => { for (const leg of [arm, x64]) await symlink('/usr/local/bin/node', join(leg, 'Contents/Resources/sparekin/abs')); }, /abs: symlink .* is absolute/],
+  ['a file exists in one leg only', async (arm, x64) => writeFile(join(arm, 'Contents/Resources/sparekin/extra.txt'), 'only arm\n'), /extra\.txt: only in arm64/],
+  ['permissions differ', async (arm, x64) => chmod(join(x64, 'Contents/Resources/sparekin/lib/v1/app.mjs'), 0o755), /app\.mjs: modes differ \(644 vs 755\)/],
+  ['the legs are swapped', null, /sparekin-launch: arm64 leg has x86_64/],
+  ['a binary is Mach-O in one leg only', async (arm, x64) => writeFile(join(x64, 'Contents/MacOS/sparekin-tray'), '#!/bin/sh\n'), /sparekin-tray: Mach-O in arm64 only/],
+  ['a leg is already universal', async (arm, x64) => writeFile(join(arm, 'Contents/MacOS/sparekin-tray'), fatMachO([machO('arm64'), machO('x86_64')])), /sparekin-tray: arm64 leg is already fat/],
   ['a leg was signed before merging', async (arm, x64) => { for (const leg of [arm, x64]) { await mkdir(join(leg, 'Contents/_CodeSignature')); await writeFile(join(leg, 'Contents/_CodeSignature/CodeResources'), leg); } }, /legs must be unsigned: sign after merging/],
-  ['a leg carries the development runtime', async (arm, x64) => writeFile(join(arm, 'Contents/Resources/faravan/runtime/LICENSE'), 'development runtime, not for release\n'), /development Node runtime .* never released/],
+  ['a leg carries the development runtime', async (arm, x64) => writeFile(join(arm, 'Contents/Resources/sparekin/runtime/LICENSE'), 'development runtime, not for release\n'), /development Node runtime .* never released/],
 ];
 for (const [name, mutate, message] of rejections) {
   test('the universal merge refuses when ' + name + ', and keeps the previous output', {skip}, async t => {
@@ -189,18 +189,18 @@ for (const [name, mutate, message] of rejections) {
 // --- bundle verification ----------------------------------------------------------------------------
 
 const verifyFailures = [
-  ['a single-architecture bundle is checked as universal', 'arm64', async () => {}, /faravan-launch: has arm64, needs arm64 \+ x86_64/],
-  ['an unlisted Mach-O (a native addon) is present', 'universal', async app => writeFile(join(app, 'Contents/Resources/faravan/node_modules/tool/addon.node'), fatMachO([machO('arm64'), machO('x86_64')])), /addon\.node: Mach-O outside the signing inventory/],
+  ['a single-architecture bundle is checked as universal', 'arm64', async () => {}, /sparekin-launch: has arm64, needs arm64 \+ x86_64/],
+  ['an unlisted Mach-O (a native addon) is present', 'universal', async app => writeFile(join(app, 'Contents/Resources/sparekin/node_modules/tool/addon.node'), fatMachO([machO('arm64'), machO('x86_64')])), /addon\.node: Mach-O outside the signing inventory/],
   ['the icon is missing', 'universal', async app => rm(join(app, 'Contents/Resources/Faravan.icns')), /Contents\/Resources\/Faravan\.icns: missing/],
   ['the icon is not an icns file', 'universal', async app => writeFile(join(app, 'Contents/Resources/Faravan.icns'), 'png'), /Faravan\.icns: not an icns file/],
   ['a placeholder was left in Info.plist', 'universal', async app => writeFile(join(app, 'Contents/Info.plist'), (await readFile(join(app, 'Contents/Info.plist'), 'utf8')).replace('0.0.1', '@@VERSION@@')), /unfilled placeholder/],
-  ['the version disagrees with VERSION', 'universal', async app => writeFile(join(app, 'Contents/Resources/faravan/VERSION'), '9.9.9\n'), /CFBundleShortVersionString 0\.0\.1 but Resources\/faravan\/VERSION says 9\.9\.9/],
-  ['the CLI is not executable', 'universal', async app => chmod(join(app, 'Contents/MacOS/faravan'), 0o644), /Contents\/MacOS\/faravan: not executable/],
-  ['the CLI uses a system node', 'universal', async app => writeFile(join(app, 'Contents/MacOS/faravan'), '#!/usr/bin/env node\n', {mode: 0o755}), /Contents\/MacOS\/faravan: does not start the bundled runtime/],
+  ['the version disagrees with VERSION', 'universal', async app => writeFile(join(app, 'Contents/Resources/sparekin/VERSION'), '9.9.9\n'), /CFBundleShortVersionString 0\.0\.1 but Resources\/sparekin\/VERSION says 9\.9\.9/],
+  ['the CLI is not executable', 'universal', async app => chmod(join(app, 'Contents/MacOS/sparekin'), 0o644), /Contents\/MacOS\/sparekin: not executable/],
+  ['the CLI uses a system node', 'universal', async app => writeFile(join(app, 'Contents/MacOS/sparekin'), '#!/usr/bin/env node\n', {mode: 0o755}), /Contents\/MacOS\/sparekin: does not start the bundled runtime/],
   ['the Faravan PATH alias uses a system node', 'universal', async app => writeFile(join(app, 'Contents/MacOS/faravan'), '#!/usr/bin/env node\n', {mode: 0o755}), /Contents\/MacOS\/faravan: does not start the bundled runtime/],
   ['an unexpected file is in Contents/MacOS', 'universal', async app => writeFile(join(app, 'Contents/MacOS/notes.txt'), 'x'), /Contents\/MacOS\/notes\.txt: unexpected/],
-  ['the helper shares the app identity', 'universal', async app => { const p = join(app, 'Contents/Helpers/FaravanNotify.app/Contents/Info.plist'); await writeFile(p, (await readFile(p, 'utf8')).replace('com.faravan.app.notify', 'com.faravan.app')); }, /CFBundleIdentifier com\.faravan\.app, expected com\.faravan\.app\.notify/],
-  ['the bundle has the development runtime', 'universal', async app => writeFile(join(app, 'Contents/Resources/faravan/runtime/LICENSE'), 'development runtime, not for release\n'), /development Node runtime/],
+  ['the helper shares the app identity', 'universal', async app => { const p = join(app, 'Contents/Helpers/SparekinNotify.app/Contents/Info.plist'); await writeFile(p, (await readFile(p, 'utf8')).replace('com.sparekin.app.notify', 'com.sparekin.app')); }, /CFBundleIdentifier com\.sparekin\.app, expected com\.sparekin\.app\.notify/],
+  ['the bundle has the development runtime', 'universal', async app => writeFile(join(app, 'Contents/Resources/sparekin/runtime/LICENSE'), 'development runtime, not for release\n'), /development Node runtime/],
 ];
 for (const [name, arch, mutate, message] of verifyFailures) {
   test('verify-app fails when ' + name, {skip}, async t => {
@@ -234,8 +234,8 @@ test('staging uses no GNU-only tool options (BSD xargs, install and cp)', {skip}
   const piPayloadPath = join(w.dir, 'pi-payload.tgz');
   const piPayload = Buffer.from('pinned fixture payload');
   await writeFile(piPayloadPath, piPayload);
-  const files = {'bin/faravan': '#!/bin/sh\n', 'bin/faravan helper': '#!/bin/sh\n', 'lib/a.mjs': '', 'lib/v1/lending-prices.json': '{}',
-    'lib/v1/lending-kappa-calibration.json': '{}', 'lib/v1/telemetry/catalog.json': '{}', 'kits/k/f': '', 'profiles/faravan-docker.json': '{}',
+  const files = {'bin/sparekin': '#!/bin/sh\n', 'bin/sparekin helper': '#!/bin/sh\n', 'lib/a.mjs': '', 'lib/v1/lending-prices.json': '{}',
+    'lib/v1/lending-kappa-calibration.json': '{}', 'lib/v1/telemetry/catalog.json': '{}', 'kits/k/f': '', 'profiles/sparekin-docker.json': '{}',
     'kits/wf-pi/files/home/.faravan/pi-payload.sha256': createHash('sha256').update(piPayload).digest('hex') + '\n',
     'docs/protocol/job.schema.json': '{}', 'docs/security/credential-proxy-evidence.json': '{}', 'public/x.css': '',
     'coordinator/package.json': '{}', 'coordinator/package-lock.json': '{}',
@@ -250,8 +250,8 @@ test('staging uses no GNU-only tool options (BSD xargs, install and cp)', {skip}
     env: {...process.env, PATH: shims + delimiter + process.env.PATH, FARAVAN_PI_PAYLOAD:piPayloadPath},
   });
   assert.deepEqual(await readFile(join(dest, 'kits/wf-pi/files/home/.faravan/pi-payload.tgz')), piPayload);
-  assert.equal(await readFile(join(dest, 'bin/faravan helper'), 'utf8'), '#!/bin/sh\n', 'entry points with spaces are staged');
-  assert.equal((await stat(join(dest, 'bin/faravan helper'))).mode & 0o777, 0o755);
+  assert.equal(await readFile(join(dest, 'bin/sparekin helper'), 'utf8'), '#!/bin/sh\n', 'entry points with spaces are staged');
+  assert.equal((await stat(join(dest, 'bin/sparekin helper'))).mode & 0o777, 0o755);
   assert.equal(await readFile(join(dest, 'VERSION'), 'utf8'), '0.0.1\n');
   assert.equal(await readFile(join(dest, 'LICENSE.md'), 'utf8'), 'licence\n', 'the licence is staged');
   assert.equal(await readFile(join(dest,'lib/v1/lending-prices.json'),'utf8'),'{}','the runtime price catalog is staged');
@@ -259,19 +259,19 @@ test('staging uses no GNU-only tool options (BSD xargs, install and cp)', {skip}
 });
 
 const expectedSignPlan = app => [
-  {path:join(app,'Contents/Resources/faravan/runtime/bin/node'),entitlements:true},
-  {path:join(app,'Contents/Helpers/FaravanNotify.app'),entitlements:false},
-  {path:join(app,'Contents/MacOS/faravan-tray'),entitlements:false},
-  {path:join(app,'Contents/MacOS/faravan-process-identity'),entitlements:false},
-  {path:join(app,'Contents/MacOS/faravan-update-exchange'),entitlements:false},
-  {path:join(app,'Contents/MacOS/faravan'),entitlements:false},
+  {path:join(app,'Contents/Resources/sparekin/runtime/bin/node'),entitlements:true},
+  {path:join(app,'Contents/Helpers/SparekinNotify.app'),entitlements:false},
+  {path:join(app,'Contents/MacOS/sparekin-tray'),entitlements:false},
+  {path:join(app,'Contents/MacOS/sparekin-process-identity'),entitlements:false},
+  {path:join(app,'Contents/MacOS/sparekin-update-exchange'),entitlements:false},
+  {path:join(app,'Contents/MacOS/sparekin'),entitlements:false},
   {path:join(app,'Contents/MacOS/faravan'),entitlements:false},
   {path:app,entitlements:false},
 ];
 test('sign plan includes both approved CLI wrappers before the bundle with Node-only entitlements',()=>{
   const app=join(tmpdir(),'Faravan preview.app'),plan=signPlan(app);
   assert.deepEqual(plan,expectedSignPlan(app),'fixed inside-out inventory includes the rename alias and legacy CLI');
-  assert.deepEqual(plan.filter(item=>item.entitlements).map(item=>item.path),[join(app,'Contents/Resources/faravan/runtime/bin/node')]);
+  assert.deepEqual(plan.filter(item=>item.entitlements).map(item=>item.path),[join(app,'Contents/Resources/sparekin/runtime/bin/node')]);
 });
 test('sign-plan CLI prints both script wrappers as plain before the outer bundle',async()=>{
   const app=join(tmpdir(),'Faravan preview.app');
@@ -293,7 +293,7 @@ test('installed SDK oracle rejects escaped runtime, metadata and import entries 
   for (const kind of ['local', 'runtime-link', 'sdk-link', 'manifest-link', 'metadata-link', 'entry-link', 'entry-sibling']) {
     await t.test(kind, async () => {
       const base = join(dir, kind), app = join(base, 'Faravan.app');
-      const runtime = join(app, 'Contents/Resources/faravan');
+      const runtime = join(app, 'Contents/Resources/sparekin');
       const sdk = join(runtime, 'node_modules/@tnunamak/gozar');
       const outside = join(base, 'Faravan.app-outside');
       const marker = join(base, 'evaluated');
@@ -374,8 +374,8 @@ async function publicationFixture(t,mode,name='Faravan.app') {
     const code="\nconst fs=require('node:fs'),{spawnSync}=require('node:child_process');\nconst args=process.argv.slice(2),tool=TOOL,mode=MODE,app=APP,log=LOG;\nfs.appendFileSync(log,JSON.stringify([tool,...args])+'\\n');\nif(tool==='mv') {\n  const publication=args[1]===app&&!args[0].endsWith('/rollback/previous.app');\n  const backup=args[0]===app,restore=args[0].endsWith('/rollback/previous.app');\n  if((mode==='publish'||mode==='rollback')&&publication || mode==='backup'&&backup || mode==='rollback'&&restore)process.exit(71);\n}\nif(tool==='lipo'&&mode==='lipo')process.exit(72);\nif(tool==='node'&&args[1]==='verify'&&mode==='verify')process.exit(73);\nasync function main(){\n  if(tool==='lipo'&&mode==='held'&&!fs.existsSync(GATE)){\n    fs.writeFileSync(ENTERED,args[args.indexOf('-output')+1]);\n    const until=Date.now()+15000;\n    while(!fs.existsSync(GATE)){if(Date.now()>until)process.exit(74);await new Promise(r=>setTimeout(r,10));}\n  }\n  const r=spawnSync(REAL,args,{stdio:'inherit'});\n  if(r.error)throw r.error;\n  process.exit(r.status??1);\n}\nmain().catch(()=>process.exit(75));\n".replace('TOOL',JSON.stringify(tool)).replace('MODE',JSON.stringify(mode)).replace('APP',JSON.stringify(app)).replace('LOG',JSON.stringify(log)).replaceAll('GATE',JSON.stringify(gate)).replace('ENTERED',JSON.stringify(entered)).replace('REAL',JSON.stringify(tool==='mv'?realMv:tool==='lipo'?realLipo:process.execPath));
     await writeFile(join(shims,tool),'#!'+process.execPath+'\n'+code,{mode:0o755});
   }
-  const unheldEnv={...w.env,FARAVAN_BUILD_NODE:process.execPath};
-  w.env={...w.env,PATH:shims+delimiter+w.env.PATH,FARAVAN_BUILD_NODE:join(shims,'node')};
+  const unheldEnv={...w.env,SPAREKIN_BUILD_NODE:process.execPath};
+  w.env={...w.env,PATH:shims+delimiter+w.env.PATH,SPAREKIN_BUILD_NODE:join(shims,'node')};
   const scripts=join(w.dir,'copied packaging');await mkdir(scripts);
   for(const file of ['build-universal.sh','verify-app.sh','bundle-tool.mjs']) {
     await copyFile(join(root,'packaging/macos',file),join(scripts,file));
@@ -463,7 +463,7 @@ test('single-leg publisher refuses the universal publisher’s exact lock withou
     const outBefore=(await readdir(f.out)).sort();
     const contender=await result(run('bash',[join(mac,'build-app.sh'),f.out],{timeout:5000,env:{
       PATH:tools+delimiter+f.w.env.PATH,HOME:repo,PACKAGE_SOURCE_SHA:'3'.repeat(40),PACKAGE_VERSION:'1.0.0',
-      ARCH:'x64',FARAVAN_NODE_BIN:process.execPath,CONTENDER_STAGE_MARKER:forbidden,
+      ARCH:'x64',SPAREKIN_NODE_BIN:process.execPath,CONTENDER_STAGE_MARKER:forbidden,
     }}));
     assert.equal(contender.code,2,contender.stderr);
     assert.ok(contender.stderr.includes('build-app: another build owns '+lock+'; leave it alone until that build exits'));
@@ -501,7 +501,7 @@ done
 exit 78
 `;
   await writeFile(join(repo,'packaging/stage-app.sh'),shim,{mode:0o755});
-  const env={PATH:f.w.env.PATH,PACKAGE_SOURCE_SHA:'1'.repeat(40),FARAVAN_NODE_BIN:process.execPath};
+  const env={PATH:f.w.env.PATH,PACKAGE_SOURCE_SHA:'1'.repeat(40),SPAREKIN_NODE_BIN:process.execPath};
   const first=result(run('bash',[join(repo,'packaging/macos/build-app.sh'),f.out],{env,timeout:30000}));
   const lock=join(f.out,'.Faravan.build.lock');
   try {

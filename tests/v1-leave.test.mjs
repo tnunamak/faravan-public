@@ -9,7 +9,7 @@ import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 const opts = {timeout: 120000};
 const CIRCLE = '11111111-1111-4111-8111-111111111111';
 const keyPair = () => { const k = generateKeyPairSync('ed25519'); return {...k, pub: p.exportPublicKey(k.publicKey), id: p.fingerprint(k.publicKey)}; };
-const leavePayload = (key, extra = {}) => ({schema: 'faravan.leave.v1', circle: CIRCLE, key_id: key.id, issued_at: '2026-10-19T14:41:00Z', ...extra});
+const leavePayload = (key, extra = {}) => ({schema: 'sparekin.leave.v1', circle: CIRCLE, key_id: key.id, issued_at: '2026-10-19T14:41:00Z', ...extra});
 const memberIds = async (app, id) => (await app.device.rosterCache(id).get()).current.payload.members.map(m => m.key_id);
 
 test('a leave request is signed by the leaving device, in its own domain', () => {
@@ -20,7 +20,7 @@ test('a leave request is signed by the leaving device, in its own domain', () =>
   assert.equal(p.verifyEnvelope('cancellation', signed, a.pub).ok, false, 'a leave signature is not a cancellation');
   assert.equal(p.verifyEnvelope('leave', {...signed, payload: {...signed.payload, issued_at: '2026-10-20T00:00:00Z'}}, a.pub).ok, false, 'the time is signed');
   assert.throws(() => p.signEnvelope('leave', leavePayload(b), a.privateKey), /key_mismatch/, 'a device signs only for itself');
-  for (const bad of [{schema: 'faravan.leave.v2'}, {circle: 'nope'}, {issued_at: 'yesterday'}, {extra: 1}])
+  for (const bad of [{schema: 'sparekin.leave.v2'}, {circle: 'nope'}, {issued_at: 'yesterday'}, {extra: 1}])
     assert.throws(() => p.signEnvelope('leave', leavePayload(a, bad), a.privateKey), undefined, JSON.stringify(bad));
 });
 
@@ -84,9 +84,9 @@ test('an older coordinator without the route still lets the device leave locally
 test('the worked example in the spec is the golden device signing a leave', () => {
   const golden = JSON.parse(readFileSync(new URL('../docs/protocol/vectors/golden.json', import.meta.url)));
   const spec = readFileSync(new URL('../docs/protocol/v1.md', import.meta.url), 'utf8');
-  const block = [...spec.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])).find(v => v.payload?.schema === 'faravan.leave.v1');
+  const block = [...spec.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])).find(v => v.payload?.schema === 'sparekin.leave.v1');
   const key = p.privateKeyFromSeed(Buffer.from(golden.keys[1].seed_hex, 'hex'));
-  const rebuilt = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle: golden.objects.roster.envelope.payload.circle, key_id: golden.keys[1].fingerprint, issued_at: '2026-10-09T12:00:00Z'}, key);
+  const rebuilt = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle: golden.objects.roster.envelope.payload.circle, key_id: golden.keys[1].fingerprint, issued_at: '2026-10-09T12:00:00Z'}, key);
   assert.equal(p.canonicalize(block), p.canonicalize(rebuilt), 'the documented bytes are reproducible from the fixed test seed');
   assert.equal(p.verifyEnvelope('leave', block, golden.keys[1].public_key).ok, true);
 });

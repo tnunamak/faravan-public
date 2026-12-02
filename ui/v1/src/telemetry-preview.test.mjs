@@ -10,7 +10,7 @@ import {renderFixture, renderedText} from './render.test-helper.mjs';
 const state = (over = {}) => ({level: 'on', effective: 'on', reason: {kind: 'choice'}, region: null, notice: {shown: true, pending: false}, uploadable: true, endpoint_configured: true,
   version: '0.1.0', queued: {counts: 2, diagnostics: 0, quota: 1}, queued_bytes: 2048, upload: {}, ...over});
 // Bodies are kept as exact text, including spacing a JSON formatter would change.
-const BODY_A = '{"schema":"faravan-telemetry","schema_version":1,  "stream":"counts"}';
+const BODY_A = '{"schema":"federation-telemetry","schema_version":1,  "stream":"counts"}';
 const BODY_B = '{"stream":"quota",\n"records":[]}';
 const output = (over = {}) => ({state: state(), items: [
   {stream: 'counts', state: 'queued', at: '2026-10-21T10:00:00.000Z', bytes: 412, status: null, body: BODY_A},

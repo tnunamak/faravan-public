@@ -9,7 +9,7 @@ async function appHome() {
   const ownerUrl = new URL(harness.urls.owner);
   const token = harness.urls.tokens.owner;
   if (!token) throw new Error('The local harness URL has no session token.');
-  const response = await fetch(new URL('/api/folders', ownerUrl.origin), {headers:{'x-faravan-session-token':token}});
+  const response = await fetch(new URL('/api/folders', ownerUrl.origin), {headers:{'x-sparekin-session-token':token}});
   if (!response.ok) throw new Error('The local harness did not return its folder home.');
   const listing = await response.json();
   if (typeof listing.home !== 'string' || listing.path !== listing.home) throw new Error('The local harness returned an invalid folder home.');

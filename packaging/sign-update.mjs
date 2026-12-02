@@ -3,8 +3,8 @@
 // runs this with the existing private update key off CI, then publishes the pair.
 // This tool only writes files into --out; it uploads nothing.
 //
-//   node packaging/sign-update.mjs --tarball faravan_0.2.0_linux_amd64.tar.gz --version 0.2.0 \
-//        --key update-private.pem --out dist [--tarball-url https://.../faravan_0.2.0_linux_amd64.tar.gz] [--asset-map assets.json]
+//   node packaging/sign-update.mjs --tarball sparekin_0.2.0_linux_amd64.tar.gz --version 0.2.0 \
+//        --key update-private.pem --out dist [--tarball-url https://.../sparekin_0.2.0_linux_amd64.tar.gz] [--asset-map assets.json]
 // The optional asset map is a JSON array of {file,platform,arch,kind,channel,bundleId,url};
 // file paths are resolved relative to the map, and each named archive is hashed into the signature.
 //

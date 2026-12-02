@@ -1,4 +1,4 @@
-class Faravan < Formula
+class Sparekin < Formula
   desc "Local Faravan v1 app, web UI, and native tray helper"
   homepage "https://github.com/tnunamak/faravan"
   url "https://github.com/tnunamak/faravan/archive/refs/tags/v0.0.0.tar.gz"
@@ -15,20 +15,20 @@ class Faravan < Formula
     system Formula["node"].opt_bin/"npm", "ci", "--prefix", libexec,
       "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"
     (libexec/"docs/protocol").install Dir["docs/protocol/*.schema.json"]
-    (libexec/"profiles").install "profiles/faravan-docker.json"
-    (lib/"systemd/user").install "packaging/assets/faravan-app.service"
-    inreplace lib/"systemd/user/faravan-app.service", "/usr/bin/faravan", (opt_bin/"faravan").to_s
+    (libexec/"profiles").install "profiles/sparekin-docker.json"
+    (lib/"systemd/user").install "packaging/assets/sparekin-app.service"
+    inreplace lib/"systemd/user/sparekin-app.service", "/usr/bin/sparekin", (opt_bin/"sparekin").to_s
     cd "tray" do
-      system "go", "build", "-trimpath", "-o", libexec/"faravan-tray", "./cmd/faravan-tray"
+      system "go", "build", "-trimpath", "-o", libexec/"sparekin-tray", "./cmd/sparekin-tray"
       if OS.mac?
-        system "go", "build", "-trimpath", "-o", libexec/"bin/faravan-process-identity", "./cmd/faravan-process-identity"
+        system "go", "build", "-trimpath", "-o", libexec/"bin/sparekin-process-identity", "./cmd/sparekin-process-identity"
       end
     end
 
-    (bin/"faravan").write <<~EOS
+    (bin/"sparekin").write <<~EOS
       #!/bin/sh
       export PATH="#{libexec}:$PATH"
-      exec "#{Formula["node"].opt_bin}/node" "#{libexec}/bin/faravan" "$@"
+      exec "#{Formula["node"].opt_bin}/node" "#{libexec}/bin/sparekin" "$@"
     EOS
 
     (bin/"faravan").write <<~EOS
@@ -40,12 +40,12 @@ class Faravan < Formula
   end
 
   test do
-    help = shell_output("#{bin}/faravan --help")
+    help = shell_output("#{bin}/sparekin --help")
     assert_match(/usage: faravan/i, help)
     %w[app circle job mcp host].each { |verb| assert_match(/^  #{verb}(\s|$)/, help) }
     %w[index.html app.mjs app.css].each { |asset| assert_predicate libexec/"public/v1"/asset, :file? }
-    assert_predicate libexec/"faravan-tray", :executable?
-    assert_predicate libexec/"profiles/faravan-docker.json", :file?
+    assert_predicate libexec/"sparekin-tray", :executable?
+    assert_predicate libexec/"profiles/sparekin-docker.json", :file?
     cd libexec do
       system Formula["node"].opt_bin/"node", "--input-type=module", "--eval", <<~'JS'
         import assert from "node:assert/strict";
@@ -80,21 +80,21 @@ class Faravan < Formula
   end
 
   service do
-    run [Formula["node"].opt_bin/"node", opt_libexec/"lib/v1/resident.mjs", "--background", "--tray", opt_libexec/"faravan-tray"]
-    environment_variables FARAVAN_NO_BROWSER: "1"
+    run [Formula["node"].opt_bin/"node", opt_libexec/"lib/v1/resident.mjs", "--background", "--tray", opt_libexec/"sparekin-tray"]
+    environment_variables SPAREKIN_NO_BROWSER: "1"
     keep_alive successful_exit: false
     restart_delay 3
-    log_path var/"log/faravan.log"
-    error_log_path var/"log/faravan.log"
+    log_path var/"log/sparekin.log"
+    error_log_path var/"log/sparekin.log"
   end
 
   def caveats
     <<~EOS
       Start the local Faravan v1 app (as your normal user):
-        brew services start faravan
+        brew services start sparekin
 
       Open the local web app:
-        faravan
+        sparekin
     EOS
   end
 end

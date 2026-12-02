@@ -11,7 +11,7 @@ test('reconnecting past a 65 KiB event history replays completely and remains li
  }
  assert.ok(bytes>65*1024,'fixture must exceed the former replay cap');
  const last=events.at(-1).id,controller=new AbortController();t.after(()=>controller.abort());
- const response=await fetch(app.origin+'/api/events?after=0',{headers:{'x-faravan-session-token':app.token},signal:controller.signal});
+ const response=await fetch(app.origin+'/api/events?after=0',{headers:{'x-sparekin-session-token':app.token},signal:controller.signal});
  const reader=response.body.getReader();let text='';
  async function through(id) {while(!text.includes('id: '+id+'\n')) {const chunk=await reader.read();assert.equal(chunk.done,false,'live stream ended during replay');text+=Buffer.from(chunk.value).toString('utf8');}}
  await through(last);

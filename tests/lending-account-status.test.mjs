@@ -112,7 +112,7 @@ test('copy names the account: sign in again to it, its retry time, its identity 
 // Two accounts of one provider, each read from the host through its own key. A fake host reader answers per account.
 function hostLine(status, who) {
   const hours = h => new Date(Date.now() + h * 3600e3).toISOString();
-  return JSON.stringify({faravan_probe: 1, status, body: status === 200 ? {five_hour: {utilization: 10, resets_at: hours(2)},
+  return JSON.stringify({sparekin_probe: 1, status, body: status === 200 ? {five_hour: {utilization: 10, resets_at: hours(2)},
     seven_day: {utilization: 20, resets_at: hours(80)}, extra_usage: {is_enabled: false}} : {},
   ...(status === 200 ? {identity: {status: 200, account_sha256_16: who.repeat(16).slice(0, 16), email_sha256_16: who.repeat(16).slice(0, 16)},
     guest_auth: {loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty'}} : {})}) + '\n';

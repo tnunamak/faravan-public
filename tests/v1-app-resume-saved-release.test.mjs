@@ -609,7 +609,7 @@ for(const uncertain of [false,true])test((uncertain?'retried uncertain local Del
       const row={circle:decodeURIComponent(watch[1]),digest:'sha256:'+watch[2],after,aborted:false,reply:null};
       assert.equal(target.searchParams.get('wait'),'30');
       assert.match(after??'',/^sha256:[0-9a-f]{64}$/);
-      assert.ok(options.headers['Faravan-Proof']??options.headers['faravan-proof'],'watch carries a proof header');
+      assert.ok(options.headers['Sparekin-Proof']??options.headers['sparekin-proof'],'watch carries a proof header');
       return new Promise((resolve,reject)=>{
         const abort=()=>{row.aborted=true;
           if(!uncertain||row.digest!==deleted)reject(options.signal.reason);
@@ -626,7 +626,7 @@ for(const uncertain of [false,true])test((uncertain?'retried uncertain local Del
     const deletion=options.method==='POST'&&match(target.pathname,'delete');
     if(deletion){
       const digest='sha256:'+deletion[2];
-      assert.ok(options.headers['Faravan-Proof']??options.headers['faravan-proof'],'Delete carries a proof header');
+      assert.ok(options.headers['Sparekin-Proof']??options.headers['sparekin-proof'],'Delete carries a proof header');
       deletes.push({circle:decodeURIComponent(deletion[1]),digest});
       const key=options.headers['Idempotency-Key'];
       assert.ok(key,'Delete is bound to an operation key');

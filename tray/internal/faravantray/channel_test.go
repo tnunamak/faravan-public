@@ -12,7 +12,7 @@ func writeChannel(t *testing.T, path, id string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := `{"id":"` + id + `","name":"Faravan","dataFolder":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify","launchAgentLabel":"com.faravan.agent","linuxPrefix":"faravan"}`
+	content := `{"id":"` + id + `","name":"Faravan Preview","dataFolder":"Faravan Preview","bundleId":"com.sparekin.preview","helperBundleId":"com.sparekin.preview.notify","launchAgentLabel":"com.sparekin.preview.agent","linuxPrefix":"faravan-preview"}`
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -20,14 +20,14 @@ func writeChannel(t *testing.T, path, id string) {
 
 func TestChannelBesideFindsEachInstallLayout(t *testing.T) {
 	root := t.TempDir()
-	linux := filepath.Join(root, "usr", "lib", "faravan")
+	linux := filepath.Join(root, "usr", "lib", "sparekin")
 	writeChannel(t, filepath.Join(linux, "channel.json"), "preview-linux")
-	if got, err := channelBeside(filepath.Join(linux, "faravan-tray")); err != nil || got.ID != "preview-linux" {
+	if got, err := channelBeside(filepath.Join(linux, "sparekin-tray")); err != nil || got.ID != "preview-linux" {
 		t.Fatalf("linux tray read %q", got)
 	}
 	app := filepath.Join(root, "Faravan Preview.app", "Contents")
-	writeChannel(t, filepath.Join(app, "Resources", "faravan", "channel.json"), "preview-mac")
-	if got, err := channelBeside(filepath.Join(app, "MacOS", "faravan-tray")); err != nil || got.ID != "preview-mac" {
+	writeChannel(t, filepath.Join(app, "Resources", "sparekin", "channel.json"), "preview-mac")
+	if got, err := channelBeside(filepath.Join(app, "MacOS", "sparekin-tray")); err != nil || got.ID != "preview-mac" {
 		t.Fatalf("mac tray read %q", got)
 	}
 }
@@ -36,7 +36,7 @@ func TestChannelBesideIgnoresStrayParentFiles(t *testing.T) {
 	root := t.TempDir()
 	writeChannel(t, filepath.Join(root, "channel.json"), "stray")
 	writeChannel(t, filepath.Join(root, "Faravan.app", "channel.json"), "stray")
-	if got, err := channelBeside(filepath.Join(root, "Faravan.app", "Contents", "MacOS", "faravan-tray")); err != nil || got.ID != "" {
+	if got, err := channelBeside(filepath.Join(root, "Faravan.app", "Contents", "MacOS", "sparekin-tray")); err != nil || got.ID != "" {
 		t.Fatalf("stray channel.json was used: %q", got)
 	}
 }
@@ -104,24 +104,24 @@ func TestChannelRejectsEmbeddedControlsInEveryRequiredField(t *testing.T) {
 func TestChannelBesidePrefersExpectedMetadataAndRejectsWrongLayouts(t *testing.T) {
 	root := t.TempDir()
 	mac := filepath.Join(root, "App.app", "Contents", "MacOS")
-	resources := filepath.Join(root, "App.app", "Contents", "Resources", "faravan", "channel.json")
+	resources := filepath.Join(root, "App.app", "Contents", "Resources", "sparekin", "channel.json")
 	adjacent := filepath.Join(mac, "channel.json")
 	writeChannel(t, resources, "preview-mac")
 	writeChannel(t, adjacent, "preview-other")
-	if got, err := channelBeside(filepath.Join(mac, "faravan-tray")); err != nil || got.ID != "preview-mac" {
+	if got, err := channelBeside(filepath.Join(mac, "sparekin-tray")); err != nil || got.ID != "preview-mac" {
 		t.Fatalf("expected Resources channel did not win: %v, %v", got, err)
 	}
 	if err := os.Remove(resources); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := channelBeside(filepath.Join(mac, "faravan-tray")); err == nil {
+	if _, err := channelBeside(filepath.Join(mac, "sparekin-tray")); err == nil {
 		t.Fatal("wrong-layout-only candidate accepted")
 	}
 	writeChannel(t, resources, "preview-mac")
 	if err := os.WriteFile(resources, []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := channelBeside(filepath.Join(mac, "faravan-tray")); err == nil {
+	if _, err := channelBeside(filepath.Join(mac, "sparekin-tray")); err == nil {
 		t.Fatal("malformed expected candidate fell back")
 	}
 }

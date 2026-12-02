@@ -89,8 +89,8 @@ const file = (path, data = 'payload', options = {}) => ({ name: R + '/' + path, 
 const link = (path, target) => file(path, target, { mode: symlink });
 const basic = () => [
   file('Contents/Info.plist', '<plist/>'),
-  file('Contents/MacOS/faravan', 'synthetic executable', { mode: 0o100755 }),
-  file('Contents/Resources/faravan/runtime/bin/node', 'synthetic runtime', { method: 8 }),
+  file('Contents/MacOS/sparekin', 'synthetic executable', { mode: 0o100755 }),
+  file('Contents/Resources/sparekin/runtime/bin/node', 'synthetic runtime', { method: 8 }),
 ];
 async function refuses(recordsOrBuffer, options = {}, code) {
   let extractorCalls = 0;

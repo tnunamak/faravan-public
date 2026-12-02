@@ -15,7 +15,7 @@ export function dockerInstallVM({platform, remedy} = {}) {
   };
 }
 
-const COMMAND = /^(?:sudo|sbx|faravan|faravan|docker|brew|npm|git|curl|winget|systemctl)\s/;
+const COMMAND = /^(?:sudo|sbx|faravan|sparekin|docker|brew|npm|git|curl|winget|systemctl)\s/;
 const sentence = text => { const t = text.trim().replace(/[.:]+$/, ''); return t ? t[0].toUpperCase() + t.slice(1) + '.' : ''; };
 
 // Splits a checker's remedy into prose and copyable commands. Nothing is dropped: an unfamiliar remedy stays as prose.

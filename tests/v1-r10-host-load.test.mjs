@@ -60,7 +60,7 @@ test('R2: Sends and a Delete land while background reads have used up the ordina
 // Judge r10 R1: a saved copy served because the host was busy says so ("catching up"), never "unreachable"; the
 // host's own computer showed its own circle as unreachable.
 const busy=res=>{res.writeHead(429,{'content-type':'application/problem+json','retry-after':'0'});
-  res.end(JSON.stringify({type:'urn:faravan:problem:rate_limited',title:'rate limited',code:'rate_limited',status:429,retryable:true,outcome:'not_applied'}));return true;};
+  res.end(JSON.stringify({type:'urn:federation:problem:rate_limited',title:'rate limited',code:'rate_limited',status:429,retryable:true,outcome:'not_applied'}));return true;};
 test('R1: a busy host serves saved copies marked busy, never unreachable',{timeout:90000},async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
   const waiting=await api(owner.app,'/api/jobs',{method:'POST',body:jobInput(circle,'Still waiting')});

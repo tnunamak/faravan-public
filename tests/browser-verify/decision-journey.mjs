@@ -26,7 +26,7 @@ export const test = base.extend({decision:async ({browser}, use) => {
   let activeWindow = null, nextWindow = 0;
   let handler, store;
   const server = createServer((req, res) => {
-    const proof = req.headers['faravan-proof'];
+    const proof = req.headers['sparekin-proof'];
     const row = {method:req.method, path:new URL(req.url, 'http://127.0.0.1').pathname,
       device:proof ? JSON.parse(Buffer.from(proof, 'base64url')).payload.key_id : null,
       window:req.headers['x-test-decision-window'] ?? null};

@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
-PackageIdentifier: tnunamak.Faravan
+PackageIdentifier: tnunamak.Sparekin
 PackageVersion: 0.0.0
 PackageLocale: en-US
 Publisher: Alex Example
@@ -10,10 +10,10 @@ License: MIT
 LicenseUrl: https://raw.githubusercontent.com/tnunamak/faravan/main/LICENSE
 ShortDescription: Local Faravan app, browser UI, and tray helper.
 Description: Faravan runs a local app and tray helper for trusted collective contribution.
-Moniker: faravan
+Moniker: sparekin
 Tags:
 - ai
-- faravan
+- federation
 - docker
 - tray
 ManifestType: defaultLocale

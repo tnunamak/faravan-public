@@ -31,7 +31,7 @@ const ownerId = createHash('sha256').update('synthetic install owner').digest('h
 const ownerKey = createHash('sha256').update(fileURLToPath(new URL('../', import.meta.url)).replace(/\/$/, '')).digest('hex');
 mkdirSync(configHome(), {recursive:true});
 writeFileSync(join(configHome(), 'sbx-daemon-owner-' + ownerKey + '.json'), JSON.stringify({id:ownerId, executable:absoluteSbx}));
-const SBX = process.env.FARAVAN_SBX_BIN || 'sbx';
+const SBX = process.env.SPAREKIN_SBX_BIN || 'sbx';
 const legacyUnitName = () => `faravan-sbxd-${createHash('sha256').update(sbxChildEnv().HOME).digest('hex').slice(0, 12)}`;
 const unitName = () => `${legacyUnitName()}-${ownerId}`;
 
@@ -641,9 +641,9 @@ async function withStandIn(run) {
   for (const tool of ['systemctl','systemd-run']) await writeFile(join(stub.dir,tool), '#!/bin/sh\nexit 1\n', {mode:0o755});
   const savedPath = process.env.PATH;
   process.env.PATH = stub.dir + ':' + savedPath;
-  const saved = Object.fromEntries(['FARAVAN_SBX_BIN', 'FARAVAN_SBX_DAEMON_GATE', ...Object.keys(NO_BUS)].map((key) => [key, process.env[key]]));
+  const saved = Object.fromEntries(['SPAREKIN_SBX_BIN', 'FARAVAN_SBX_DAEMON_GATE', ...Object.keys(NO_BUS)].map((key) => [key, process.env[key]]));
   delete process.env.FARAVAN_SBX_DAEMON_GATE;
-  Object.assign(process.env, { FARAVAN_SBX_BIN: stub.bin, ...NO_BUS });
+  Object.assign(process.env, { SPAREKIN_SBX_BIN: stub.bin, ...NO_BUS });
   resetSbxDaemonGate();
   try { await run(stub); } finally {
     for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
@@ -702,15 +702,15 @@ test('the output stream refuses before spawning exec when the manager cannot be 
 
 for (const marker of [undefined, createHash('sha256').update(`stable\0${sbxChildEnv().HOME}`).digest('hex')]) {
   test(`a failed same-profile unit with ${marker ? 'another install marker' : 'no marker'} is refused`, async () => {
-    const previous=process.env.FARAVAN_SBX_BIN;
-    process.env.FARAVAN_SBX_BIN=absoluteSbx;
+    const previous=process.env.SPAREKIN_SBX_BIN;
+    process.env.SPAREKIN_SBX_BIN=absoluteSbx;
     try {
       const fake = host({unit:'failed'});
       fake.state.environment = Object.entries(credentialStoreEnv(sbxChildEnv().HOME, 'linux')).map(([k,v]) => `${k}=${v}`).join(' ') + (marker ? ` FARAVAN_SBXD_OWNER_ID=${marker}` : '');
       const runCommand=(command,args,options)=>fake.runCommand(command===absoluteSbx?SBX:command,args,options);
       assert.equal((await startSbxDaemon({runCommand,...START})).status, 'systemd_unit_conflict');
       assert.equal(fake.lines().some(line => line.includes('reset-failed') || line.startsWith('systemd-run --user')), false);
-    } finally {if(previous===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previous;}
+    } finally {if(previous===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previous;}
   });
 }
 test('a prepared legacy sandbox cannot launch an agent through exec', async () => {
@@ -777,10 +777,10 @@ test('a degraded manager can reuse only its active owned service', async () => {
 
 // The default Linux preview profile keeps its data in a folder with spaces in its name.
 async function withSpacedDataHome(run) {
-  const saved = { FARAVAN_HOME: process.env.FARAVAN_HOME };
+  const saved = { FARAVAN_HOME: process.env.FARAVAN_HOME, SPAREKIN_HOME: process.env.SPAREKIN_HOME };
   const dataHome = mkdtempSync(join(tmpdir(), 'Faravan Preview '));
   writeFileSync(join(dataHome, 'sbx-daemon-owner-' + ownerKey + '.json'), JSON.stringify({id:ownerId, executable:absoluteSbx}));
-  process.env.FARAVAN_HOME = dataHome;
+  process.env.FARAVAN_HOME = dataHome; delete process.env.SPAREKIN_HOME;
   try { await run(dataHome); }
   finally {
     for (const [name, value] of Object.entries(saved)) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
@@ -947,7 +947,7 @@ async function launchManagedHandle(backend, handle) {
   const stub=await standIn();
   const record=join(configHome(),'sbx-daemon-owner-'+ownerKey+'.json');
   const previous=await readFile(record,'utf8');
-  const savedPath=process.env.PATH, savedBin=process.env.FARAVAN_SBX_BIN;
+  const savedPath=process.env.PATH, savedBin=process.env.SPAREKIN_SBX_BIN;
   await writeFile(join(stub.dir,'daemon'),'setInterval(()=>{},1000);');
   const fakeDaemon=spawn(process.execPath,['daemon','start'],{argv0:'sbx',cwd:stub.dir,env:{...process.env,...sbxChildEnv()},stdio:'ignore'});
   await new Promise((resolve,reject)=>{fakeDaemon.once('spawn',resolve);fakeDaemon.once('error',reject);});
@@ -960,10 +960,10 @@ async function launchManagedHandle(backend, handle) {
   await writeFile(join(stub.dir,'properties'),shown);
   await writeFile(join(stub.dir,'systemctl'),`#!/bin/sh\ncase "$2" in is-system-running) echo running ;; show) cat "${stub.dir}/properties" ;; *) exit 99 ;; esac\n`,{mode:0o755});
   await writeFile(join(stub.dir,'systemd-run'),'#!/bin/sh\nexit 99\n',{mode:0o755});
-  process.env.PATH=stub.dir+':'+savedPath;process.env.FARAVAN_SBX_BIN=stub.bin;
+  process.env.PATH=stub.dir+':'+savedPath;process.env.SPAREKIN_SBX_BIN=stub.bin;
   Object.assign(handle,testSbxRuntimeFields());
   try { await backend._runJobCommand(handle,['exec',handle.sandbox_id,'--','true'],()=>{},{agentRun:true}); }
-  finally { fakeDaemon.kill();await new Promise(resolve=>fakeDaemon.once('close',resolve));process.env.PATH=savedPath;if(savedBin===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=savedBin;await writeFile(record,previous);await rm(stub.dir,{recursive:true,force:true});Object.assign(handle,testSbxRuntimeFields()); }
+  finally { fakeDaemon.kill();await new Promise(resolve=>fakeDaemon.once('close',resolve));process.env.PATH=savedPath;if(savedBin===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=savedBin;await writeFile(record,previous);await rm(stub.dir,{recursive:true,force:true});Object.assign(handle,testSbxRuntimeFields()); }
 }
 
 
@@ -1015,14 +1015,14 @@ test('the next verified start refreshes a moved executable while retaining the o
 });
 
 test('a missing next-launch executable has its own status', async () => {
-  const previous=process.env.FARAVAN_SBX_BIN;
+  const previous=process.env.SPAREKIN_SBX_BIN;
   const fake=host();
-  process.env.FARAVAN_SBX_BIN='/nonexistent/sbx';
+  process.env.SPAREKIN_SBX_BIN='/nonexistent/sbx';
   try {
     const runCommand=(command,args,options)=>fake.runCommand(command==='/nonexistent/sbx'?SBX:command,args,options);
     assert.equal((await startSbxDaemon({runCommand,...START})).status,'pinned_executable_missing');
     assert.equal(fake.calls.some(call=>call.command==='systemd-run' && call.args[0]==='--user'),false);
-  } finally {if(previous===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previous;}
+  } finally {if(previous===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previous;}
 });
 
 
@@ -1040,13 +1040,13 @@ test('automatic start never mints a new identity over a live daemon with a lost 
 
 for (const reason of ['daemon_not_managed','legacy_daemon_drain_only']) {
   test(`${reason} gives the isolated-home path, never a stop command`, async () => {
-    const saved=Object.fromEntries(['FARAVAN_SBX_HOME','FARAVAN_SBX_BIN'].map(key=>[key,process.env[key]]));
+    const saved=Object.fromEntries(['FARAVAN_SBX_HOME','SPAREKIN_SBX_BIN'].map(key=>[key,process.env[key]]));
     const home=join(fixtureBinDir,'sandbox home');
     process.env.FARAVAN_SBX_HOME=home;
-    process.env.FARAVAN_SBX_BIN=join(fixtureBinDir,'sbx');
+    process.env.SPAREKIN_SBX_BIN=join(fixtureBinDir,'sbx');
     try {
       const fake=host({daemon:'running',listing:[{name:'wf-existing',status:'running'}]});
-      const runCommand=(command,args,options)=>fake.runCommand(command===process.env.FARAVAN_SBX_BIN?SBX:command,args,options);
+      const runCommand=(command,args,options)=>fake.runCommand(command===process.env.SPAREKIN_SBX_BIN?SBX:command,args,options);
       const inspectDaemons=async()=>reason==='daemon_not_managed'?[]:[{pid:4242,environ:sbxChildEnv()}];
       const message="Sandbox daemon ownership could not be proven for sandbox HOME '"+home+"'. Another Faravan install or tool may use this daemon, so Faravan leaves it running. To give this install its own sandbox daemon, set FARAVAN_SBX_HOME to an empty folder only this install uses, then restart Faravan.";
       await assert.rejects(ensureSbxDaemon({runCommand,...START,inspectDaemons,commandArgs:['run','--name','wf-new']}),error=>{
@@ -1249,7 +1249,7 @@ for(const gitDiff of [false,true])test(`executor drains ${gitDiff?'diff':'tar'} 
   const commands=[];
   const backend=new DockerSbxBackend({runCommand:async args=>{
     await ensureSbxDaemon({runCommand:fake.runCommand,...START,commandArgs:args});commands.push(args);
-    return result({stdout:args.at(-1)?.includes('rev-parse')?`FARAVAN_BASE ${'a'.repeat(40)} ${'b'.repeat(40)}`:'agent output'});
+    return result({stdout:args.at(-1)?.includes('rev-parse')?`SPAREKIN_BASE ${'a'.repeat(40)} ${'b'.repeat(40)}`:'agent output'});
   },streamOutput:async function*(current){
     await ensureSbxDaemon({runCommand:fake.runCommand,...START,commandArgs:['exec','-w','/workspace','-e','CODEX_HOME=/guest',current.sandbox_id,'--','cat']});
     yield Buffer.from('collected output');
@@ -1273,7 +1273,7 @@ for(const gitDiff of [false,true])test(`executor drains ${gitDiff?'diff':'tar'} 
   const outcome=await runJob({backend,jobSpec,gitDiff});
   assert.equal(outcome.collected[0].bytes_content.toString(),'collected output');
   assert.equal(outcome.candidate.format,gitDiff?'diff':'tree');
-  assert.ok(commands.some(args=>args[0]==='exec'&&args.includes('-w')&&args.includes('-e')&&args.at(-1).includes(gitDiff?'faravan-git-diff':'tar czf')));
+  assert.ok(commands.some(args=>args[0]==='exec'&&args.includes('-w')&&args.includes('-e')&&args.at(-1).includes(gitDiff?'sparekin-git-diff':'tar czf')));
   assert.ok(commands.some(args=>args[0]==='stop'));
   assert.ok(commands.some(args=>args[0]==='rm'));
 });
@@ -1310,7 +1310,7 @@ for(const platformName of ['darwin','linux'])test(`daemon startup initializes ow
 // A receipted create of this job, so recovery must read the sandbox listing.
 async function receiptedRow(jobId,ownerScope) {
   const directory=await mkdtemp(join(tmpdir(),'wf-recovery-journal-')),id=randomUUID(),name='wf-'+randomBytes(8).toString('hex');
-  const scratch=join(process.env.FARAVAN_SCRATCH_ROOT||tmpdir(),'wf-job-'+name+'-'+randomUUID());
+  const scratch=join(process.env.SPAREKIN_SCRATCH_ROOT||tmpdir(),'wf-job-'+name+'-'+randomUUID());
   await writeFile(join(directory,id+'.json'),JSON.stringify({ ...testSbxRuntimeFields(undefined,process.execPath),version:2,_cleanupId:id,owner_scope:ownerScope,sbx_home:sbxChildEnv().HOME,job_id:jobId,sandbox_id:name,scratch_dir:scratch,
     create:'dispatched',compute_created:true,create_settled:true,compute_stopped:false,data_cleanup:'owned',policy_cleanup:'owned'}));
   return directory;

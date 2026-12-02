@@ -13,7 +13,7 @@ const keys = golden.keys.map(k => p.privateKeyFromSeed(Buffer.from(k.seed_hex, '
 const pub = golden.keys.map(k => k.public_key);
 const clone = value => structuredClone(value);
 const rawSign = (kind, payload, key = keys[0]) => {
-  const bytes = Buffer.concat([Buffer.from('faravan/' + kind + '/v1\0'), createHash('sha256').update(p.canonicalize(payload)).digest()]);
+  const bytes = Buffer.concat([Buffer.from('sparekin/' + kind + '/v1\0'), createHash('sha256').update(p.canonicalize(payload)).digest()]);
   return {payload, signature: {algorithm: 'Ed25519', key_id: p.fingerprint(createPublicKey(key)), value: sign(null, bytes, key).toString('base64url')}};
 };
 function requestJob(runRequest = {schemaVersion: 1, models: 'any', effortId: null}, over = {}) {

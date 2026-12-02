@@ -387,7 +387,7 @@ test('P9 crash recovery removes a leftover check sandbox and its Git helper thro
   t.after(() => rm(directory, { recursive: true, force: true }));
   const check = 'wf-' + 'c'.repeat(16), helper = 'wf-' + 'd'.repeat(16);
   for (const [jobId, name] of [['job-3-check', check], ['job-3-check-git', helper]])
-    await writeCreateReceipt(directory, { jobId, name, ownerScope: sandboxOwnerScope(), home: _internal.sbxHome(), scratchRoot: process.env.FARAVAN_SCRATCH_ROOT || tmpdir() });
+    await writeCreateReceipt(directory, { jobId, name, ownerScope: sandboxOwnerScope(), home: _internal.sbxHome(), scratchRoot: process.env.SPAREKIN_SCRATCH_ROOT || tmpdir() });
   // Names derived from the job are never authority to remove a sandbox.
   let listing = [check, helper, testSandboxName('job-3-check'), testSandboxName('job-3-check-git'), 'wf-unrelated'];
   const backend = new DockerSbxBackend({ cleanupDirectory: directory, runCommand: async args => {
@@ -560,10 +560,10 @@ test('typed output checks rebuild the original source and add only the returned 
   const e=emulator(t);
   const source=async dir=>{
     await materialize(dir);
-    await writeFile(join(dir,'check_test.sh'),'[ "$(cat faravan-output/answer.txt)" = 42 ]\n');
+    await writeFile(join(dir,'check_test.sh'),'[ "$(cat sparekin-output/answer.txt)" = 42 ]\n');
   };
-  const result=await runJob({jobSpec:job("mkdir -p faravan-output; printf 42 > faravan-output/answer.txt; printf 'exit 1\\n' > check_test.sh"),
-    backend:e.backend,materializeSource:source,outputDir:'faravan-output'});
+  const result=await runJob({jobSpec:job("mkdir -p sparekin-output; printf 42 > sparekin-output/answer.txt; printf 'exit 1\\n' > check_test.sh"),
+    backend:e.backend,materializeSource:source,outputDir:'sparekin-output'});
   assert.equal(result.checks[0].exit,0,'check sees original tests and the returned output');
   assert.equal(result.checks[0].skipped,undefined);
   assert.deepEqual(result.checks[0].changed_test_files,[],'source edits outside the returned folder are not applied');
@@ -575,11 +575,11 @@ test('typed Git output checks clone the source again and extract outputs inside 
   e.backend.prepareCheck=(agent,options)=>{checkOptions=options;return prepare(agent,options);};
   e.backend.cloneGitSource=async handle=>{
     clones++;const repo=join(handle.scratch_dir,'repo');await mkdir(repo);await materialize(repo);
-    await writeFile(join(repo,'check_test.sh'),'[ "$(cat faravan-output/answer.txt)" = 42 ]\n');
+    await writeFile(join(repo,'check_test.sh'),'[ "$(cat sparekin-output/answer.txt)" = 42 ]\n');
     for(const args of [['init','-q'],['add','.'],['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-qm','source']])assert.equal(spawnSync('git',args,{cwd:repo,env:{...process.env,...GIT_ENV}}).status,0);
   };
-  const result=await runJob({jobSpec:job('cd repo && mkdir -p faravan-output && printf 42 > faravan-output/answer.txt'),
-    backend:e.backend,cloneGitSource:{url:'https://github.com/example/test.git',commit:'1'.repeat(40)},outputDir:'faravan-output'});
+  const result=await runJob({jobSpec:job('cd repo && mkdir -p sparekin-output && printf 42 > sparekin-output/answer.txt'),
+    backend:e.backend,cloneGitSource:{url:'https://github.com/example/test.git',commit:'1'.repeat(40)},outputDir:'sparekin-output'});
   assert.equal(clones,2);assert.equal(checkOptions.cloneSource,true);
   assert.equal(result.checks[0].exit,0);assert.equal(result.checks[0].skipped,undefined);
 });

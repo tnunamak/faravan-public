@@ -238,7 +238,7 @@ async function accounts(t, { busy = false, busyOn = 'claude', sandboxDown = fals
   t.after(async () => { controller.abort(); for (const s of sbx.live.values()) s.run?.resolve(); await loop.catch(() => {}); });
   if(busy)await until(()=>sbx.runs.length===1,'the job runs');
   // The same shape of probe the app's readiness reads (a standard job from someone else).
-  const probe = { author: 'faravan-readiness-probe', circle: f.job.payload.circle, requirements: structuredClone(f.job.payload.requirements),
+  const probe = { author: 'sparekin-readiness-probe', circle: f.job.payload.circle, requirements: structuredClone(f.job.payload.requirements),
     expires_at: new Date(f.clock.now() + 86400000).toISOString() };
   return { f, pool, sbx, storage, probe, setIdentity: (next) => { current = identity(next); } };
 }

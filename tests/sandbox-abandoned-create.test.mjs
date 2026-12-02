@@ -10,9 +10,9 @@ import {sandboxDeadlineClock,sandboxDeadlineUnit} from '../lib/sandbox-deadline.
 import {appFixture,syntheticBackend,api,waitFor} from './helpers/v1-app-fixture.mjs';
 
 function fixture(t,{count=16,root=fs.mkdtempSync(path.join(os.tmpdir(),'abandoned-create-')),directory=path.join(root,'profile','v1','sandbox-cleanup')}={}) {
-  const prior=process.env.FARAVAN_SCRATCH_ROOT,scratch=path.join(root,'scratch');
-  process.env.FARAVAN_SCRATCH_ROOT=scratch;fs.mkdirSync(scratch,{recursive:true});fs.mkdirSync(directory,{recursive:true});
-  t.after(()=>{if(prior===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=prior;fs.rmSync(root,{recursive:true,force:true});});
+  const prior=process.env.SPAREKIN_SCRATCH_ROOT,scratch=path.join(root,'scratch');
+  process.env.SPAREKIN_SCRATCH_ROOT=scratch;fs.mkdirSync(scratch,{recursive:true});fs.mkdirSync(directory,{recursive:true});
+  t.after(()=>{if(prior===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=prior;fs.rmSync(root,{recursive:true,force:true});});
   const clock=sandboxDeadlineClock(),sbx=fileSbx(root),transport=sbx.run;
   sbx.run=async(args,options)=>args[0]==='policy'&&args[1]==='ls'
     ?{code:0,stdout:JSON.stringify({rules:[...sbx.policy.state.globalRules,...Object.values(sbx.policy.state.sandboxes).flat()]}),stderr:''}:transport(args,options);

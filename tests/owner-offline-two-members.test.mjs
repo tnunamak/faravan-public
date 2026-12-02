@@ -51,7 +51,7 @@ test('default send probes an idle member, pins retries, and saves nothing when n
   assert.equal((await ops.submit(input)).jobDigest,sent.jobDigest,'completed draft keeps its saved home without probing');
   const before=(await store.entries()).length;
   await assert.rejects(()=>ops.submit({...input,draftId:'nobody-answers',prompt:'Nobody answers'}),/No computer in this circle can be reached right now\./);
-  const refused=await api(w.borrower.app,'/api/jobs',{method:'POST',status:409,headers:{'faravan-confirm':'yes'},
+  const refused=await api(w.borrower.app,'/api/jobs',{method:'POST',status:409,headers:{'sparekin-confirm':'yes'},
     body:{...input,draftId:undefined,draft_id:'nobody-api',prompt:'Nobody answers from the app'}});
   assert.equal(refused.message,'No computer in this circle can be reached right now.');
   assert.equal(refused.action,undefined);
@@ -147,7 +147,7 @@ test('changed folder files download from the member home with the owner offline'
   const w=await members(t),folder=join(w.f.root,'member-folder');
   await mkdir(folder);await writeFile(join(folder,'notes.txt'),'old\n');
   w.incumbent.down();
-  const sent=await api(w.borrower.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:w.circle.id,repo:{path:folder},
+  const sent=await api(w.borrower.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:w.circle.id,repo:{path:folder},
     prompt:'Update notes',harness:'codex',designated_member:w.lenderId,send_anyway:true}});
   const client=await w.lender.app.device.memberClient(w.circle.id,w.lenderId);
   await advertise(w.lender.app.device,w.circle.id,w.lenderId);
@@ -158,7 +158,7 @@ test('changed folder files download from the member home with the owner offline'
   const patch=Buffer.from('diff --git a/notes.txt b/notes.txt\n--- a/notes.txt\n+++ b/notes.txt\n@@ -1 +1 @@\n-old\n+new\n');
   await complete(client,claim.attempt,job,w.lenderId,client,{candidate:patch,mediaType:'text/x-diff'});
   const response=await boundedFetch(w.borrower.app.origin+'/api/jobs/'+sent.jobDigest+'/changed-files?circle='+w.circle.id,
-    {headers:{'x-faravan-session-token':w.borrower.app.token}});
+    {headers:{'x-sparekin-session-token':w.borrower.app.token}});
   assert.equal(response.status,200,await response.clone().text());
   const zip=Buffer.from(await response.arrayBuffer());
   assert.equal(zip.readUInt32LE(0),0x04034b50);
@@ -276,7 +276,7 @@ for(const outcome of ['result','Stop','borrower Stop'])test('the lender app retu
   const requestStart=w.realRequests.length;
   const ops=w.ops(),input={...w.input('App runs with the owner already gone'),git:undefined,noSource:true,result:{kind:'message'},
     designated_member:undefined,harness:'codex',runRequest:{schemaVersion:1,models:[{providerId:'codex',modelId:'example-model'}],effortId:'high'}};
-  const submitted=await api(w.borrower.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:input});
+  const submitted=await api(w.borrower.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:input});
   await w.lender.app.device.probeHost(w.circle.id);
   await enteredHold;
   if(outcome==='result'){
@@ -324,10 +324,10 @@ async function complete(client,attempt,job,executor,uploader=client,{candidate=r
   const transcript=Buffer.from('{"synthetic":true}\n');
   const ref=async(bytes,type)=>uploader.uploadArtifact(bytes,type);
   const at=iso(seconds());
-  return client.completeAttempt(attempt,{schema:'faravan.result.v1',circle:job.circle,job_digest:p.digest(job),
+  return client.completeAttempt(attempt,{schema:'sparekin.result.v1',circle:job.circle,job_digest:p.digest(job),
     attempt_id:attempt.attempt_id,generation:attempt.generation,executor,roster_epoch:job.roster_epoch,submitted_at:at,
     candidate:await ref(candidate,mediaType),transcript:await ref(transcript,'application/x-ndjson'),
-    receipt:{schema:'faravan.receipt.v1',self_reported:true,harness:'codex',harness_version:'test',model:attempt.selection.modelId,selection:attempt.selection,
+    receipt:{schema:'sparekin.receipt.v1',self_reported:true,harness:'codex',harness_version:'test',model:attempt.selection.modelId,selection:attempt.selection,
       backend:'synthetic',candidate_format:mediaType==='text/x-diff'?'diff':'tree',...(mediaType==='text/x-diff'?{diffstat:{files:1,insertions:1,deletions:1}}:{}),limits_applied:job.requirements.limits,egress_applied:job.requirements.egress,
       capabilities_applied:job.requirements.capabilities,started_at:at,finished_at:at,duration_ms:0,source:job.source}});
 }
@@ -409,7 +409,7 @@ test('a pending send with a lost acknowledgement recovers after borrower restart
   let drop=true;const sends=[];
   w.lender.app.memberListener.server.prependListener('request',(req,res)=>{
     if(req.method!=='POST'||!req.url.endsWith('/jobs'))return;
-    const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload;
+    const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload;
     sends.push({body:proof.body_digest,key:req.headers['idempotency-key']});
     const end=res.end.bind(res);
     res.end=(...args)=>drop&&res.statusCode>=200&&res.statusCode<300?(res.destroy(),res):end(...args);

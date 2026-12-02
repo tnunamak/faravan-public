@@ -1,5 +1,5 @@
 import './helpers/no-browser.mjs';
-// The macOS launch supervisor (lib/v1/macos-launch.mjs). Faravan.app's native faravan-launch runs it with a pipe as
+// The macOS launch supervisor (lib/v1/macos-launch.mjs). Faravan.app's native sparekin-launch runs it with a pipe as
 // standard input. The unit tests inject every boundary. The process tests run the real module and the real app in a
 // temporary home, with a shell script in place of the tray. Linux runs them; Finder, LaunchServices and logout need a Mac.
 import test from 'node:test';
@@ -16,7 +16,7 @@ import * as macLaunch from '../lib/v1/macos-launch.mjs';
 
 const MODULE = fileURLToPath(new URL('../lib/v1/macos-launch.mjs', import.meta.url));
 const SWIFT = fileURLToPath(new URL('../packaging/macos/launcher/main.swift', import.meta.url));
-const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 const busy = () => Object.assign(new Error('busy'), {code:'lock_busy'});
 const FOUND = {origin:'http://127.0.0.1:4100', token:'session-secret', pid:4242};
 const HANDOFF = 'http://127.0.0.1:4100/auth/handoff?code=once';
@@ -40,7 +40,7 @@ function io(overrides = {}) {
   const calls = {opened:[], trays:[], started:0, released:0, handoffs:0};
   const owner = deferred();
   const base = {
-    home:'/home/someone/.faravan', trayPath:'/Apps/Faravan.app/Contents/MacOS/faravan-tray', background:false,
+    home:'/home/someone/.sparekin', trayPath:'/Apps/Faravan.app/Contents/MacOS/sparekin-tray', background:false,
     ownerGone:owner.promise,
     acquireLock:async () => () => { calls.released++; },
     discover:async () => null,
@@ -243,7 +243,7 @@ test('the Mac plist explains Local Network access for circle hosts', () => {
 });
 
 test('launch arguments: --background and --open-only, an absolute --tray, and the -psn argument Finder may add', () => {
-  assert.deepEqual(parseLaunchArgs(['--tray', '/A B/faravan-tray']), {background:false, openOnly:false, trayPath:'/A B/faravan-tray'});
+  assert.deepEqual(parseLaunchArgs(['--tray', '/A B/sparekin-tray']), {background:false, openOnly:false, trayPath:'/A B/sparekin-tray'});
   assert.deepEqual(parseLaunchArgs(['--background', '-psn_0_1234', '--tray', '/x/t']), {background:true, openOnly:false, trayPath:'/x/t'});
   assert.deepEqual(parseLaunchArgs(['--open-only']), {background:false, openOnly:true, trayPath:null});
   for (const bad of [['--tray'], ['--tray', 'relative/t'], ['--port', '1'], ['extra']]) assert.throws(() => parseLaunchArgs(bad), /usage/i, bad.join(' '));
@@ -465,7 +465,7 @@ test('G08 installed resident entrypoint replaces real app and tray deaths and ho
   await waitFor(()=>Number(readFileSync(join(s.dir,'tray.pid'),'utf8'))!==trayPid);
   const replacement=s.record();
   const response=await fetch('http://127.0.0.1:'+replacement.port+'/api/shutdown',{
-    method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':replacement.token},body:'{}'});
+    method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':replacement.token},body:'{}'});
   assert.equal(response.status,202);
   await exited;
   assert.equal(JSON.parse(readFileSync(join(s.home,'v1','resident-intent.json'),'utf8')).quit,true);
@@ -499,7 +499,7 @@ test('the handoff request uses the session token header, and only a same-origin 
 
 test('the native launcher and this module agree on the bundle contract', () => {
   const swift = readFileSync(SWIFT, 'utf8');
-  for (const part of ['Resources/faravan/runtime/bin/node', 'Resources/faravan/lib/v1/macos-launch.mjs', 'MacOS/faravan-tray',
+  for (const part of ['Resources/sparekin/runtime/bin/node', 'Resources/sparekin/lib/v1/macos-launch.mjs', 'MacOS/sparekin-tray',
     '"--tray"', '"--background"', '"--open-only"', 'applicationShouldTerminate', 'applicationShouldHandleReopen', 'SIGTERM'])
     assert.ok(swift.includes(part), 'main.swift: ' + part);
   assert.equal(/\bkill\s*\(/.test(swift), false, 'the launcher ends its child by closing the owner pipe, never by a signal');
@@ -532,10 +532,10 @@ function scratch(t) {
   t.after(() => rmSync(dir, {recursive:true, force:true}));
   const tray = join(dir, 'tray.sh'), trayLog = join(dir, 'tray.log');
   // Like the real tray when owned: run until standard input ends, then quit.
-  writeFileSync(tray, `#!/bin/sh\necho "start $FARAVAN_TRAY_OWNER" >> '${trayLog}'\ncat > /dev/null\necho eof >> '${trayLog}'\n`, {mode:0o755});
+  writeFileSync(tray, `#!/bin/sh\necho "start $SPAREKIN_TRAY_OWNER" >> '${trayLog}'\ncat > /dev/null\necho eof >> '${trayLog}'\n`, {mode:0o755});
   const home = join(dir, 'home');
   const sbx=join(dir,'sbx');writeFileSync(sbx,'#!/bin/sh\nexit 1\n',{mode:0o755});
-  const env = {...process.env, HOME:dir, FARAVAN_SBX_BIN:sbx, FARAVAN_HOME:home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_NO_BROWSER:'1'};
+  const env = {...process.env, HOME:dir, SPAREKIN_SBX_BIN:sbx, SPAREKIN_HOME:home, SPAREKIN_NO_AUTOSTART:'1', SPAREKIN_NO_BROWSER:'1'};
   delete env.DBUS_SESSION_BUS_ADDRESS;
   return {dir, tray, trayLog, home, env, record:() => JSON.parse(readFileSync(join(home, 'v1', 'app.json'), 'utf8'))};
 }
@@ -557,7 +557,7 @@ function launch(s, args, stdio = ['pipe', 'pipe', 'pipe']) {
 const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 function startupProbeStub(s, {naturalMs, probe, done, cancelStarted, cancelAck, release}) {
-  writeFileSync(s.env.FARAVAN_SBX_BIN, '#!'+process.execPath+'\n'+`
+  writeFileSync(s.env.SPAREKIN_SBX_BIN, '#!'+process.execPath+'\n'+`
     const fs=require('node:fs');
     if(process.argv[2]==='version'){console.log('sbx version 0.48.0');}
     else if(process.argv[2]==='run' && process.argv[3]==='--help'){
@@ -700,7 +700,7 @@ test('process: a closed owner pipe drains the owned app and the tray, removes di
 
 test('process: Force Quit of the native launcher (SIGKILL, no handler runs) still ends the backend and tray', {timeout:60000}, async t => {
   const s = scratch(t);
-  // Stand-in for faravan-launch: holds the only write end of the supervisor's input, then is killed outright.
+  // Stand-in for sparekin-launch: holds the only write end of the supervisor's input, then is killed outright.
   const holder = spawn(process.execPath, ['-e', `
     const c=require('node:child_process').spawn(process.execPath,${JSON.stringify([MODULE, ...supervisorArgs(['--background', '--tray', s.tray])])},{stdio:['pipe','ignore','ignore']});
     console.log(c.pid);setInterval(()=>{},1000);`], {env:s.env, stdio:['ignore', 'pipe', 'ignore']});
@@ -720,7 +720,7 @@ test('process: tray Quit path, POST /api/shutdown, ends the launcher without kil
   t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
   await waitFor(() => s.record().pid === child.pid && lines(s.trayLog).length === 1);
   const {port, token} = s.record();
-  const response = await fetch('http://127.0.0.1:' + port + '/api/shutdown', {method:'POST', headers:{'x-faravan-session-token':token, 'content-type':'application/json'}, body:'{}'});
+  const response = await fetch('http://127.0.0.1:' + port + '/api/shutdown', {method:'POST', headers:{'x-sparekin-session-token':token, 'content-type':'application/json'}, body:'{}'});
   assert.equal(response.status, 202);
   const [code] = await once(child, 'exit');
   assert.equal(code, 0, child.output());
@@ -775,7 +775,7 @@ test('managed snapshots reject unknown pipe, parent, reused tray and changing bi
   const {managedProcessSnapshot}=await import('../lib/v1/macos-launch.mjs');
   const tray={pid:333,exitCode:null,signalCode:null},birth={boot:'darwin:fixture',start:'42',state:'live'};
   const options={appPath:'/Applications/Faravan.app',tray,pid:111,parentPid:222,pipeOwned:async()=>true,
-    readParentExecutable:async()=>'/Applications/Faravan.app/Contents/MacOS/faravan-launch',readBirth:async()=>birth};
+    readParentExecutable:async()=>'/Applications/Faravan.app/Contents/MacOS/sparekin-launch',readBirth:async()=>birth};
   assert.deepEqual((await managedProcessSnapshot(options)).map(x=>x.role),['app','native','tray']);
   await assert.rejects(managedProcessSnapshot({...options,pipeOwned:async()=>false}));
   await assert.rejects(managedProcessSnapshot({...options,readParentExecutable:async()=>'/other'}));
@@ -792,8 +792,8 @@ test('busy recovery exclusion does not capture process owners or start a helper'
   const {mkdtemp,mkdir,writeFile,rm,realpath}=await import('node:fs/promises');
   const {prepareManagedRecovery}=await import('../lib/v1/macos-update-recovery.mjs');
   const root=await mkdtemp(join(await realpath('/tmp'),'rb-'));t.after(()=>rm(root,{recursive:true,force:true}));
-  const appPath=join(root,'Faravan.app'),home=join(root,'home'),identity={appPath,version:'1.0.2',channel:'faravan',bundleId:'com.example'};
-  await mkdir(home);await writeFile(appPath+'.update-journal.json',JSON.stringify({schema:1,id:'11111111-1111-1111-1111-111111111111',appPath,home,channel:'faravan',bundleId:'com.example',version:'1.0.2',previousVersion:'1.0.1',phase:'starting'}),{mode:0o600});
+  const appPath=join(root,'Faravan.app'),home=join(root,'home'),identity={appPath,version:'1.0.2',channel:'stable',bundleId:'com.example'};
+  await mkdir(home);await writeFile(appPath+'.update-journal.json',JSON.stringify({schema:1,id:'11111111-1111-1111-1111-111111111111',appPath,home,channel:'stable',bundleId:'com.example',version:'1.0.2',previousVersion:'1.0.1',phase:'starting'}),{mode:0o600});
   let touched=false, entered=false;const result=await prepareManagedRecovery({home,identity,exclusive:async()=>{entered=true;return null;},snapshot:async()=>{touched=true;},prepare:async()=>{touched=true;}});
   assert.equal(result,null);assert.equal(entered,true);assert.equal(touched,false);
 });
@@ -878,7 +878,7 @@ test('J4-3 managed context reads the replacement tray',async()=>{
     assert.equal(typeof current,'function');assert.equal(current(),f.calls.trays[1].child);
     current().pid=334;
     const owners=await macLaunch.managedProcessSnapshot({appPath:'/Applications/Faravan.app',tray:current(),pid:111,parentPid:222,
-      pipeOwned:async()=>true,readParentExecutable:async()=>'/Applications/Faravan.app/Contents/MacOS/faravan-launch',
+      pipeOwned:async()=>true,readParentExecutable:async()=>'/Applications/Faravan.app/Contents/MacOS/sparekin-launch',
       readBirth:async()=>({boot:'darwin:fixture',start:'42',state:'live'})});
     assert.equal(owners.find(x=>x.role==='tray').pid,334);
   }
@@ -909,8 +909,8 @@ test('J4-6 transient recovery helper preparation retries under admission exclusi
   const {mkdtemp,mkdir,writeFile,rm,realpath}=await import('node:fs/promises');
   const {prepareManagedRecovery}=await import('../lib/v1/macos-update-recovery.mjs');
   const root=await mkdtemp(join(await realpath('/tmp'),'rr-'));t.after(()=>rm(root,{recursive:true,force:true}));
-  const appPath=join(root,'Faravan.app'),home=join(root,'home'),identity={appPath,version:'1.0.2',channel:'faravan',bundleId:'com.example'};
-  await mkdir(home);await writeFile(appPath+'.update-journal.json',JSON.stringify({schema:1,id:'11111111-1111-1111-1111-111111111111',appPath,home,channel:'faravan',bundleId:'com.example',version:'1.0.2',previousVersion:'1.0.1',phase:'starting'}),{mode:0o600});
+  const appPath=join(root,'Faravan.app'),home=join(root,'home'),identity={appPath,version:'1.0.2',channel:'stable',bundleId:'com.example'};
+  await mkdir(home);await writeFile(appPath+'.update-journal.json',JSON.stringify({schema:1,id:'11111111-1111-1111-1111-111111111111',appPath,home,channel:'stable',bundleId:'com.example',version:'1.0.2',previousVersion:'1.0.1',phase:'starting'}),{mode:0o600});
   let calls=0,held=false,ticket;
   const f=io({onOwnedReady:async({signal})=>{
     ticket=await prepareManagedRecovery({home,identity,signal,snapshot:async()=>[],exclusive:async()=>{assert.equal(held,false);held=true;return ()=>{held=false;};},

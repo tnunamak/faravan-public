@@ -156,14 +156,14 @@ for (const [label, state] of STATES) {
 
   test(`a repaired policy saved while lending was ${label} is not resumed when an update-boot hold is released`, {timeout: 120000}, async t => {
     const {f, file, home} = await runningLenderThenEdit(t, s => { state(s); s.limits.lendingPolicy = policyOf(s); s.limits.lendingPolicy.warningPct = 150; });
-    const identity = {appPath: join(f.root, 'Faravan.app'), version: '1.0.2', channel: 'faravan', bundleId: 'com.example.app'};
+    const identity = {appPath: join(f.root, 'Faravan.app'), version: '1.0.2', channel: 'stable', bundleId: 'com.example.app'};
     const request = {schema: 1, transactionId: BOOT_ID, home, journalPath: identity.appPath + '.update-journal.json', ...identity, expiresAt: Date.now() + 300000};
     await writeMacUpdateBoot(request);
     const journal = phase => writeFile(request.journalPath, JSON.stringify({schema: 1, id: BOOT_ID, appPath: identity.appPath, home,
       channel: identity.channel, bundleId: identity.bundleId, version: identity.version, previousVersion: '1.0.1', phase}), {mode: 0o600});
     await journal('starting');
     const before = f.networkTrace.filter(x => x.device === 'lender' && x.route?.includes('claim-next')).length;
-    const restarted = await f.start('lender', {updateBootIdentity: identity, faravanVersion: identity.version, updateBootPollMs: 20});
+    const restarted = await f.start('lender', {updateBootIdentity: identity, sparekinVersion: identity.version, updateBootPollMs: 20});
     await journal('committed');
     await waitFor(async () => !(await api(restarted.app, '/api/updates')).updateHold, 'the boot hold releases');
     await quiet(300);

@@ -14,7 +14,7 @@ test('the update gate defers for unfinished work in any account row and passes w
   const idles=[];
   const updater={startDelayMs:20,intervalMs:20,check:async()=>({current:'1.0.0',manifest:null}),
     async tick({idle}){idles.push(idle);return 'none';}};
-  const {home}=await f.start('gate',{updater,faravanVersion:'1.0.0'});
+  const {home}=await f.start('gate',{updater,sparekinVersion:'1.0.0'});
   const counters=join(home,'v1','app-counters.json');
   const next=async()=>{const seen=idles.length;
     for(let i=0;i<400&&idles.length<seen+3;i++)await new Promise(r=>setTimeout(r,10));

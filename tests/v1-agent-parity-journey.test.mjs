@@ -84,7 +84,7 @@ test('an agent can do the whole borrower journey on the job the app shows, with 
   const cliRefused = await cli(client, ['jobs', 'submit', '--input', JSON.stringify(send)]);
   assert.equal(cliRefused.code, 6, 'the CLI refuses a send without --yes');
   assert.equal(cliRefused.out.code, 'confirmation_required');
-  assert.equal((await ops('jobs.submit', send, {}, 428)).code, 'confirmation_required', 'HTTP refuses a send without Faravan-Confirm');
+  assert.equal((await ops('jobs.submit', send, {}, 428)).code, 'confirmation_required', 'HTTP refuses a send without Sparekin-Confirm');
   assert.deepEqual(await jobsSent(), [], 'no refused send created a job');
   const sent = await mcp.data('jobs_submit', {...send, ...refused.structuredContent.confirmation_input, confirm:true});
   const digest = sent.jobDigest;
@@ -93,7 +93,7 @@ test('an agent can do the whole borrower journey on the job the app shows, with 
   /** Progress: the app route, MCP, the CLI and HTTP give one answer, a value or the same problem code. */
   const sameProgress = async step => {
     const query = {digest, circle:circle.id};
-    const route = await boundedFetch(owner.app.origin + jobPath(digest) + '/progress?circle=' + encodeURIComponent(circle.id), {headers:{'x-faravan-session-token':owner.app.token}});
+    const route = await boundedFetch(owner.app.origin + jobPath(digest) + '/progress?circle=' + encodeURIComponent(circle.id), {headers:{'x-sparekin-session-token':owner.app.token}});
     const appAnswer = await route.json(), appOk = route.ok;
     const expected = appOk ? appAnswer : {code:appAnswer.code};
     const viaMcp = await mcp.call('jobs_progress', query);
@@ -101,7 +101,7 @@ test('an agent can do the whole borrower journey on the job the app shows, with 
     const viaCli = await cli(client, ['jobs', 'progress', digest, '--circle', circle.id]);
     assert.deepEqual(viaCli.code === 0 ? viaCli.out : {code:viaCli.out.code}, expected, step + ': CLI progress');
     const viaHttp = await boundedFetch(owner.app.origin + '/api/ops/jobs.progress', {method:'POST', body:JSON.stringify(query),
-      headers:{'x-faravan-session-token':owner.app.token, 'content-type':'application/json'}});
+      headers:{'x-sparekin-session-token':owner.app.token, 'content-type':'application/json'}});
     const httpAnswer = await viaHttp.json();
     assert.equal(viaHttp.status, route.status, step + ': HTTP progress status');
     assert.deepEqual(viaHttp.ok ? httpAnswer : {code:httpAnswer.code}, expected, step + ': HTTP progress');

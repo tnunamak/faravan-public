@@ -12,7 +12,7 @@ import {parseQueuedRecord} from '../lib/v1/telemetry/posthog.mjs';
 import { parseRecord } from '../lib/v1/telemetry/catalog.mjs';
 
 const options = {timeout: 120000};
-const ops = (app, id, body = {}, headers = {}) => fetch(app.origin + '/api/ops/' + id, {method: 'POST', headers: {'x-faravan-session-token': app.token, 'content-type': 'application/json', ...headers}, body: JSON.stringify(body)});
+const ops = (app, id, body = {}, headers = {}) => fetch(app.origin + '/api/ops/' + id, {method: 'POST', headers: {'x-sparekin-session-token': app.token, 'content-type': 'application/json', ...headers}, body: JSON.stringify(body)});
 
 test('a journey on the real app shows its entries in telemetry.preview, every record valid and none holding private text', options, async t => {
   const x = await telemetryApp(t, {extra: {pollMs: 250}});
@@ -74,7 +74,7 @@ test('acknowledging the telemetry notice cannot widen a saved Settings Off choic
   const clock = manualClock(Date.now());
   const extra = {
     version: RELEASE, clock: {now: clock.now}, telemetryTransport: transport,
-    env: {...process.env, FARAVAN_NO_TELEMETRY: '0', DO_NOT_TRACK: '0'},
+    env: {...process.env, FARAVAN_NO_TELEMETRY: '0', SPAREKIN_NO_TELEMETRY: '0', DO_NOT_TRACK: '0'},
     telemetryOptions: {remoteFactory: catalogRemoteFactory, tripwire: async () => null, random: () => 0},
   };
   const first = await f.start('owner', extra);

@@ -24,7 +24,7 @@ export async function startHarness() {
     // Folder browsing and provider discovery must stay inside this synthetic computer's home.
     env: {...process.env, HOME:home, CODEX_HOME:join(home,'codex'), CLAUDE_CONFIG_DIR:join(home,'claude'),
       XDG_CONFIG_HOME:join(home,'config'), XDG_DATA_HOME:join(home,'data'), XDG_CACHE_HOME:join(home,'cache'),
-      FARAVAN_NO_BROWSER: '1', DISPLAY: '', WAYLAND_DISPLAY: ''}});
+      SPAREKIN_NO_BROWSER: '1', DISPLAY: '', WAYLAND_DISPLAY: ''}});
   const stop = async () => {
     try { if (child.pid && child.exitCode === null && child.signalCode === null) {
       const exited=once(child,'exit'); if (child.kill('SIGTERM')) await exited;

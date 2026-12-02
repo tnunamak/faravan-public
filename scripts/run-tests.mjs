@@ -28,7 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TESTS = join(ROOT, 'tests');
 const CLI_GUARD = join(ROOT, 'scripts', 'test-cli-guard.mjs');
 export function createFakeCommands(parent = tmpdir()) {
-  const dir = mkdtempSync(join(parent, 'faravan-fake-cli-'));
+  const dir = mkdtempSync(join(parent, 'sparekin-fake-cli-'));
   for (const name of CLI_NAMES) writeFileSync(join(dir, name),
     '#!/bin/sh\nprintf \'TEST_FAKE_CLI: unavailable\\n\' >&2\nexit 127\n', { mode: 0o755 });
   return dir;
@@ -146,7 +146,7 @@ export function runJob(job, { dir, fileTimeoutMs, stallMs = STALL_MS, scratch = 
     if (shortHome) {
       initializeFixtureHome(shortHome);
       env.FARAVAN_SBX_SHORT_HOME_BASE = shortHome;
-      delete env.FARAVAN_TEST_HOME;
+      delete env.FEDERATION_TEST_HOME;
     }
     const ownedFakeDir = fakeDir ? null : createFakeCommands();
     env.TEST_CLI_FAKE_DIR = fakeDir ?? ownedFakeDir;
@@ -254,7 +254,7 @@ async function main() {
   const dir = join(ROOT, 'test-artifacts', 'node-tests');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const scratch = root ? mkdtempSync(join(root, 'faravan-tests-')) : null;
+  const scratch = root ? mkdtempSync(join(root, 'sparekin-tests-')) : null;
   let cleanupPending = false;
   if (scratch) process.on('exit', () => {
     if (!cleanupPending) rmSync(scratch, { recursive: true, force: true });

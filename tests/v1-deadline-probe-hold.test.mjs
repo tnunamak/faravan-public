@@ -11,7 +11,7 @@ const probeUrl=process.env.FARAVAN_DEADLINE_PROBE_BASE
   :new URL('../lib/v1/lending-probe.mjs',import.meta.url);
 const {createLendingProbe,sanitizeProbeFailure}=await import(probeUrl.href);
 const at=1_000_000;
-const good=()=>({stdout:JSON.stringify({faravan_probe:1,status:200,body:{rate_limit:{allowed:true,limit_reached:false,
+const good=()=>({stdout:JSON.stringify({sparekin_probe:1,status:200,body:{rate_limit:{allowed:true,limit_reached:false,
   primary_window:{used_percent:20,limit_window_seconds:604800,reset_at:2000000},secondary_window:null}}})});
 
 test('recovery refusal reports a hold, never a sandbox-start failure or ledger write',async()=>{

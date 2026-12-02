@@ -25,7 +25,7 @@ test('assuming existing agent ports, lending selection needs confirmation before
   assert.equal(await runOp('agents.select', input, {...ctx, confirmed: true}), response);
   assert.deepEqual(calls, [['POST', '/api/agents/synthetic-agent', {
     query: undefined, body: {useForLending: true}, signal: undefined,
-    headers: {'faravan-confirm': 'yes'},
+    headers: {'sparekin-confirm': 'yes'},
   }]]);
   // Confirmation is not authentication; the real app must still authorize this route.
 });

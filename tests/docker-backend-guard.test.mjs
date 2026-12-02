@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { DockerSbxBackend as RealDockerSbxBackend, normalizeLendingBudget } from '../lib/docker-backend.mjs';
 import { jobCommand as claudeJobCommand } from '../lib/harnesses/claude-code-subscription.adapter.mjs';
-import { claudeHeadroomUsd, claudeMaxBudgetUsd } from '../lib/faravan-guard-host.mjs';
+import { claudeHeadroomUsd, claudeMaxBudgetUsd } from '../lib/sparekin-guard-host.mjs';
 
 const runtimeHash = createHash('sha256').update(readFileSync(process.execPath)).digest('hex');
 const FIXTURES = fileURLToPath(new URL('./fixtures/guard/', import.meta.url));
@@ -26,14 +26,14 @@ const FIXTURES = fileURLToPath(new URL('./fixtures/guard/', import.meta.url));
  */
 class DockerSbxBackend extends RealDockerSbxBackend {
   constructor(options = {}) {
-    const home=path.join(process.env.FARAVAN_SCRATCH_ROOT??process.env.FARAVAN_TEST_HOME,'profile');
+    const home=path.join(process.env.SPAREKIN_SCRATCH_ROOT??process.env.FEDERATION_TEST_HOME,'profile');
     super({home,cleanupDirectory:path.join(home,'v1/sandbox-cleanup'),...options, guestRuntime: async () => ({node:process.execPath, sha256:runtimeHash}) });
   }
   assertActive(handle,options={}) {return super.assertActive(handle,{...options,guestCommand:false});}
   async _dispatchProtected(handle,signal,launch) {await this.assertActive(handle);signal?.throwIfAborted();return launch();}
   async _runJobCommand(handle, args, ...rest) {
     const mapped = args.map(arg => arg.replace(/\/tmp\/faravan-runtime-[a-f0-9]{64}\/node/g, process.execPath));
-    if (args[0] === 'exec' && args.includes('mkdir') && args.at(-1).startsWith('/tmp/faravan-guard-')) {
+    if (args[0] === 'exec' && args.includes('mkdir') && args.at(-1).startsWith('/tmp/sparekin-guard-')) {
       const result = await super._runJobCommand(handle, mapped, ...rest);
       if (result.code !== 0) process.stderr.write(`guard fixture mkdir failed: exit=${result.code} stderr=${JSON.stringify(result.stderr || '')}\n`);
       return result;
@@ -59,36 +59,36 @@ async function localGuest() {
     "const strip = (p) => p.replace(/^[^:/]+:/, '');",
     "if (args[0] === 'exec') {",
     "  const argv = args.slice(args.indexOf('--') + 1);",
-    "  const child = spawn(argv[0], argv.slice(1), { stdio: ['ignore', 'inherit', 'pipe'], detached: true, env: { ...process.env, HOME: dir + '/home', FARAVAN_HOME: dir + '/home/.faravan', CODEX_HOME: dir + '/home/.codex', CLAUDE_CONFIG_DIR: dir + '/home/.claude' } });",
+    "  const child = spawn(argv[0], argv.slice(1), { stdio: ['ignore', 'inherit', 'pipe'], detached: true, env: { ...process.env, HOME: dir + '/home', SPAREKIN_HOME: dir + '/home/.sparekin', CODEX_HOME: dir + '/home/.codex', CLAUDE_CONFIG_DIR: dir + '/home/.claude' } });",
     "  let stderrRemainder = ''; let duplicateSent = false;",
-    "  child.stderr.on('data', chunk => { process.stderr.write(chunk); if (duplicateSent || !fs.existsSync(dir + '/duplicate-started')) return; stderrRemainder += chunk.toString(); const lines = stderrRemainder.split('\\n'); stderrRemainder = lines.pop(); for (const line of lines) { if (!duplicateSent && line.startsWith('{\\\"type\\\":\\\"faravan.started\\\"')) { process.stderr.write(line + '\\n'); fs.writeFileSync(dir + '/duplicate-sent', ''); duplicateSent = true; } } });",
+    "  child.stderr.on('data', chunk => { process.stderr.write(chunk); if (duplicateSent || !fs.existsSync(dir + '/duplicate-started')) return; stderrRemainder += chunk.toString(); const lines = stderrRemainder.split('\\n'); stderrRemainder = lines.pop(); for (const line of lines) { if (!duplicateSent && line.startsWith('{\\\"type\\\":\\\"sparekin.started\\\"')) { process.stderr.write(line + '\\n'); fs.writeFileSync(dir + '/duplicate-sent', ''); duplicateSent = true; } } });",
     "  fs.appendFileSync(dir + '/pids', child.pid + '\\n');",
     "  child.on('exit', (code, signal) => process.exit(code ?? 137));",
     "} else if (args[0] === 'cp') {",
     "  fs.copyFileSync(strip(args[1]), strip(args[2]));",
     "} else if (args[0] === 'stop') {",
-    "  for (const line of fs.readFileSync(dir + '/argv.jsonl', 'utf8').trim().split(String.fromCharCode(10))) { const a = JSON.parse(line), ctl = a[0] === 'exec' && a.includes('mkdir') ? a.at(-1) : ''; if (!new RegExp('^/tmp/faravan-guard-[0-9a-f]{16}/ctl$').test(ctl)) continue; try { process.kill(-Number(fs.readFileSync(ctl + '/agent.pgid', 'utf8')), 'SIGKILL'); } catch {} }",
+    "  for (const line of fs.readFileSync(dir + '/argv.jsonl', 'utf8').trim().split(String.fromCharCode(10))) { const a = JSON.parse(line), ctl = a[0] === 'exec' && a.includes('mkdir') ? a.at(-1) : ''; if (!new RegExp('^/tmp/sparekin-guard-[0-9a-f]{16}/ctl$').test(ctl)) continue; try { process.kill(-Number(fs.readFileSync(ctl + '/agent.pgid', 'utf8')), 'SIGKILL'); } catch {} }",
     "  for (const pid of (fs.existsSync(dir + '/pids') ? fs.readFileSync(dir + '/pids', 'utf8') : '').split('\\n').filter(Boolean)) { try { process.kill(-Number(pid), 'SIGKILL'); } catch {} }",
     "} else if (args[0] === 'ls') { console.log('[]'); }",
   ].join('\n'), { mode: 0o755 });
-  const previous = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = bin;
-  const previousScratch = process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT = path.join(dir, 'scratch');
+  const previous = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = bin;
+  const previousScratch = process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT = path.join(dir, 'scratch');
   return {
     dir, work, home,
     duplicateStarted: () => writeFile(path.join(dir, 'duplicate-started'), ''),
     duplicateWasSent: () => existsSync(path.join(dir, 'duplicate-sent')),
     argv: async () => (await readFile(path.join(dir, 'argv.jsonl'), 'utf8')).trim().split('\n').map((line) => JSON.parse(line)),
     cleanup: async () => {
-      if (previous === undefined) delete process.env.FARAVAN_SBX_BIN; else process.env.FARAVAN_SBX_BIN = previous;
-      if (previousScratch === undefined) delete process.env.FARAVAN_SCRATCH_ROOT; else process.env.FARAVAN_SCRATCH_ROOT = previousScratch;
+      if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN; else process.env.SPAREKIN_SBX_BIN = previous;
+      if (previousScratch === undefined) delete process.env.SPAREKIN_SCRATCH_ROOT; else process.env.SPAREKIN_SCRATCH_ROOT = previousScratch;
       for (const pid of (existsSync(path.join(dir, 'pids')) ? await readFile(path.join(dir, 'pids'), 'utf8') : '').split('\n').filter(Boolean)) { try { process.kill(-Number(pid), 'SIGKILL'); } catch { /* gone */ } }
       // The local "guest" is this machine: remove the guard directories the backend made under /tmp.
       const made = existsSync(path.join(dir, 'argv.jsonl')) ? (await readFile(path.join(dir, 'argv.jsonl'), 'utf8')).trim().split('\n').map((line) => JSON.parse(line)) : [];
       for (const args of made) {
         const target = args[0] === 'exec' && args.includes('mkdir') ? args.at(-1) : null;
-        if (target && /^\/tmp\/faravan-guard-[0-9a-f]{16}\/ctl$/.test(target)) {
+        if (target && /^\/tmp\/sparekin-guard-[0-9a-f]{16}\/ctl$/.test(target)) {
           try { process.kill(-Number(await readFile(path.join(target,'agent.pgid'),'utf8')), 'SIGKILL'); } catch { /* gone */ }
           await rm(path.dirname(target), { recursive: true, force: true, maxRetries:5, retryDelay:50 });
         }
@@ -231,7 +231,7 @@ test('host process death before durable acknowledgement cannot start the agent',
       const backend=new DockerSbxBackend({guardTimings:{heartbeat_ms:100},guestRuntime:async()=>({node:process.execPath,sha256:runtimeHash})});
       backend.assertActive=async()=>{};backend._dispatchProtected=async(_h,s,launch)=>{s?.throwIfAborted();return launch();};
       const original=backend._runJobCommand.bind(backend);
-      backend._runJobCommand=(handle,args,...rest)=>args.at(-1).includes('faravan-runtime-')&&!args.at(-1).includes('faravan-guard-') ? Promise.resolve({code:0,stdout:'',stderr:''}) : original(handle,args.map(a=>a.replaceAll('/tmp/faravan-runtime-'+runtimeHash+'/node',process.execPath)),...rest);
+      backend._runJobCommand=(handle,args,...rest)=>args.at(-1).includes('faravan-runtime-')&&!args.at(-1).includes('sparekin-guard-') ? Promise.resolve({code:0,stdout:'',stderr:''}) : original(handle,args.map(a=>a.replaceAll('/tmp/faravan-runtime-'+runtimeHash+'/node',process.execPath)),...rest);
       const handle={...testSbxRuntimeFields(),backend_id:'docker-sbx',job_id:'job-guard',sandbox_id:'wf-guard-test',scratch_dir:${JSON.stringify(guest.work)},
         _entrypoint:${JSON.stringify('cd '+guest.work+' && '+fake('fake-claude.mjs','finish'))},
         _deadline:{controller:new AbortController(),expired:false,handles:new Set(),endsAt:performance.now()+600000}};
@@ -261,7 +261,7 @@ test('a Claude budget stop resolves with the stop record, keeps the work, and ke
     assert.ok(beats.length >= 1);
     assert.equal(starts, 1, 'the guest entrypoint spawn signal is reported once');
     for (const text of [logged.join(''), handle._lastExecStdout, handle._lastExecStderr]) {
-      assert.doesNotMatch(text, /rate_limit_event|faravan\.|utilization|unifiedWindows/);
+      assert.doesNotMatch(text, /rate_limit_event|sparekin\.|utilization|unifiedWindows/);
     }
     assert.match(handle._lastExecStdout, /"type":"result"/);
     assert.equal(handle._execution.stop, undefined, 'nothing lender-private enters the public execution record');
@@ -348,7 +348,7 @@ test('Codex under the guard: live meter readings and a credit budget stop with t
     assert.deepEqual(meters[0].windows, [{ window_id: 'codex:10080', window_minutes: 10080, used_pct: 33, resets_at: '2026-10-27T06:32:06.000Z' }]);
     assert.ok(existsSync(path.join(guest.work, 'interrupted.txt')));
     assert.equal(handle._lending.readings.length, meters.length, 'readings stay on the handle as the lender\'s local record');
-    assert.doesNotMatch(handle._lastExecStdout + handle._lastExecStderr, /rate_limits|plan_type|balance|faravan\./, 'no rollout or account line reaches the transcript');
+    assert.doesNotMatch(handle._lastExecStdout + handle._lastExecStderr, /rate_limits|plan_type|balance|sparekin\./, 'no rollout or account line reaches the transcript');
     assert.ok(!(await guest.argv()).some((args) => args[0] === 'cp' && args[1].includes('.codex')), 'the rollout is never copied out');
   } finally { await guest.cleanup(); }
 });
@@ -407,7 +407,7 @@ test('wrong-nonce and replayed started events never become meter readings', { ti
   try {
     const backend = new DockerSbxBackend({ guardTimings: fastTimings });
     await guest.duplicateStarted();
-    const forged = 'echo \'{"type":"faravan.started","v":1,"seq":99,"at":"2026-10-28T00:00:00.000Z","nonce":"00000000000000000000000000000000"}\' >&2; ';
+    const forged = 'echo \'{"type":"sparekin.started","v":1,"seq":99,"at":"2026-10-28T00:00:00.000Z","nonce":"00000000000000000000000000000000"}\' >&2; ';
     const handle = handleFor(guest, forged + fake('fake-claude.mjs', 'finish'));
     const meters = [];
     let starts=0;
@@ -420,7 +420,7 @@ test('wrong-nonce and replayed started events never become meter readings', { ti
     assert.ok(meters.every((entry) => entry.type === 'meter' && entry.seq !== 99));
     assert.ok(handle._lending.readings.every((entry) => entry.type === 'meter' && entry.seq !== 99));
     assert.equal(handle._lending.meter?.type, 'meter');
-    assert.doesNotMatch(handle._lastExecStderr, /faravan/);
+    assert.doesNotMatch(handle._lastExecStderr, /sparekin/);
   } finally { await guest.cleanup(); }
 });
 
@@ -578,8 +578,8 @@ test('destroy waits for independent delayed removal proof and refuses unknown li
       return {code:0,stdout:'',stderr:''};
     }});
     const h={job_id:'owned-proof',scratch_dir:dir};
-    const previousScratch=process.env.FARAVAN_SCRATCH_ROOT;
-    process.env.FARAVAN_SCRATCH_ROOT=path.join(dir,'scratch');
+    const previousScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+    process.env.SPAREKIN_SCRATCH_ROOT=path.join(dir,'scratch');
     // Removal is judged through the record of this dispatch's own create, once the sandbox was seen.
     recordCreated(backend,{dir},h,{create_settled:true});
     try{
@@ -591,7 +591,7 @@ test('destroy waits for independent delayed removal proof and refuses unknown li
       assert.equal(receipt.removed,known);
       assert.equal(calls.some(a=>a[0]==='rm'),false,'absent or unreadable inventory does not authorize rm');
       assert.ok(calls.some(a=>a[0]==='ls'&&a[1]==='--json'));
-    }finally{release();if(previousScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousScratch;await rm(dir,{recursive:true,force:true});}
+    }finally{release();if(previousScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousScratch;await rm(dir,{recursive:true,force:true});}
   }
 });
 
@@ -810,7 +810,7 @@ test('every guarded run carries the in-guest wall backstop', {timeout:30000}, as
     const handle=handleFor(guest,'true');
     handle._deadline.endsAt=performance.now()+600_000;
     await backend.start(handle,{onExecutionStarted:()=>{}});
-    const run=(await guest.argv()).find(args=>args[0]==='exec'&&args.some(arg=>arg.includes('faravan-guard.mjs')&&arg.includes(' run ')));
+    const run=(await guest.argv()).find(args=>args[0]==='exec'&&args.some(arg=>arg.includes('sparekin-guard.mjs')&&arg.includes(' run ')));
     assert.match(run.at(-1),/e=\$\(\(\$\(date \+%s\)\+605\)\).*kill -KILL 0/);
   } finally {await guest.cleanup();}
 });
@@ -851,7 +851,7 @@ test('missing or mismatched start evidence stays a start failure; missing exit e
       const run = backend._runJobCommand.bind(backend);
       backend._runJobCommand = async (handle, args, onLog, options) => {
         if (!onLog) return run(handle, args, onLog, options);
-        if (mode !== 'none') onLog({stream:'stderr', chunk:Buffer.from(JSON.stringify({type:'faravan.started', v:1,
+        if (mode !== 'none') onLog({stream:'stderr', chunk:Buffer.from(JSON.stringify({type:'sparekin.started', v:1,
           seq:1, at:new Date().toISOString(), nonce:mode === 'started' ? handle._lending.guard.config.nonce : 'f'.repeat(32)}) + '\n')});
         onLog({stream:'stderr', chunk:Buffer.from('Reading additional input from stdin...\n')});
         return {code:3,stdout:'',stderr:''};

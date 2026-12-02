@@ -100,11 +100,11 @@ test('flow_abandoned: leaving the composer with unsent text; staying, or leaving
 test('hasUnsentCompose reads only whether a prompt is waiting', () => {
   const storage = entries => ({length: entries.length, key: i => entries[i][0], getItem: key => entries.find(entry => entry[0] === key)?.[1] ?? null});
   const draft = over => JSON.stringify({id: 'x', prompt: 'a', sending: false, ...over});
-  assert.equal(hasUnsentCompose(storage([['faravan-compose-draft:c1', draft({})]])), true);
-  assert.equal(hasUnsentCompose(storage([['faravan-compose-draft:c1', draft({prompt: '  '})]])), false);
-  assert.equal(hasUnsentCompose(storage([['faravan-compose-draft:c1', draft({sending: true})]])), false);
+  assert.equal(hasUnsentCompose(storage([['sparekin-compose-draft:c1', draft({})]])), true);
+  assert.equal(hasUnsentCompose(storage([['sparekin-compose-draft:c1', draft({prompt: '  '})]])), false);
+  assert.equal(hasUnsentCompose(storage([['sparekin-compose-draft:c1', draft({sending: true})]])), false);
   assert.equal(hasUnsentCompose(storage([['other', draft({})]])), false);
-  assert.equal(hasUnsentCompose(storage([['faravan-compose-draft:c1', '{not json']])), false);
+  assert.equal(hasUnsentCompose(storage([['sparekin-compose-draft:c1', '{not json']])), false);
   assert.equal(hasUnsentCompose({get length() { throw new Error('blocked'); }}), false);
 });
 
@@ -213,7 +213,7 @@ test('every API request names its surface', async () => {
   await api.get('telemetry');
   await api.post('telemetry/choose', {level: 'off'});
   assert.equal(seen.length, 2);
-  for (const headers of seen) { assert.equal(headers['faravan-surface'], 'ui'); assert.equal(headers['x-faravan-session-token'], 'tok'); }
+  for (const headers of seen) { assert.equal(headers['faravan-surface'], 'ui'); assert.equal(headers['x-sparekin-session-token'], 'tok'); }
 });
 
 test('policy changes discard friction across OFF to ON without an intervening flush',async()=>{

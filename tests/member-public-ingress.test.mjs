@@ -46,7 +46,7 @@ test('a member serves signed-protocol requests under its public origin and nothi
   const installProof=p.buildRequestProof({circle:circle.id,roster_epoch:roster.payload.epoch,method:'PUT',target:route,body,
     content_type:'application/json',artifact_media_type:'',idempotency_key:'',created:Math.floor(Date.now()/1000),
     nonce:randomBytes(24).toString('base64url')},owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey);
-  assert.equal((await fetch(route,{method:'PUT',headers:{'content-type':'application/json','faravan-proof':installProof},body})).status,200);
+  assert.equal((await fetch(route,{method:'PUT',headers:{'content-type':'application/json','sparekin-proof':installProof},body})).status,200);
   await owner.app.device.rosterCache(circle.id).set({current:roster,history:[],
     highestAcceptedEpoch:roster.payload.epoch,highestAcceptedDigest:p.digest(roster.payload)});
   await lender.app.device.refreshRoster(circle.id);
@@ -60,24 +60,24 @@ test('a member serves signed-protocol requests under its public origin and nothi
   assert.notEqual(String(memberPort),new URL(lender.app.origin).port,'the member protocol has its own port');
   const member=(target,headers)=>get(lender.app,target,headers,memberPort);
 
-  const served=await member(path,{...publicHost,'faravan-proof':proofFor(publicOrigin+path)});
+  const served=await member(path,{...publicHost,'sparekin-proof':proofFor(publicOrigin+path)});
   assert.equal(served.status,200,'a signed request for the recorded public target is served: '+served.body.slice(0,200));
   assert.equal(JSON.parse(served.body).payload.epoch,roster.payload.epoch);
 
   // Forwarding headers are not authority: lying values neither help nor hurt a correctly signed request.
   const forwarded=await member(path,{...publicHost,'x-forwarded-host':'evil.example','x-forwarded-proto':'http',
-    forwarded:'host=evil.example','faravan-proof':proofFor(publicOrigin+path)});
+    forwarded:'host=evil.example','sparekin-proof':proofFor(publicOrigin+path)});
   assert.equal(forwarded.status,200,'the proof target alone decides, not forwarding headers');
   // A proof for any other target is refused even under the right Host, and an unsigned request is refused.
-  const other=await member(path,{...publicHost,'faravan-proof':proofFor('https://other.example'+path)});
+  const other=await member(path,{...publicHost,'sparekin-proof':proofFor('https://other.example'+path)});
   assert.ok(other.status>=400&&other.status<500,'a proof for another target is refused: '+other.status);
-  const loopbackTarget=await member(path,{...publicHost,'faravan-proof':proofFor(lender.app.origin+path)});
+  const loopbackTarget=await member(path,{...publicHost,'sparekin-proof':proofFor(lender.app.origin+path)});
   assert.ok(loopbackTarget.status>=400&&loopbackTarget.status<500,'the old loopback target is no longer the roster target');
   const unsigned=await member(path,publicHost);
   assert.ok(unsigned.status>=400&&unsigned.status<500,'no proof, no answer');
 
   // The tray port refuses the signed-protocol path: the member protocol is not served there.
-  const tray=await get(lender.app,path,{...publicHost,'faravan-proof':proofFor(publicOrigin+path)},new URL(lender.app.origin).port);
+  const tray=await get(lender.app,path,{...publicHost,'sparekin-proof':proofFor(publicOrigin+path)},new URL(lender.app.origin).port);
   assert.equal(tray.status,403,'the tray port does not serve member traffic under a public Host');
   // The tray and session surface stays closed over the public path, however the request is shaped.
   for(const target of ['/','/api/status','/api/jobs','/auth/handoff?code=x','/mcp','/api/account-proxy/codex/v1/x','/favicon.svg',

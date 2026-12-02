@@ -6,7 +6,7 @@ import {DEFAULT_RUN_MODEL} from '../lib/v1/lending-meter.mjs';
 import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 
 const jobPath = digest => '/api/jobs/' + encodeURIComponent(digest);
-const submit = (owner, circle) => api(owner.app, '/api/jobs', { headers:{'faravan-confirm':'yes'}, method: 'POST', body: { circle: circle.id,
+const submit = (owner, circle) => api(owner.app, '/api/jobs', { headers:{'sparekin-confirm':'yes'}, method: 'POST', body: { circle: circle.id,
   git: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40), prompt: 'Synthetic task', harness: 'codex' } });
 
 test('job progress route: a coordinator without the channel reads as no steps; a bad cursor is a 400', { timeout: 20000 }, async t => {
@@ -15,7 +15,7 @@ test('job progress route: a coordinator without the channel reads as no steps; a
   const base = f.override;
   f.override = async ctx => {
     if (!ctx.route.includes('/progress')) return base(ctx);
-    const bytes = Buffer.from(p.canonicalize({ type: 'urn:faravan:problem:not_found', title: 'not found', status: 404, code: 'not_found', retryable: false, outcome: 'not_applied' }));
+    const bytes = Buffer.from(p.canonicalize({ type: 'urn:federation:problem:not_found', title: 'not found', status: 404, code: 'not_found', retryable: false, outcome: 'not_applied' }));
     ctx.res.writeHead(404, { 'content-type': 'application/problem+json', 'content-length': bytes.length }); ctx.res.end(bytes);
     return true;
   };
@@ -69,7 +69,7 @@ test('the app heartbeats while lending is off, then ready, with no job, person o
   const f = await appFixture(t), beats = [], base = f.override;
   f.override = async ctx => {
     if (ctx.route === '/heartbeat') {
-      beats.push({ ...ctx.body, signer: JSON.parse(Buffer.from(ctx.req.headers['faravan-proof'], 'base64url')).payload.key_id });
+      beats.push({ ...ctx.body, signer: JSON.parse(Buffer.from(ctx.req.headers['sparekin-proof'], 'base64url')).payload.key_id });
       const bytes = Buffer.from(p.canonicalize({ received_at: '2026-10-19T12:00:00Z', online_seconds: 90 }));
       ctx.res.writeHead(200, { 'content-type': 'application/json', 'content-length': bytes.length }); ctx.res.end(bytes);
       return true;
@@ -81,7 +81,7 @@ test('the app heartbeats while lending is off, then ready, with no job, person o
   const mine = () => beats.filter(b => b.signer === lender.app.device.keyId && b.intent);
   await api(lender.app, '/api/lending/limits', { method: 'POST', body: { dailyJobs: 3, dailyMinutes: 60, maxWallSeconds: 1200, idleOnly: false } });
   await api(lender.app, '/api/agents/codex', { method: 'POST', body: { useForLending: true } });
-  await api(lender.app, '/api/lending/mode', { headers:{'faravan-confirm':'yes'}, method: 'POST', body: { circle: circle.id, mode: 'ask' } });
+  await api(lender.app, '/api/lending/mode', { headers:{'sparekin-confirm':'yes'}, method: 'POST', body: { circle: circle.id, mode: 'ask' } });
   await api(lender.app, '/api/lending/on', { method: 'POST', body: { circle: circle.id } });
   for (let i = 0; i < 100 && !(mine().length >= 3 && mine().some(b => b.intent.state === 'ready')); i++) await new Promise(r => setTimeout(r, 100));
   assert.ok(mine().length >= 2 && mine().every((b, i, all) => i === 0 || b.seq > all[i - 1].seq), 'seq increases');

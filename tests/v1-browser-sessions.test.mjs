@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { openSessionStore, SESSION_IDLE_MS } from '../lib/v1/browser-sessions.mjs';
 
 async function scratch(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-sessions-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-sessions-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   return join(dir, 'v1', 'sessions.json');
 }

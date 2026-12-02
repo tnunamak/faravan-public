@@ -34,8 +34,8 @@ test('theme: the note says what is shown now and where the choice is kept', () =
 
 test('theme: the bootstrap applies the stored theme before the stylesheet loads, so a reload never flashes', async () => {
   const source = readFileSync(new URL('./bootstrap.mjs', import.meta.url), 'utf8');
-  assert.match(source, /faravan-theme/);
-  assert.ok(source.indexOf('faravan-theme') < source.indexOf("load('/app.css'"), 'theme is set before the stylesheet');
+  assert.match(source, /sparekin-theme/);
+  assert.ok(source.indexOf('sparekin-theme') < source.indexOf("load('/app.css'"), 'theme is set before the stylesheet');
 });
 
 test('theme: every semantic colour token has the same set in light and in dark', () => {

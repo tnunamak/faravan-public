@@ -24,8 +24,8 @@ async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'preparation-fences-'));
   const scratch = join(root, 'scratch');
   await mkdir(scratch);
-  const oldScratch = process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT = scratch;
+  const oldScratch = process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT = scratch;
   const model = createSbxPolicy();
   const creates = [];
   const inventory = new Set();
@@ -68,8 +68,8 @@ async function fixture(t) {
         assert.equal(receipt.scratch_removed, true);
       } catch (error) {failure ??= error;}
     }
-    if (oldScratch === undefined) delete process.env.FARAVAN_SCRATCH_ROOT;
-    else process.env.FARAVAN_SCRATCH_ROOT = oldScratch;
+    if (oldScratch === undefined) delete process.env.SPAREKIN_SCRATCH_ROOT;
+    else process.env.SPAREKIN_SCRATCH_ROOT = oldScratch;
     await rm(root, {recursive:true,force:true});
     assert.deepEqual(unexpected, [], 'no unmodelled/native command');
     assert.ok(!runner.calls.some(args => args[0] === 'run'), 'no agent run dispatch');

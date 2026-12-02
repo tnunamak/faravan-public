@@ -18,9 +18,9 @@ const expectedService=dir=>'Claude Code-credentials-'+createHash('sha256').updat
 
 async function fixture(t,{securityFails=false}={}) {
   const home=await mkdtemp(join(tmpdir(),'mac-keychain-'));
-  const old={home:process.env.FARAVAN_SBX_HOME,root:process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_HOME',old.home],['FARAVAN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  const old={home:process.env.FARAVAN_SBX_HOME,root:process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_HOME',old.home],['SPAREKIN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
   const bin=join(home,'bin'),store=join(home,'keychain-store'),log=join(home,'security-calls'),envLog=join(home,'cli-env.json');
   await mkdir(bin);await mkdir(store);
   const security=join(bin,'security');

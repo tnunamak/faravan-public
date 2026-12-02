@@ -34,7 +34,7 @@ export function executableSites(source,file){
   const name=fn?.id?.name??[...ancestors].reverse().find(n=>n.type==='VariableDeclarator')?.id?.name??'anonymous';
   const qualified=boundary!==null&&fn===boundary;
   const target=node.callee.type==='Identifier'&&node.callee.name==='fork'?source.slice(node.arguments[0]?.start,node.arguments[0]?.end):node.arguments.slice(0,2).map(arg=>source.slice(arg.start,arg.end)).join(' ');
-  const sbx=/\bsbx\b|FARAVAN_SBX_BIN|sbxBin|realSbx|loginBin|_claudeBinary|_sbxRuntime|owner\.executable/.test(target);
+  const sbx=/\bsbx\b|SPAREKIN_SBX_BIN|sbxBin|realSbx|loginBin|_claudeBinary|_sbxRuntime|owner\.executable/.test(target);
   sites.push({file,line:node.loc.start.line,scope:name,callee:source.slice(node.callee.start,node.callee.end),qualified,sbx,
    key:hash(file+'\0'+body+'\0'+text),expression:text});
  });
@@ -51,7 +51,7 @@ export function unfencedSites(sites,nonSbx=[]){
 export function shellSbxSites(source,file){
  return source.split('\n').flatMap((line,index)=>{
   const text=line.trim();if(text.startsWith('#'))return [];
-  const direct=/(?:^|[;&|]\s*|\bexec\s+)(?:env\s+)?(?:["']?[^\s;"']*\/)?["']?(?:sbx|\$\{?FARAVAN_SBX_BIN\}?)["']?(?:\s|$)/.test(text);
+  const direct=/(?:^|[;&|]\s*|\bexec\s+)(?:env\s+)?(?:["']?[^\s;"']*\/)?["']?(?:sbx|\$\{?SPAREKIN_SBX_BIN\}?)["']?(?:\s|$)/.test(text);
   const delegated=/\bsystemd-run\b.*\s(?:[^\s]*\/)?sbx(?:\s|$)/.test(text);
   const shell=/\b(?:sh|bash)\s+-c\s+["'](?:exec\s+)?(?:[^"']*\/)?sbx\b/.test(text);
   return direct||delegated||shell?[{file,line:index+1,expression:text}]:[];

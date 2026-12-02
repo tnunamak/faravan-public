@@ -13,9 +13,9 @@ import {needsYouItems, lendingStarted} from '../ui/v1/src/view-models.mjs';
 import {onboardingVM} from '../ui/v1/src/onboarding.mjs';
 import {borrowingReadiness} from '../lib/v1/borrowing-readiness.mjs';
 
-process.env.FARAVAN_OPS_STRICT = '1';
-const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
-const env = home => ({...process.env, FARAVAN_HOME:home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_OPS_STRICT:'1', FARAVAN_NO_BROWSER:'1'});
+process.env.SPAREKIN_OPS_STRICT = '1';
+const BIN = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
+const env = home => ({...process.env, SPAREKIN_HOME:home, SPAREKIN_NO_AUTOSTART:'1', SPAREKIN_OPS_STRICT:'1', SPAREKIN_NO_BROWSER:'1'});
 
 async function cli(home, args) {
   const child = spawn(process.execPath, [BIN, ...args], {env:env(home), stdio:['ignore','pipe','pipe']});

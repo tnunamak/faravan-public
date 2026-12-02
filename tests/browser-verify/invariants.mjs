@@ -8,11 +8,11 @@ const BUSY_REFUSAL=(view=>[view.title,view.detail].filter(Boolean))(problemView(
 const has=(s,re)=>re.test(s.text);
 const enabled=(s,re)=>s.buttons.some(b=>!b.disabled&&re.test(b.text));
 export const INVARIANTS=[
-  rule('I01','No raw internals',s=>has(s,/\(error\s+\d{3}\)|\bHTTP\s+[45]\d\d\b|claude-code-subscription|codex-subscription|sha256:|faravan\.continuation\.v1|Untrusted previous context|\{\s*"[\w-]+"\s*:|\bundefined\b|\[object Object\]|\breceipt\b|\/(?:home|Users|workspace|tmp)\//i)),
+  rule('I01','No raw internals',s=>has(s,/\(error\s+\d{3}\)|\bHTTP\s+[45]\d\d\b|claude-code-subscription|codex-subscription|sha256:|sparekin\.continuation\.v1|Untrusted previous context|\{\s*"[\w-]+"\s*:|\bundefined\b|\[object Object\]|\breceipt\b|\/(?:home|Users|workspace|tmp)\//i)),
   rule('I02','No page horizontal overflow',s=>s.horizontalOverflow>1),
   rule('I03','No mid-word prose wraps',s=>s.brokenWords.length>0),
   rule('I04','No squeezed sentences',s=>s.squeezedText.length>0),
-  rule('I05','Phone advice fits a phone',s=>s.width<=390&&has(s,/open (?:it|faravan|faravan).*from the tray|reopen the (?:local )?app|run (?:faravan|faravan)|copy command|\bgit (?:apply|switch|init)\b|\$\s+(?:git|faravan|faravan)\b/i)),
+  rule('I05','Phone advice fits a phone',s=>s.width<=390&&has(s,/open (?:it|faravan|sparekin).*from the tray|reopen the (?:local )?app|run (?:faravan|sparekin)|copy command|\bgit (?:apply|switch|init)\b|\$\s+(?:git|faravan|sparekin)\b/i)),
   rule('I06','Fresh reads do not claim stale status',(s,c)=>((c.jobFresh??c.fresh)&&has(s,/Last known:|Job status is updating/i))||((c.appFresh??c.fresh)&&has(s,/Live updates paused|Status needs an update|Faravan is unreachable/i))),
   rule('I07','Approval agrees with execution',s=>(s.statusGroups??[s.text]).some(text=>/Approved|said yes|Ready to review|Result delivered|Sent back|Agent working|Agent is working/i.test(text)&&/Waiting for (?:a decision|an answer|approval|.+ to say yes)/i.test(text))),
   rule('I08','Capped lenders cannot accept',(s,c)=>((c.capped||has(s,/Done for today|daily (?:job |minute )?limit (?:reached|used)/i))&&(enabled(s,/^Run it$/)||has(s,/Ready for requests/i)))||(c.requestDoesNotFit&&enabled(s,/^Run it$/))),

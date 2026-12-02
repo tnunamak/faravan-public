@@ -26,7 +26,7 @@ import { JOB_DEFAULTS } from '../../../lib/v1/job-defaults.mjs';
 import { CHECK_COMMAND_HELP, FIRST_SEND_COPY, circlePhrase } from './safety-copy.mjs';
 
 const store = () => { try { return globalThis.localStorage; } catch { return null; } };
-const FIRST_SEND_NOTICE_KEY = 'faravan-compose-first-send-notice-seen';
+const FIRST_SEND_NOTICE_KEY = 'sparekin-compose-first-send-notice-seen';
 const firstSendNoticeSeen = () => { try { return store()?.getItem(FIRST_SEND_NOTICE_KEY) === 'yes'; } catch { return false; } };
 
 // "Open Circles" in the reason is the link itself, so the sentence reads once.
@@ -245,7 +245,7 @@ function openingCircle(circles, last, current) {
   const preferred = sendable.find(c => c.id === last) || sendable.find(c => c.selected);
   return {id, skipped: preferred && preferred.id !== id && hostOffline(preferred) ? preferred.id : ''};
 }
-function storedCircle() { try { return store()?.getItem('faravan-compose-circle') || ''; } catch { return ''; } }
+function storedCircle() { try { return store()?.getItem('sparekin-compose-circle') || ''; } catch { return ''; } }
 // Opening a page never rewrites a pending or uncertain record: restore has just read it as stored, so it counts as saved as is.
 function openDraftSaved(storage, circle, draft, onSaved) {
   if (draft.sending || draft.agentRefusal || draft.uncertainSince != null) return true;
@@ -272,8 +272,8 @@ export function Compose(props) {
   const selected = circles.find(c => c.id === circle);
   const passedOver = circles.find(c => c.id === opening.skipped);
   const skipped = skippedCircleNotice(passedOver && hostOffline(passedOver) ? passedOver : null, selected);
-  useEffect(()=>{if(circle)try{store()?.setItem('faravan-compose-circle',circle);}catch{}},[circle]);
-  const setCircle = (id, notice = '') => { setCircleNotice(notice); setChosen({id, skipped: ''}); try { store()?.setItem('faravan-compose-circle', id); } catch {} props.setCircle(id); };
+  useEffect(()=>{if(circle)try{store()?.setItem('sparekin-compose-circle',circle);}catch{}},[circle]);
+  const setCircle = (id, notice = '') => { setCircleNotice(notice); setChosen({id, skipped: ''}); try { store()?.setItem('sparekin-compose-circle', id); } catch {} props.setCircle(id); };
   if (props.data && !Array.isArray(props.data.circles)) return props.errors?.circles
     ? <div class="compose ph-no-capture" role="status" data-telemetry-private="compose"><p>Circles could not be loaded. Your saved request has not changed.</p><Button kind="secondary" onClick={()=>refresh()}>Retry circles</Button><Button kind="quiet" href="#/jobs">Back to jobs</Button><Button kind="quiet" href="#/circles">Open Circles</Button></div>
     : <PageSkeleton label="Loading the composer" />;

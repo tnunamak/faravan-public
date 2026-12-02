@@ -253,10 +253,12 @@ func TestPolicyDecidesWhetherAnythingIsWritten(t *testing.T) {
 		{name: "a lowercase region is corrupt", policy: `{"version":1,"level":"counts","region":"us","noticeShownAt":1,"decidedAt":1,"generation":1}`},
 		{name: "a non-number notice time is corrupt", policy: `{"version":1,"level":"counts","region":null,"noticeShownAt":"yes","decidedAt":null,"generation":1}`},
 		{name: "an unreadable policy writes nothing", policy: "directory"},
+		{name: "SPAREKIN_NO_TELEMETRY switches off", policy: valid, env: map[string]string{"SPAREKIN_NO_TELEMETRY": "1"}},
 		{name: "FARAVAN_NO_TELEMETRY switches off", policy: valid, env: map[string]string{"FARAVAN_NO_TELEMETRY": "1"}},
+		{name: "the product variable decides when set: FARAVAN_NO_TELEMETRY=0 wins over SPAREKIN_NO_TELEMETRY=1", policy: valid, env: map[string]string{"FARAVAN_NO_TELEMETRY": "0", "SPAREKIN_NO_TELEMETRY": "1"}, written: true, gen: 7},
 		{name: "DO_NOT_TRACK switches off", policy: valid, env: map[string]string{"DO_NOT_TRACK": "true"}},
 		{name: "DO_NOT_TRACK=0 does not switch off", policy: valid, env: map[string]string{"DO_NOT_TRACK": "0"}, written: true, gen: 7},
-		{name: "a padded false does not switch off", policy: valid, env: map[string]string{"FARAVAN_NO_TELEMETRY": " FALSE "}, written: true, gen: 7},
+		{name: "a padded false does not switch off", policy: valid, env: map[string]string{"SPAREKIN_NO_TELEMETRY": " FALSE "}, written: true, gen: 7},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

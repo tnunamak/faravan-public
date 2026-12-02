@@ -22,7 +22,7 @@ for(const marked of [false,true]) for(const operation of ['install','verifyOnLau
   test(`foreign dangling link survives ${operation}, marker=${marked}`,async t=>{
     const f=await fixture(t), target=join(f.root,'foreign-missing');
     await symlink(target,f.ops.link);
-    if(marked){await mkdir(join(f.home,'.local/share/Faravan'),{recursive:true});await writeFile(join(f.home,'.local/share/Faravan','command-path-installed'),ownership(f));}
+    if(marked){await mkdir(join(f.home,'.faravan'),{recursive:true});await writeFile(join(f.home,'.faravan','command-path-installed'),ownership(f));}
     await f.ops[operation]();
     assert.equal(await readlink(f.ops.link),target);
     await assert.rejects(lstat(join(f.home,'.profile')),{code:'ENOENT'});
@@ -80,16 +80,16 @@ test('uninstall does not report installed when a foreign command remains on PATH
 });
 
 test('an unrelated install marker is preserved during install',async t=>{
-  const f=await fixture(t), marker=join(f.home,'.local/share/Faravan','command-path-installed');
-  await mkdir(join(f.home,'.local/share/Faravan'),{recursive:true});
+  const f=await fixture(t), marker=join(f.home,'.faravan','command-path-installed');
+  await mkdir(join(f.home,'.faravan'),{recursive:true});
   await writeFile(marker,'user data\n');
   await f.ops.install();
   assert.equal(await readFile(marker,'utf8'),'user data\n');
 });
 
 test('uninstall preserves unrelated install marker',async t=>{
-  const f=await fixture(t), marker=join(f.home,'.local/share/Faravan','command-path-installed');
-  await mkdir(join(f.home,'.local/share/Faravan'),{recursive:true});
+  const f=await fixture(t), marker=join(f.home,'.faravan','command-path-installed');
+  await mkdir(join(f.home,'.faravan'),{recursive:true});
   await writeFile(marker,'user data\n');
   await f.ops.uninstall();
   assert.equal(await readFile(marker,'utf8'),'user data\n');
@@ -155,8 +155,8 @@ test('install refuses a profile changed after it was read',async t=>{
 });
 
 test('uninstall preserves a marker replaced after it was checked',async t=>{
-  const f=await fixture(t), marker=join(f.home,'.local/share/Faravan','command-path-installed');
-  await mkdir(join(f.home,'.local/share/Faravan'),{recursive:true});
+  const f=await fixture(t), marker=join(f.home,'.faravan','command-path-installed');
+  await mkdir(join(f.home,'.faravan'),{recursive:true});
   await writeFile(marker,ownership(f));
   let changed=false;
   const ops=createCommandPath({home:f.home,launcher:f.launcher,env:{HOME:f.home,PATH:f.other,SHELL:join(f.root,'bash')},beforeMutation:async(kind,path)=>{
@@ -168,7 +168,7 @@ test('uninstall preserves a marker replaced after it was checked',async t=>{
 });
 
 test('install preserves a foreign marker symlink inserted during profile setup',async t=>{
-  const f=await fixture(t), marker=join(f.home,'.local/share/Faravan','command-path-installed'), target=join(f.root,'marker-target');
+  const f=await fixture(t), marker=join(f.home,'.faravan','command-path-installed'), target=join(f.root,'marker-target');
   await writeFile(target,'user data\n');
   let inserted=false;
   const ops=createCommandPath({home:f.home,launcher:f.launcher,env:{HOME:f.home,PATH:f.other,SHELL:join(f.root,'bash')},beforeMutation:async(kind)=>{
@@ -239,8 +239,8 @@ test('first zsh launch follows ZDOTDIR set by .zshenv',async t=>{
 });
 
 test('launch repairs a marked missing link',async t=>{
-  const f=await fixture(t), marker=join(f.home,'.local/share/Faravan','command-path-installed');
-  await mkdir(join(f.home,'.local/share/Faravan'),{recursive:true});
+  const f=await fixture(t), marker=join(f.home,'.faravan','command-path-installed');
+  await mkdir(join(f.home,'.faravan'),{recursive:true});
   await writeFile(marker,ownership(f));
   assert.equal((await f.ops.verifyOnLaunch()).installed,true);
   assert.equal(await readlink(f.ops.link),f.launcher);
@@ -309,8 +309,8 @@ test('a dangling owned link remains intact until its launcher is restored',async
 
 for(const operation of ['install','uninstall']) {
   test(`${operation} preserves a marker symlink and its target`,async t=>{
-    const f=await fixture(t), marker=join(f.home,'.local/share/Faravan','command-path-installed'), target=join(f.root,'marker-target');
-    await mkdir(join(f.home,'.local/share/Faravan'),{recursive:true});
+    const f=await fixture(t), marker=join(f.home,'.faravan','command-path-installed'), target=join(f.root,'marker-target');
+    await mkdir(join(f.home,'.faravan'),{recursive:true});
     await writeFile(target,ownership(f));
     await symlink(target,marker);
     await f.ops[operation]();

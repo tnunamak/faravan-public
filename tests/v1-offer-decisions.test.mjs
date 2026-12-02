@@ -122,7 +122,7 @@ test('an automatic acceptance names the saved rule that granted it',{timeout:120
   await api(lender.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'auto'}});
   const [granted]=await rules(lender.app);
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:gitInput(circle,harness)});
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:gitInput(circle,harness)});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   // Continuous lending starts on day one; there is no ten-minute allowance warmup.
   const row=await waitFor(async()=>(await api(lender.app,'/api/decisions')).events.find(e=>e.jobDigest===sent.jobDigest&&e.kind==='job'),'automatic receipt',30000);
@@ -137,7 +137,7 @@ test('an automatic acceptance names the saved rule that granted it',{timeout:120
 
 test('an audit failure on Run it leaves the offer unclaimed',{timeout:120000},async t=>{
   const f=await appFixture(t),{owner,lender,circle}=await f.connect();
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:gitInput(circle)});
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:gitInput(circle)});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
@@ -151,7 +151,7 @@ test('an audit failure on Run it leaves the offer unclaimed',{timeout:120000},as
 
 test('accept and skip racing on one card leave one receipt that matches the outcome',{timeout:120000},async t=>{
   const f=await appFixture(t),{owner,lender,circle}=await f.connect();
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:gitInput(circle)});
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:gitInput(circle)});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
@@ -179,7 +179,7 @@ const settled=(log,id)=>log.events.filter(e=>e.id===id||e.supersedes===id);
 test('a review card closed while its receipt is written is not accepted',{timeout:120000},async t=>{
   const held=heldDecisions();held.module=await import('../lib/v1/decision-log.mjs');
   const f=await appFixture(t),{owner,lender,circle}=await f.connect({decisionLog:held.factory});
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:gitInput(circle)});
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:gitInput(circle)});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
@@ -250,7 +250,7 @@ test('a rule whose settings save is still pending or fails never grants a claim'
   t.after(()=>{gate.resolve();fs.open=originalOpen;syncBuiltinESMExports();});
   const saving=api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'auto'},status:409});
   await entered.promise;
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:gitInput(circle,'claude-code-subscription')});
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:gitInput(circle,'claude-code-subscription')});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'the job is offered for review, not taken under the unsaved rule',15000);
   assert.equal(card.jobDigest,sent.jobDigest);assert.equal(f.jobs.get(sent.jobDigest).state,'queued');
   gate.resolve();await saving;fs.open=originalOpen;syncBuiltinESMExports();
@@ -356,7 +356,7 @@ test('a member joining after an explicit people save does not inherit frozen con
     lendingPolicy:{strategy:'fixed_share',strategyParams:{fixedSharePct:100,keepPct:0},providerConsent:{claude:true},accountPlans:{claude:'max20'}}}});
   await api(lender.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  const first=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{...gitInput(circle,harness),prompt:'Original member manual positive'}});
+  const first=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{...gitInput(circle,harness),prompt:'Original member manual positive'}});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals')).find(c=>c.jobDigest===first.jobDigest),'first explicit approval',15000);
   await api(lender.app,'/api/approvals/'+card.id+'/accept',{method:'POST',body:{}});
   await finished(first);assert.equal(runCount(),1);
@@ -378,14 +378,14 @@ test('a member joining after an explicit people save does not inherit frozen con
   const pending=await api(owner.app,'/api/circles/'+circle.id+'/approvals');
   assert.equal(pending.length,1,'new membership was not enrolled before automatic On');
   await api(owner.app,'/api/circles/'+circle.id+'/approve',{method:'POST',body:{}});
-  const fresh=await api(newcomer.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{...gitInput(circle,harness),prompt:'New member must wait'}});
+  const fresh=await api(newcomer.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{...gitInput(circle,harness),prompt:'New member must wait'}});
   const review=await waitFor(async()=>(await api(lender.app,'/api/approvals')).find(c=>c.jobDigest===fresh.jobDigest),'new member manual review',15000)
     .catch(e=>{throw new Error(e.message+' FAILURES '+JSON.stringify([...new Set(f.failures.map(e=>e.message))]),{cause:e});});
   assert.equal(review.offer,true);
   const roster=(await lender.app.device.rosterCache(circle.id).get()).current;
   assert.ok(roster.payload.members.some(m=>m.key_id===newcomer.app.device.keyId),'actual signed roster includes newcomer');
   assert.deepEqual(await rules(lender.app),frozen,'joining preserves exact people, expiry and all saved rule fields');
-  const proofOf=r=>JSON.parse(Buffer.from(r.headers['faravan-proof'],'base64url'));
+  const proofOf=r=>JSON.parse(Buffer.from(r.headers['sparekin-proof'],'base64url'));
   const traffic=f.rawRequests.filter(r=>r.headers['x-test-device']==='lender');
   let recovered;
   for(let i=0;i<traffic.length&&!recovered;i++) {
@@ -405,7 +405,7 @@ test('a member joining after an explicit people save does not inherit frozen con
   assert.equal(f.jobs.get(fresh.jobDigest).state,'queued');assert.equal(f.jobs.get(fresh.jobDigest).attempts_started,0);
   assert.equal(f.jobs.get(fresh.jobDigest).current_attempt,null);
   assert.equal(runCount(),1,'new member did not reach backend');
-  const again=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{...gitInput(circle,harness),prompt:'Original member after roster change'}});
+  const again=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{...gitInput(circle,harness),prompt:'Original member after roster change'}});
   offset+=600001;
   await finished(again);assert.equal(runCount(),2,'unrelated permitted work still completes');
   assert.equal(f.jobs.get(fresh.jobDigest).state,'queued');assert.equal(f.jobs.get(fresh.jobDigest).attempts_started,0);
@@ -437,7 +437,7 @@ test('fixture roster recovery preserves membership, signature and nonce admissio
   };
   const send=async proof=>{
     const response=await boundedFetch(f.origin+'/v1/circles/'+circle.id+proof.route,{headers:{
-      'faravan-proof':Buffer.from(p.canonicalize(proof.signed)).toString('base64url')}});
+      'sparekin-proof':Buffer.from(p.canonicalize(proof.signed)).toString('base64url')}});
     return {response,body:await response.json()};
   };
   const admitted=proof=>f.requests.some(r=>r.proof.payload.nonce===proof.payload.nonce&&r.proof.payload.key_id===proof.payload.key_id);
@@ -448,7 +448,7 @@ test('fixture roster recovery preserves membership, signature and nonce admissio
   assert.equal(denied.response.status,409);
   assert.equal(denied.response.headers.get('content-type'),'application/problem+json');
   assert.equal(denied.response.headers.get('retry-after'),null);
-  assert.deepEqual(denied.body,{type:'urn:faravan:problem:roster_stale',title:'roster stale',
+  assert.deepEqual(denied.body,{type:'urn:federation:problem:roster_stale',title:'roster stale',
     status:409,code:'roster_stale',retryable:false,outcome:'not_applied'});
   assert.equal(admitted(stale),false,'stale ordinary request is never admitted');
   const recovery=make('/roster',{rosterEpoch:epoch-1,nonce:stale.payload.nonce});

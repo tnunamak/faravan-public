@@ -103,7 +103,7 @@ export function AskedCard({ prompt, own, action, bare=false,pending=false }) {
   );
 }
 
-// "Added faravan/3f9a1c… to booking-site." (job.applied): a fact about the repository, with the one command to look at it.
+// "Added sparekin/3f9a1c… to booking-site." (job.applied): a fact about the repository, with the one command to look at it.
 export function AppliedCard({ applied }) {
   const line = appliedLineVM(applied);
   return (

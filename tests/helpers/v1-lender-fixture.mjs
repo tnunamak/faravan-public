@@ -54,11 +54,11 @@ function json(res,value,status=200) {
   res.writeHead(status,{'content-type':'application/json','content-length':body.length});res.end(body);
 }
 function problem(res,code,status=409) {
-  const body=Buffer.from(p.canonicalize({type:'urn:faravan:problem:'+code,title:code,status,code,retryable:status===429||status>=500,outcome:'not_applied'}));
+  const body=Buffer.from(p.canonicalize({type:'urn:federation:problem:'+code,title:code,status,code,retryable:status===429||status>=500,outcome:'not_applied'}));
   res.writeHead(status,{'content-type':'application/problem+json','content-length':body.length});res.end(body);
 }
 export async function lenderFixture(t, options={}) {
-  const clock=fakeClock(), root=await mkdtemp(join(tmpdir(),'faravan-lender-offline-'));
+  const clock=fakeClock(), root=await mkdtemp(join(tmpdir(),'sparekin-lender-offline-'));
   const events=[], calls=[], requests=[], errors=[], strays=[], artifacts=new Map(), nonces=new Set();
   const execution=deferred(), entered=deferred();
   execution.promise.catch(()=>{});
@@ -96,20 +96,20 @@ export async function lenderFixture(t, options={}) {
       const body=req.headers['content-type']==='application/json'&&bytes.length?JSON.parse(bytes):null;
       // Only the lender device signs its requests. A request with no proof came from another client
       // that reached this port (ports are reused across test processes); answer it, record it, move on.
-      if(req.headers['faravan-proof']===undefined){strays.push({method:req.method,url:req.url});res.writeHead(401);res.end();return;}
-      const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url'));
-      const verified=await p.verifyRequestProof(req.headers['faravan-proof'],{
+      if(req.headers['sparekin-proof']===undefined){strays.push({method:req.method,url:req.url});res.writeHead(401);res.end();return;}
+      const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url'));
+      const verified=await p.verifyRequestProof(req.headers['sparekin-proof'],{
         publicKey:pubs[1],now:()=>Math.floor(clock.now()/1000),
         expected:{circle,key_id:ids[1],roster_epoch:7,method:req.method,target:origin+req.url,
           body_digest:p.digestBytes(bytes),content_length:bytes.length,content_type:req.headers['content-type']??'',
-          artifact_media_type:req.headers['faravan-media-type']??'',idempotency_key:req.headers['idempotency-key']??''},
+          artifact_media_type:req.headers['sparekin-media-type']??'',idempotency_key:req.headers['idempotency-key']??''},
         consumeNonce:async(key,nonce)=>{const id=key+nonce;if(nonces.has(id))return false;nonces.add(id);return true;}
       });
       assert.equal(verified.ok,true,JSON.stringify(verified));
       if(body)assert.equal(bytes.toString(),p.canonicalize(body));
       const record={req,res,route,body,bytes,proof,at:clock.now()};requests.push(record);
       if(f.override&&await f.override(record))return;
-      if(route==='/capabilities')return json(res,{artifact_head:false,faravan:null,min_member:null,capabilities:options.hostCapabilities??[...HOST_CAPABILITIES]});
+      if(route==='/capabilities')return json(res,{artifact_head:false,sparekin:null,min_member:null,capabilities:options.hostCapabilities??[...HOST_CAPABILITIES]});
       if(route==='/roster')return json(res,roster);
       if(route==='/jobs/claim-next'){
         if(claimed||(body.exclude??[]).includes(jobDigest))return json(res,null);
@@ -126,7 +126,7 @@ export async function lenderFixture(t, options={}) {
           const value=artifacts.get(id);res.writeHead(200,{'content-type':'application/octet-stream','content-length':value.length});return res.end(value);
         }
         assert.equal(p.digestBytes(bytes),id);artifacts.set(id,bytes);
-        return json(res,ref(bytes,req.headers['faravan-media-type']));
+        return json(res,ref(bytes,req.headers['sparekin-media-type']));
       }
       if(route==='/attempts/'+active.attempt_id+'/stop-request'){
         if(req.method==='GET')return json(res,stopRequest);
@@ -188,14 +188,14 @@ export async function lenderFixture(t, options={}) {
     async prepare(spec){calls.push(['prepare',spec]);return {sandbox_id:'synthetic-only',scratch_dir:root,_entrypoint:spec.entrypoint,
       _execution:options.executionEvidence??{egress_evidence:evidence,enforced_limits:['cpu','memory','wall','output','storage'],unenforced:[]}};},
     // verify_v1 checks: a separate synthetic sandbox with its own empty workspace.
-    async prepareCheck(agent){calls.push(['prepareCheck']);const dir=await mkdtemp(join(tmpdir(),'faravan-lender-check-'));
+    async prepareCheck(agent){calls.push(['prepareCheck']);const dir=await mkdtemp(join(tmpdir(),'sparekin-lender-check-'));
       t.after(()=>rm(dir,{recursive:true,force:true}));
       return {sandbox_id:'synthetic-check',scratch_dir:dir,_entrypoint:'true',_execution:{}};},
     async cloneGitSource(handle,source){calls.push(['clone',source]);options.onClone?.(handle,source);if(options.verifiedCommit!==false)handle._execution.verified_commit=options.verifiedCommit??source.commit;},
     async start(handle,opts={}){
       // Cloning is synthetic in this fixture; the real guest filtering path is
       // exercised by executor.test.mjs with an actual Git repository.
-      if(handle._sourcePreparation&&handle._entrypoint.includes('FARAVAN_GIT_SOURCE_OK')){handle._lastExecStdout='FARAVAN_GIT_SOURCE_OK\n';return;}
+      if(handle._sourcePreparation&&handle._entrypoint.includes('SPAREKIN_GIT_SOURCE_OK')){handle._lastExecStdout='SPAREKIN_GIT_SOURCE_OK\n';return;}
       if(await guestExec(handle,handle._entrypoint))return;
       if(handle._entrypoint.startsWith('mkdir -p .wf-result')){calls.push(['pack']);return;}
       if(handle._entrypoint==='codex login status'){calls.push(['status']);return;}

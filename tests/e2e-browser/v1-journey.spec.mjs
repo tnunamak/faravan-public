@@ -125,7 +125,7 @@ test('lender and borrower journey through the web UI', async ({browser}) => {
     await expect(landing.getByText('Checked in this browser: this invitation matches the link you were sent.')).toBeVisible();
     // "I already have Faravan" is one tap into the installed app, with the paste steps as the fallback.
     const open = landing.getByRole('link', {name: 'I already have Faravan'});
-    await expect(open).toHaveAttribute('href', /^faravan:\/\/join\?link=/);
+    await expect(open).toHaveAttribute('href', /^sparekin:\/\/join\?link=/);
     expect(new URL(await open.getAttribute('href')).searchParams.get('link')).toBe(invite);
     // The seed left the address bar and was never requested; only the public lookup went out.
     expect(landing.url()).toBe(invite.split('#')[0]);
@@ -141,7 +141,7 @@ test('lender and borrower journey through the web UI', async ({browser}) => {
   });
 
   await test.step('lender: the handed-over link opens the join review in the app but joins nothing', async () => {
-    // This is the URL `faravan open-link` opens: the app address plus the invitation in the fragment.
+    // This is the URL `sparekin open-link` opens: the app address plus the invitation in the fragment.
     const handoff = await context.newPage();
     handoff.on('pageerror', error => pageErrors.push(error.message));
     await handoff.goto((await link('lender')) + '#/circles?join=' + encodeURIComponent(invite));

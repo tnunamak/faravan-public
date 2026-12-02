@@ -214,7 +214,7 @@ async function loadLender(h) {
       DIFF_OUTPUT: 'diff', diffstat: forbidden('diffstat'), isGitCandidateScript: () => false
     },
     '../harnesses/job-framing.mjs': {
-      OUTPUT_DIR: 'faravan-output', LEGACY_OUTPUT_DIR: 'faravan-output'
+      OUTPUT_DIR: 'faravan-output', LEGACY_OUTPUT_DIR: 'sparekin-output'
     }
   };
   const context = vm.createContext({

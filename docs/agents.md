@@ -32,10 +32,10 @@ This is an advanced reference, not the team's first-use checklist. Example comma
 
 - Faravan must be installed (`faravan --help` works). The CLI and the MCP server start the app in the
   background when it is not running. To refuse instead, set `FARAVAN_NO_AUTOSTART=1` (the older
-  `FARAVAN_NO_AUTOSTART` name remains accepted); they then exit 7
+  `SPAREKIN_NO_AUTOSTART` name remains accepted); they then exit 7
   (`app_not_running`).
 - No token goes in your client configuration. The app writes its local address and session token to
-  `~/.faravan/v1/app.json` (mode 0600; `$FARAVAN_HOME/v1/app.json`, or legacy `$FARAVAN_HOME/v1/app.json`, when set), and `faravan mcp` and the
+  `~/.sparekin/v1/app.json` (mode 0600; `$FARAVAN_HOME/v1/app.json`, or legacy `$SPAREKIN_HOME/v1/app.json`, when set), and `faravan mcp` and the
   CLI read it as the same user.
 - Some operations are **consequential**: they act for you in ways that reach other people or are hard to
   undo (turn lending on, approve or cancel a job, join a circle, apply a branch, ...). An agent must ask
@@ -84,7 +84,7 @@ What the server offers:
   `cancel_job`, `read_result`), which work without the app.
 - Resources for the main read views: `faravan://status`, `faravan://lending`, `faravan://approvals`,
   `faravan://jobs`, `faravan://jobs/{digest}`, `faravan://agents`, `faravan://circles`, ...
-  The previous `faravan://` resource URIs remain accepted.
+  The previous `sparekin://` resource URIs remain accepted.
 - Annotations: read tools have `readOnlyHint: true`; consequential tools `destructiveHint: true`.
 
 Smaller tool lists, for clients that load every tool into context:
@@ -135,15 +135,15 @@ faravan ops call limits.set --input @limits.json --json
 The app listens on 127.0.0.1 only. Every request needs the session token.
 
 ```bash
-APP=~/.faravan/v1/app.json
+APP=~/.sparekin/v1/app.json
 PORT=$(jq -r .port "$APP"); TOKEN=$(jq -r .token "$APP")
 H=(-H "x-faravan-session-token: $TOKEN" -H "content-type: application/json")
 
 curl -s "${H[@]}" http://127.0.0.1:$PORT/api/ops                       # the operations
 curl -s "${H[@]}" http://127.0.0.1:$PORT/api/openapi.json              # OpenAPI 3.1
 curl -s "${H[@]}" -d '{}' http://127.0.0.1:$PORT/api/ops/status.blockers
-curl -s "${H[@]}" -H 'Faravan-Confirm: yes' -d '{"circle":"Friends"}' http://127.0.0.1:$PORT/api/ops/lending.on
-curl -s "${H[@]}" -H 'Faravan-Confirm: yes' -H 'Idempotency-Key: send-2026-10-19-001' \
+curl -s "${H[@]}" -H 'Sparekin-Confirm: yes' -d '{"circle":"Friends"}' http://127.0.0.1:$PORT/api/ops/lending.on
+curl -s "${H[@]}" -H 'Sparekin-Confirm: yes' -H 'Idempotency-Key: send-2026-10-19-001' \
   -d '{"circle":"Friends","prompt":"Fix the failing test","git":{"url":"https://github.com/you/app.git","commit":"<40 hex>"}}' \
   http://127.0.0.1:$PORT/api/ops/jobs.submit
 ```
@@ -168,7 +168,7 @@ This sends committed HEAD, waits on the same job through bounded waits, reads th
 |---|---|---|
 | MCP | `confirm: true` in the tool arguments, only after the person agreed. If you leave it out and your client supports elicitation, Faravan asks the person itself. | `confirmation_required`, with `effect`: the sentence to show the person |
 | CLI | `--yes`, or type `y` or `yes` when asked at a terminal | exit 6 |
-| HTTP | header `Faravan-Confirm: yes` | `428 confirmation_required` with `effect` |
+| HTTP | header `Sparekin-Confirm: yes` | `428 confirmation_required` with `effect` |
 
 Sending a job shares code and its prompt with the chosen circle's lenders. Both `jobs.submit`
 and `jobs.send_and_wait` require confirmation unless the saved local agent permission applies, as does the original MCP `submit_job` tool.
@@ -238,7 +238,7 @@ browser opening, and gives later operations a 60-second timeout. First, both pat
 without it, a valid app response is enough. The gate finishes as soon as the expected app answers;
 on expiry it reports the time waited and the last sanitized observation, without running later steps.
 `--step-timeout-ms` still controls later steps, not the startup deadline. Both paths use only
-`faravan ops call ... --json`, the current `FARAVAN_HOME` (or legacy `FARAVAN_HOME`),
+`faravan ops call ... --json`, the current `FARAVAN_HOME` (or legacy `SPAREKIN_HOME`),
 and an already running app (`FARAVAN_NO_AUTOSTART=1`).
 
 The default journey checks lending blockers, signed-in/selected agents, readiness against

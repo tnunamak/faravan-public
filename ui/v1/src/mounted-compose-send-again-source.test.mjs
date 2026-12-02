@@ -44,7 +44,7 @@ for (const [label, fields, sourceFolder] of missingFolders) {
     const older = {job_digest:'sha256:older-upload', state:'failed', borrowerCircle:CIRCLE.id, local:{agent:'codex', source:'Uploaded files · 3 files'}};
     const job = {...older, ...fields, local:{...older.local, ...fields.local}};
     assert.equal(saveDraft(localStorage, CIRCLE.id, resendResultDraft({current:null, prompt:'Again', sourceFolder, job})), true);
-    localStorage.setItem('faravan-compose-circle', CIRCLE.id);
+    localStorage.setItem('sparekin-compose-circle', CIRCLE.id);
     const page = await mountComposer();
     await settle();
     assert.equal(page.$('#cmp-folder').value, '', 'no project was chosen for the person');

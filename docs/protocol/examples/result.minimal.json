@@ -9,7 +9,7 @@
     "circle": "11111111-1111-4111-8111-111111111111",
     "executor": "sha256:6a3803d5f059902a1c6dafbc9ba4729212f7caac08634cc3ae76b27529f03827",
     "generation": 1,
-    "job_digest": "sha256:2ace5572926630b064a692e79b4863cc60df88c6685605108f6cd7a6a04c1496",
+    "job_digest": "sha256:8b8929ef8ac0e428ed4c53a5fcff1441179ff10923849b2dbd2887253d305c5c",
     "receipt": {
       "backend": "example-microvm",
       "capabilities_applied": [
@@ -28,7 +28,7 @@
         "wall_seconds": 600
       },
       "model": "example-model",
-      "schema": "faravan.receipt.v1",
+      "schema": "sparekin.receipt.v1",
       "self_reported": true,
       "source": {
         "artifact": {
@@ -41,7 +41,7 @@
       "started_at": "2026-10-09T12:00:10Z"
     },
     "roster_epoch": 7,
-    "schema": "faravan.result.v1",
+    "schema": "sparekin.result.v1",
     "submitted_at": "2026-10-09T12:01:01Z",
     "transcript": {
       "bytes": 500,
@@ -52,6 +52,6 @@
   "signature": {
     "algorithm": "Ed25519",
     "key_id": "sha256:6a3803d5f059902a1c6dafbc9ba4729212f7caac08634cc3ae76b27529f03827",
-    "value": "GaurS1fgVDOKpzKmXTIUlT9-bGVP1T12DuQri_NiIB9-5lzfQqvlkjDcnMoypiTEFJk51tUecbEbGdILoFFuDg"
+    "value": "Z6SM0PR-XaOnU1V75Rtmcv47o4X_m0KWSyKzx7bwik-X9zgZKAuaDZhSXwHWLaYiYQc2a0gGbcmwK7Kda5QkBg"
   }
 }

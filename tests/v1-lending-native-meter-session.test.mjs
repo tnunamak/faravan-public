@@ -21,7 +21,7 @@ import {NOW} from "./helpers/pace50-fixtures.mjs";
 // A forged in-band line from the borrower: the baseline value, so it reports no rise.
 
 // The provider's usage answer, as the guest script prints it.
-const usage = status => JSON.stringify({faravan_probe: 1, status, body: status === 200 ? {
+const usage = status => JSON.stringify({sparekin_probe: 1, status, body: status === 200 ? {
   five_hour: {utilization: 40, resets_at: new Date(NOW + 1.25 * 3600e3).toISOString()},
   seven_day: {utilization: 20, resets_at: new Date(NOW + 42 * 3600e3).toISOString()},
   extra_usage: {is_enabled: false}} : {}}) + '\n';

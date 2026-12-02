@@ -14,7 +14,7 @@ function hungDevice() {
     createCircle: (_origin, _options) => new Promise(() => {})};
 }
 async function hungApp(t, extra = {}) {
-  const home = await mkdtemp(join(tmpdir(), 'faravan-safety-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-safety-'));
   const app = await startApp({home, port: 0, token: 'safety-token', device: hungDevice(), backendFactory: async () => ({}),
     adapters: [], ...extra});
   t.after(async () => { await app.close(); await rm(home, {recursive: true, force: true}); });
@@ -42,7 +42,7 @@ test('a hung network mutation times out and releases the lane', {timeout: 20000}
 });
 
 test('close() aborts a hung mutation instead of waiting for it', {timeout: 20000}, async t => {
-  const home = await mkdtemp(join(tmpdir(), 'faravan-safety-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-safety-'));
   const app = await startApp({home, port: 0, token: 'safety-token', device: hungDevice(), backendFactory: async () => ({}),
     adapters: [], mutationTimeoutMs: 60000});
   t.after(() => rm(home, {recursive: true, force: true}));

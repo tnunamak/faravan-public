@@ -96,7 +96,7 @@ for(const harness of ['claude-code-subscription','codex'])
     await api(lender.app,'/api/agents/'+harness,{method:'POST',body:{useForLending:true}});
     await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
     await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-    await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
+    await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,
       git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),
       prompt:'Synthetic weekly allowance request.',harness}});
     const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'review card',30000);

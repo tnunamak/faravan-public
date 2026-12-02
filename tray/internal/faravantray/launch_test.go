@@ -51,27 +51,27 @@ func TestOwnedOnlyWhenTheLauncherSaysSo(t *testing.T) {
 func bundle(t *testing.T, notify, cli bool) (exe string) {
 	t.Helper()
 	contents := filepath.Join(t.TempDir(), "Spare Kin.app", "Contents")
-	exe = filepath.Join(contents, "MacOS", "faravan-tray")
+	exe = filepath.Join(contents, "MacOS", "sparekin-tray")
 	write := func(path string, mode os.FileMode) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { t.Fatal(err) }
 		if err := os.WriteFile(path, []byte("#!/bin/sh\n"), mode); err != nil { t.Fatal(err) }
 	}
 	write(exe, 0o755)
-	if notify { write(filepath.Join(contents, "Helpers", "FaravanNotify.app", "Contents", "MacOS", "faravan-notify"), 0o755) }
-	if cli { write(filepath.Join(contents, "MacOS", "faravan"), 0o755) }
+	if notify { write(filepath.Join(contents, "Helpers", "SparekinNotify.app", "Contents", "MacOS", "sparekin-notify"), 0o755) }
+	if cli { write(filepath.Join(contents, "MacOS", "sparekin"), 0o755) }
 	return exe
 }
 
 func TestBundledNotifyHelperIsFoundBesideTheTray(t *testing.T) {
 	exe := bundle(t, true, false)
-	want := filepath.Join(filepath.Dir(filepath.Dir(exe)), "Helpers", "FaravanNotify.app", "Contents", "MacOS", "faravan-notify")
+	want := filepath.Join(filepath.Dir(filepath.Dir(exe)), "Helpers", "SparekinNotify.app", "Contents", "MacOS", "sparekin-notify")
 	if got := NotifyHelperPath("darwin", exe, ""); got != want { t.Fatalf("%q", got) }
-	if got := NotifyHelperPath("darwin", exe, "/explicit/helper"); got != "/explicit/helper" { t.Fatal("FARAVAN_NOTIFY_HELPER still wins") }
+	if got := NotifyHelperPath("darwin", exe, "/explicit/helper"); got != "/explicit/helper" { t.Fatal("SPAREKIN_NOTIFY_HELPER still wins") }
 	if got := NotifyHelperPath("linux", exe, ""); got != "" { t.Fatal("only macOS has the helper app") }
 	if got := NotifyHelperPath("darwin", bundle(t, false, false), ""); got != "" { t.Fatal("a tray without the bundle falls back to osascript") }
 	// Not executable: not a helper.
 	plain := bundle(t, false, false)
-	helper := filepath.Join(filepath.Dir(filepath.Dir(plain)), "Helpers", "FaravanNotify.app", "Contents", "MacOS", "faravan-notify")
+	helper := filepath.Join(filepath.Dir(filepath.Dir(plain)), "Helpers", "SparekinNotify.app", "Contents", "MacOS", "sparekin-notify")
 	os.MkdirAll(filepath.Dir(helper), 0o755)
 	os.WriteFile(helper, nil, 0o644)
 	if got := NotifyHelperPath("darwin", plain, ""); got != "" { t.Fatalf("%q", got) }
@@ -79,13 +79,13 @@ func TestBundledNotifyHelperIsFoundBesideTheTray(t *testing.T) {
 
 func TestFaravanCLIPrefersTheBundledWrapperOnMac(t *testing.T) {
 	exe := bundle(t, false, true)
-	sibling := filepath.Join(filepath.Dir(exe), "faravan")
-	onPath := func(string) (string, error) { return "/usr/local/bin/faravan", nil }
+	sibling := filepath.Join(filepath.Dir(exe), "sparekin")
+	onPath := func(string) (string, error) { return "/usr/local/bin/sparekin", nil }
 	notOnPath := func(string) (string, error) { return "", errors.New("not found") }
 	if got, err := FaravanCLI("darwin", exe, t.TempDir(), onPath); err != nil || got != sibling { t.Fatalf("%q %v: the bundle's own CLI, not another install", got, err) }
-	if got, _ := FaravanCLI("linux", exe, t.TempDir(), onPath); got != "/usr/local/bin/faravan" { t.Fatalf("%q: other systems keep PATH first", got) }
+	if got, _ := FaravanCLI("linux", exe, t.TempDir(), onPath); got != "/usr/local/bin/sparekin" { t.Fatalf("%q: other systems keep PATH first", got) }
 	home := t.TempDir()
-	local := filepath.Join(home, ".local", "bin", "faravan")
+	local := filepath.Join(home, ".local", "bin", "sparekin")
 	os.MkdirAll(filepath.Dir(local), 0o755)
 	os.WriteFile(local, nil, 0o755)
 	if got, _ := FaravanCLI("darwin", bundle(t, false, false), home, notOnPath); got != local { t.Fatalf("%q", got) }
@@ -95,9 +95,9 @@ func TestFaravanCLIPrefersTheBundledWrapperOnMac(t *testing.T) {
 // TestLifecycleProcessHelper runs only in a child test process. Its initialization
 // marker stands for everything that must not run in a second tray (including its poller).
 func TestLifecycleProcessHelper(t *testing.T) {
-	role := os.Getenv("FARAVAN_LIFECYCLE_TEST")
+	role := os.Getenv("SPAREKIN_LIFECYCLE_TEST")
 	if role == "" { return }
-	root := os.Getenv("FARAVAN_LIFECYCLE_ROOT")
+	root := os.Getenv("SPAREKIN_LIFECYCLE_ROOT")
 	mark := func(name string) {
 		f, err := os.OpenFile(filepath.Join(root, name), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 		if err != nil { t.Fatal(err) }
@@ -137,7 +137,7 @@ func lifecycleChild(t *testing.T, ctx context.Context, root, role string) *exec.
 	exe, err := os.Executable()
 	if err != nil { t.Fatal(err) }
 	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestLifecycleProcessHelper$")
-	cmd.Env = append(os.Environ(), "FARAVAN_LIFECYCLE_TEST="+role, "FARAVAN_LIFECYCLE_ROOT="+root)
+	cmd.Env = append(os.Environ(), "SPAREKIN_LIFECYCLE_TEST="+role, "SPAREKIN_LIFECYCLE_ROOT="+root)
 	return cmd
 }
 
@@ -261,7 +261,7 @@ func TestTrayRejectsUnsafeRuntimePathsBeforeInitialization(t *testing.T) {
 				home, err = filepath.Abs(home)
 				if err != nil { t.Fatal(err) }
 				key := sha256.Sum256([]byte(home))
-				name := fmt.Sprintf("faravan-tray.lock-%x", key[:8])
+				name := fmt.Sprintf("sparekin-tray.lock-%x", key[:8])
 				if err := os.Symlink(target, filepath.Join(root, name)); err != nil { t.Fatal(err) }
 			}
 			t.Setenv("XDG_RUNTIME_DIR", dir)

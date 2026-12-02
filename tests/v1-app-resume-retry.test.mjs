@@ -136,7 +136,7 @@ const answer = (status, code) => ctx => {
   if (!code) { ctx.res.writeHead(status); ctx.res.end(); return true; }
   ctx.res.writeHead(status, {'content-type': 'application/problem+json'});
   // The client reads only canonical JSON (sorted keys), as a real host sends it.
-  ctx.res.end(JSON.stringify({code, outcome: 'not_applied', retryable: status >= 500, status, title: code, type: 'urn:faravan:problem:' + code}));
+  ctx.res.end(JSON.stringify({code, outcome: 'not_applied', retryable: status >= 500, status, title: code, type: 'urn:federation:problem:' + code}));
   return true;
 };
 for (const [label, status, code, blocker, retried] of [

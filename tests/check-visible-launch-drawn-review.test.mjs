@@ -23,7 +23,7 @@ const {appendFileSync} = require('node:fs');
 const {spawnSync} = require('node:child_process');
 const name = basename(process.argv[1]), args = process.argv.slice(2), env = process.env;
 const scenario = env.STUB_SCENARIO;
-if (env.FARAVAN_NO_BROWSER !== '1' || env.FARAVAN_NO_BROWSER !== '1') process.exit(92);
+if (env.SPAREKIN_NO_BROWSER !== '1' || env.FARAVAN_NO_BROWSER !== '1') process.exit(92);
 appendFileSync(env.STUB_LOG, JSON.stringify({name,args})+'\n');
 let propertyReply=false;
 const emit = value => process.stdout.write(typeof value === 'string' ? value : JSON.stringify({data:propertyReply?[{type:'fixture-property',data:value[0]}]:value}));
@@ -61,7 +61,7 @@ if (name === 'lsappinfo') {emit('pid=700\n'); process.exit(0);}
 if (name === 'ps') {
   if (scenario.startsWith('mac-')) {
     const parent=scenario==='mac-foreign-tray'?1:701;
-    emit('700 1 '+uid+' /Applications/Faravan.app/Contents/MacOS/faravan-launch\n701 700 '+uid+' /Applications/Faravan.app/Contents/Resources/faravan/runtime/bin/node\n702 '+parent+' '+uid+' /Applications/Faravan.app/Contents/MacOS/faravan-tray\n');
+    emit('700 1 '+uid+' /Applications/Faravan.app/Contents/MacOS/sparekin-launch\n701 700 '+uid+' /Applications/Faravan.app/Contents/Resources/sparekin/runtime/bin/node\n702 '+parent+' '+uid+' /Applications/Faravan.app/Contents/MacOS/sparekin-tray\n');
   } else emit('999 '+uid+' /usr/bin/gnome-shell\n');
   process.exit(0);
 }
@@ -115,7 +115,7 @@ before(async () => {
     const path=join(bin,name); writeFileSync(path,'#!'+process.execPath+'\n'+stub); chmodSync(path,0o700);
   }
   async function inert() {
-    const child=spawn(process.execPath,['-e','process.stdout.write("ready\\n"); setInterval(()=>{}, 1000)'],{env:{...process.env,FARAVAN_HOME:home,WAYLAND_DISPLAY:'stub-wayland',DBUS_SESSION_BUS_ADDRESS:'unix:path=/stub/session',FARAVAN_NO_BROWSER:'1'},stdio:['ignore','pipe','ignore']});
+    const child=spawn(process.execPath,['-e','process.stdout.write("ready\\n"); setInterval(()=>{}, 1000)'],{env:{...process.env,FARAVAN_HOME:home,SPAREKIN_HOME:home,WAYLAND_DISPLAY:'stub-wayland',DBUS_SESSION_BUS_ADDRESS:'unix:path=/stub/session',SPAREKIN_NO_BROWSER:'1',FARAVAN_NO_BROWSER:'1'},stdio:['ignore','pipe','ignore']});
     children.push(child); await once(child.stdout,'data'); return child;
   }
   app=await inert(); tray=await inert();
@@ -127,7 +127,7 @@ after(async () => {
 
 function check(scenario,extra={}) {
   const log=join(root,scenario+'.log'); writeFileSync(log,'');
-  const env={PATH:bin,HOME:root,LANG:'C',FARAVAN_NO_BROWSER:'1',STUB_SCENARIO:scenario,STUB_LOG:log,STUB_PYTHON:python,STUB_APP:String(app.pid),STUB_TRAY:String(tray.pid),XDG_SESSION_ID:'stub',XDG_CURRENT_DESKTOP:'GNOME',WAYLAND_DISPLAY:'stub-wayland',DBUS_SESSION_BUS_ADDRESS:'unix:path=/stub/session',ATSPI_BUS_ADDRESS:'unix:path=/stub/a11y',...extra};
+  const env={PATH:bin,HOME:root,LANG:'C',SPAREKIN_NO_BROWSER:'1',FARAVAN_NO_BROWSER:'1',STUB_SCENARIO:scenario,STUB_LOG:log,STUB_PYTHON:python,STUB_APP:String(app.pid),STUB_TRAY:String(tray.pid),XDG_SESSION_ID:'stub',XDG_CURRENT_DESKTOP:'GNOME',WAYLAND_DISPLAY:'stub-wayland',DBUS_SESSION_BUS_ADDRESS:'unix:path=/stub/session',ATSPI_BUS_ADDRESS:'unix:path=/stub/a11y',...extra};
   const result=spawnSync(bash,[script,'--home',extra.REVIEW_HOME ?? home,'--url','http://127.0.0.1:43123','--json'],{env,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:20000,maxBuffer:4*1024*1024});
   assert.equal(result.status,1,result.stderr);
   const report=JSON.parse(result.stdout);
@@ -199,7 +199,7 @@ test('R4 positively non-status second window does not block the narrower observe
   assert.equal(rows.drawn_visibility.status,'UNKNOWN');
 });
 test('C1 no Python on PATH returns runtime UNKNOWN without executing a host query',()=>{
-  const env={PATH:join(root,'empty-path'),FARAVAN_NO_BROWSER:'1'};
+  const env={PATH:join(root,'empty-path'),SPAREKIN_NO_BROWSER:'1',FARAVAN_NO_BROWSER:'1'};
   const result=spawnSync(bash,[script,'--home',home,'--json'],{env,encoding:'utf8',timeout:2000,stdio:['ignore','pipe','pipe']});
   assert.equal(result.status,1);
   const report=JSON.parse(result.stdout);

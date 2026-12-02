@@ -14,7 +14,7 @@ test('staged qualification ignores unrelated modules and still checks product im
   const root = await mkdtemp(join(tmpdir(), 'faravan-stage-allow-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const name of ['lib/v1/app.mjs', 'lib/executor.mjs', 'lib/docker-backend.mjs',
-    'kits/wf-gh-cli/spec.yaml', 'kits/wf-claude-account/spec.yaml', 'kits/wf-pi/spec.yaml', 'kits/wf-pi/faravan-pi.sh', 'kits/wf-pi/files/home/.faravan/install-pi.sh', 'kits/wf-pi/files/home/.faravan/pi-payload.tgz', 'kits/wf-pi/files/home/.faravan/pi-payload.sha256', 'profiles/faravan-docker.json',
+    'kits/wf-gh-cli/spec.yaml', 'kits/wf-claude-account/spec.yaml', 'kits/wf-pi/spec.yaml', 'kits/wf-pi/faravan-pi.sh', 'kits/wf-pi/files/home/.faravan/install-pi.sh', 'kits/wf-pi/files/home/.faravan/pi-payload.tgz', 'kits/wf-pi/files/home/.faravan/pi-payload.sha256', 'profiles/sparekin-docker.json',
     'public/v1/index.html', 'public/v1/app.mjs', 'public/v1/app.css']) {
     const file = join(root, name);
     await mkdir(join(file, '..'), { recursive: true });
@@ -37,7 +37,7 @@ test('staged qualification loads the agent image pins from the staged module and
   const root = await mkdtemp(join(tmpdir(), 'faravan-stage-pins-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const name of ['lib/v1/app.mjs', 'lib/executor.mjs', 'lib/docker-backend.mjs',
-    'kits/wf-gh-cli/spec.yaml', 'kits/wf-claude-account/spec.yaml', 'kits/wf-pi/spec.yaml', 'kits/wf-pi/faravan-pi.sh', 'kits/wf-pi/files/home/.faravan/install-pi.sh', 'kits/wf-pi/files/home/.faravan/pi-payload.tgz', 'kits/wf-pi/files/home/.faravan/pi-payload.sha256', 'profiles/faravan-docker.json',
+    'kits/wf-gh-cli/spec.yaml', 'kits/wf-claude-account/spec.yaml', 'kits/wf-pi/spec.yaml', 'kits/wf-pi/faravan-pi.sh', 'kits/wf-pi/files/home/.faravan/install-pi.sh', 'kits/wf-pi/files/home/.faravan/pi-payload.tgz', 'kits/wf-pi/files/home/.faravan/pi-payload.sha256', 'profiles/sparekin-docker.json',
     'public/v1/index.html', 'public/v1/app.mjs', 'public/v1/app.css']) {
     const file = join(root, name);
     await mkdir(join(file, '..'), { recursive: true });
@@ -67,7 +67,7 @@ test('prebuilt Linux pi payload staging accepts only pinned bytes on every build
   await mkdir(tools);
   for (const name of ['packaging/stage-app.sh','packaging/check-staged-runtime.mjs'])
     await copyFile(join(repo,name),join(tree,name));
-  for (const name of ['package.json','package-lock.json','profiles/faravan-docker.json',
+  for (const name of ['package.json','package-lock.json','profiles/sparekin-docker.json',
     'docs/security/credential-proxy-evidence.json']) await writeFile(join(tree,name),'{}');
   await writeFile(join(tree,'LICENSE.md'),'fixture');
   const bytes=Buffer.from('synthetic pinned Linux guest payload');

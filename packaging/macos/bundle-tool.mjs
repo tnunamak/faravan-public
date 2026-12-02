@@ -13,15 +13,15 @@ import { pathToFileURL } from 'node:url';
 
 // The bundle contract shared with the launcher (packaging/macos/launcher) and the tray.
 export const CONTRACT = {
-  id: 'com.faravan.app', executable: 'faravan-launch', cli: 'faravan', tray: 'faravan-tray', icon: 'Faravan',
-  helper: 'Contents/Helpers/FaravanNotify.app', helperId: 'com.faravan.app.notify', helperExecutable: 'faravan-notify',
-  runtime: 'Contents/Resources/faravan/runtime',
+  id: 'com.sparekin.app', executable: 'sparekin-launch', cli: 'sparekin', tray: 'sparekin-tray', icon: 'Faravan',
+  helper: 'Contents/Helpers/SparekinNotify.app', helperId: 'com.sparekin.app.notify', helperExecutable: 'sparekin-notify',
+  runtime: 'Contents/Resources/sparekin/runtime',
 };
 export function bundleIdentity(channel = {}) {
   return {
     name: channel.name || 'Faravan',
-    id: channel.bundleId || 'com.faravan.app',
-    helperId: channel.helperBundleId || 'com.faravan.app.notify',
+    id: channel.bundleId || 'com.sparekin.app',
+    helperId: channel.helperBundleId || 'com.sparekin.app.notify',
   };
 }
 const helperBinary = `${CONTRACT.helper}/Contents/MacOS/${CONTRACT.helperExecutable}`;
@@ -31,12 +31,12 @@ export const MACHO_INVENTORY = [
   {path: `${CONTRACT.runtime}/bin/node`, sign: `${CONTRACT.runtime}/bin/node`, entitlements: true}, // V8 needs the JIT entitlements
   {path: helperBinary, sign: CONTRACT.helper},
   {path: `Contents/MacOS/${CONTRACT.tray}`, sign: `Contents/MacOS/${CONTRACT.tray}`},
-  {path: 'Contents/MacOS/faravan-process-identity', sign: 'Contents/MacOS/faravan-process-identity'},
-  {path: 'Contents/MacOS/faravan-update-exchange', sign: 'Contents/MacOS/faravan-update-exchange'},
+  {path: 'Contents/MacOS/sparekin-process-identity', sign: 'Contents/MacOS/sparekin-process-identity'},
+  {path: 'Contents/MacOS/sparekin-update-exchange', sign: 'Contents/MacOS/sparekin-update-exchange'},
   {path: `Contents/MacOS/${CONTRACT.executable}`, sign: '.'}, // the main executable is signed with the bundle
 ];
-const MACOS_ENTRIES = [CONTRACT.executable, CONTRACT.cli, CONTRACT.tray, 'faravan', 'faravan-process-identity', 'faravan-update-exchange'];
-const DEV_RUNTIME = 'development runtime'; // what bundle-node.sh writes for FARAVAN_NODE_BIN
+const MACOS_ENTRIES = [CONTRACT.executable, CONTRACT.cli, CONTRACT.tray, 'faravan', 'sparekin-process-identity', 'sparekin-update-exchange'];
+const DEV_RUNTIME = 'development runtime'; // what bundle-node.sh writes for SPAREKIN_NODE_BIN
 
 export class BundleError extends Error {
   constructor(problems) { super(problems.join('\n')); this.problems = problems; }
@@ -172,7 +172,7 @@ export async function verifyApp(app, {arch, allowDevRuntime = false}) {
   if (!needs) throw new BundleError([`unknown architecture ${arch}; use arm64, x86_64 or universal`]);
   const problems = [], notes = [], inventory = [];
   let channel = {};
-  try { channel = JSON.parse(await readFile(join(app, 'Contents/Resources/faravan/channel.json'), 'utf8')); } catch {}
+  try { channel = JSON.parse(await readFile(join(app, 'Contents/Resources/sparekin/channel.json'), 'utf8')); } catch {}
   const identity = bundleIdentity(channel);
   const read = async (path, encoding) => readFile(join(app, path), encoding).catch(() => { problems.push(`${path}: missing`); return null; });
   const mode = async path => (await lstat(join(app, path)).catch(() => null))?.mode ?? 0;
@@ -196,9 +196,9 @@ export async function verifyApp(app, {arch, allowDevRuntime = false}) {
     if (iconProblem) problems.push(`${path.replace(/Info\.plist$/, `Resources/${CONTRACT.icon}.icns`)}: ${iconProblem}`);
   }
   const outer = plists['Contents/Info.plist'], inner = plists[`${CONTRACT.helper}/Contents/Info.plist`];
-  const version = (await read('Contents/Resources/faravan/VERSION', 'utf8'))?.trim();
+  const version = (await read('Contents/Resources/sparekin/VERSION', 'utf8'))?.trim();
   if (outer && version != null && outer.CFBundleShortVersionString !== version)
-    problems.push(`Contents/Info.plist: CFBundleShortVersionString ${outer.CFBundleShortVersionString} but Resources/faravan/VERSION says ${version}`);
+    problems.push(`Contents/Info.plist: CFBundleShortVersionString ${outer.CFBundleShortVersionString} but Resources/sparekin/VERSION says ${version}`);
   if (outer && inner) for (const key of ['CFBundleShortVersionString', 'LSMinimumSystemVersion'])
     if (outer[key] !== inner[key]) problems.push(`${CONTRACT.helper}/Contents/Info.plist: ${key} ${inner[key]} differs from the app's ${outer[key]}`);
 
@@ -217,7 +217,7 @@ export async function verifyApp(app, {arch, allowDevRuntime = false}) {
   }
 
   const devRuntime = ((await readFile(join(app, `${CONTRACT.runtime}/LICENSE`), 'utf8').catch(() => '')).includes(DEV_RUNTIME));
-  if (devRuntime && !allowDevRuntime) problems.push(`${CONTRACT.runtime}/LICENSE: development Node runtime (FARAVAN_NODE_BIN); it is never released`);
+  if (devRuntime && !allowDevRuntime) problems.push(`${CONTRACT.runtime}/LICENSE: development Node runtime (SPAREKIN_NODE_BIN); it is never released`);
   if (devRuntime && allowDevRuntime) notes.push('DEVELOPMENT runtime: Node was not checked and this bundle is not releasable');
 
   const listed = new Set(MACHO_INVENTORY.map(item => item.path));

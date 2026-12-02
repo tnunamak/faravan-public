@@ -20,7 +20,7 @@ export async function initialObservationFixture(t, {busy = false, utilization = 
   const ledger = createLendingLedger({file:join(directory,'ledger.json'),now:()=>at});
   const probe = createLendingProbe({ledger,now:()=>at,runGuest:async()=>{
     runs++;
-    return {stdout:JSON.stringify({faravan_probe:1,status,body:{
+    return {stdout:JSON.stringify({sparekin_probe:1,status,body:{
       five_hour:{utilization:shortUtilization,resets_at:shortResetAt},
       seven_day:{utilization:weeklyUtilization,resets_at:weeklyResetAt},extra_usage:{is_enabled:false}},
       identity:{status:200,account_sha256_16:'1111222233334444',email_sha256_16:'aaaa0000bbbb1111'},

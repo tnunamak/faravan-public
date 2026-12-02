@@ -18,8 +18,8 @@ async function put(path, text = '', executable = false) {
 async function fixture(t) {
   const base = await mkdtemp(join(tmpdir(), 'faravan-runtime-dependencies-'));
   t.after(() => rm(base, { recursive: true, force: true }));
-  const root = join(base, 'usr/lib/faravan');
-  for (const path of ['runtime/bin/node', 'bin/faravan', '../../bin/faravan', '../../bin/faravan']) {
+  const root = join(base, 'usr/lib/sparekin');
+  for (const path of ['runtime/bin/node', 'bin/sparekin', '../../bin/sparekin', '../../bin/faravan']) {
     await put(join(root, path), '#!/bin/sh\nexit 0\n', true);
   }
   await put(join(root, 'package.json'), JSON.stringify({ name: 'fixture', dependencies: { '@fixture/sdk': '1.0.0' } }));
@@ -37,7 +37,7 @@ async function fixture(t) {
   const payload = gzipSync(Buffer.alloc(1024));
   await put(join(assets, 'pi-payload.tgz'), payload);
   await put(join(assets, 'pi-payload.sha256'), createHash('sha256').update(payload).digest('hex') + '  pi-payload.tgz\n');
-  await put(join(root, 'profiles/faravan-docker.json'), '{}');
+  await put(join(root, 'profiles/sparekin-docker.json'), '{}');
   return { base, root, metadata };
 }
 
@@ -49,8 +49,8 @@ test('complete disposable Linux layout is accepted with explicit Python dependen
 });
 for (const [path, message] of [
   ['runtime/bin/node', /bundled Node/],
-  ['bin/faravan', /product entrypoint/],
-  ['../../bin/faravan', /faravan launcher/],
+  ['bin/sparekin', /product entrypoint/],
+  ['../../bin/sparekin', /sparekin launcher/],
   ['../../bin/faravan', /faravan launcher/],
   ['package.json', /runtime package.json/],
   ['package-lock.json', /runtime package-lock.json/],
@@ -140,8 +140,8 @@ test('both packaging declarations require Python and verification follows bundli
 test('actual generated launcher refuses missing Python/Node without fallback and starts only after repair', { skip: process.platform !== 'linux' }, async t => {
   const f = await fixture(t);
   const build = await readFile(join(packaging, 'build.sh'), 'utf8');
-  const launcher = build.match(/cat >"\$stage_dir\/usr\/bin\/faravan" <<'EOF'\n([\s\S]*?)\nEOF/)[1];
-  const path = join(f.base, 'usr/bin/faravan');
+  const launcher = build.match(/cat >"\$stage_dir\/usr\/bin\/sparekin" <<'EOF'\n([\s\S]*?)\nEOF/)[1];
+  const path = join(f.base, 'usr/bin/sparekin');
   await put(path, launcher + '\n', true);
   const fakePath = join(f.base, 'fake-path');
   await mkdir(fakePath);

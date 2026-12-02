@@ -31,7 +31,7 @@ async function circleWithServingMember(t) {
   server.removeAllListeners('request');
   server.on('request',(req,res)=>{
     const url=new URL(req.url,'http://member');
-    const proof=req.headers['faravan-proof']?JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload:null;
+    const proof=req.headers['sparekin-proof']?JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload:null;
     seen.push({method:req.method,path:url.pathname,key:proof?.key_id??null,target:proof?.target??null,epoch:proof?.roster_epoch??null});
     if(control.answer&&req.method==='GET'&&url.pathname.endsWith('/roster')) {
       res.writeHead(200,{'content-type':'application/json'});return void res.end(p.canonicalize(control.answer));

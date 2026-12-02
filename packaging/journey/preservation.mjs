@@ -98,9 +98,9 @@ const BEARER_RE = /\bbearer[ \t]+([^\s\"'<>]+)/gi;
 const INVITATION_RE = /\b(?:invitation|invite)(?:[-_ ]?(?:token|code|payload|url|link))?[\"']?[ \t]*[:=][ \t]*[\"']?([^\s\"'<>,}]+)/gi;
 // Faravan's short invitation link, <origin>/i/<code>#<seed>: the code and the seed after the fragment mark are both
 // secret. The long link (/join#invite=<blob>) carries an invite= pair, which INVITATION_RE finds; the link handler's
-// faravan://join?link=<link> (or faravan://) carries either link URL-encoded, so its whole link value is secret.
+// faravan://join?link=<link> (or sparekin://) carries either link URL-encoded, so its whole link value is secret.
 const SHORT_INVITE_RE = /(\/i\/)([A-Za-z0-9_-]+#[A-Za-z0-9_-]+)/g;
-const JOIN_HANDLER_RE = /((?:faravan|faravan):\/\/join\?link=)([^\s\"'<>]+)/gi;
+const JOIN_HANDLER_RE = /((?:faravan|sparekin):\/\/join\?link=)([^\s\"'<>]+)/gi;
 
 // A captured secret value is redacted output only when it is exactly the
 // marker. A marker with extra secret material glued to it is still a secret.

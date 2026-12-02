@@ -34,7 +34,7 @@ const problemOf = async (response, status, code) => {
 // --- Publication and resolution against the store and HTTP handler, signed with the golden keys ---------
 
 async function goldenFixture(t, {limits} = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-short-invite-http-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-short-invite-http-'));
   let now = start, store, handler;
   const server = createServer((req, res) => handler(req, res));
   server.listen(0, '127.0.0.1');
@@ -63,7 +63,7 @@ async function goldenFixture(t, {limits} = {}) {
     async post(body, {signer = 0, withProof = true} = {}) {
       const bytes = Buffer.from(p.canonicalize(body)), key = randomUUID();
       const headers = {'Content-Type': 'application/json', 'Content-Length': String(bytes.length), 'Idempotency-Key': key};
-      if (withProof) headers['Faravan-Proof'] = p.buildRequestProof({circle, roster_epoch: vectors.roster.payload.epoch,
+      if (withProof) headers['Sparekin-Proof'] = p.buildRequestProof({circle, roster_epoch: vectors.roster.payload.epoch,
         method: 'POST', target: origin + '/v1/circles/' + circle + '/invites', body: bytes, content_type: 'application/json',
         artifact_media_type: '', idempotency_key: key, created: now, nonce: randomBytes(24).toString('base64url')}, keys[signer]);
       const response = await fetch(origin + '/v1/circles/' + circle + '/invites', {method: 'POST', headers, body: bytes});
@@ -233,7 +233,7 @@ test('short-link journey: owner publishes, joiner resolves, verifies and enrolls
   assert.equal(joined.enrollment.state, 'pending');
   const lookups = c.seen.slice(before).filter(r => r.url.startsWith('/v1/invites/'));
   assert.deepEqual(lookups.map(r => r.url), ['/v1/invites/' + decoded.code]);
-  assert.equal(lookups[0].headers['faravan-proof'], undefined, 'resolution is unauthenticated');
+  assert.equal(lookups[0].headers['sparekin-proof'], undefined, 'resolution is unauthenticated');
   assert.equal((await c.owner.approveEnrollments(c.circle.id)).approved.length, 1);
   await joiner.awaitApproval(c.circle.id, {timeoutMs: 2000});
   assert.equal((await joiner.listCircles()).find(x => x.id === c.circle.id).enrollment.state, 'approved');
@@ -319,26 +319,26 @@ test('resolution refuses an origin mismatch, an oversized or redirected answer a
   await assert.rejects(resolveJoinLink(c.origin + '/i/' + code + '#' + randomBytes(32).toString('base64url')), e => e.code === 'invite_binding_invalid');
 });
 
-test('join input forms: short, long, bare blob and the faravan:// wrapper; junk is refused before any request', () => {
+test('join input forms: short, long, bare blob and the sparekin:// wrapper; junk is refused before any request', () => {
   const short = 'https://queue.example/i/abcde23456#' + Buffer.alloc(32, 7).toString('base64url');
   assert.deepEqual(classifyJoinInput(short), {kind: 'short', link: short});
   assert.deepEqual(classifyJoinInput('  ' + short + '\n'), {kind: 'short', link: short});
-  assert.deepEqual(classifyJoinInput('faravan://join?link=' + encodeURIComponent(short)), {kind: 'short', link: short});
+  assert.deepEqual(classifyJoinInput('sparekin://join?link=' + encodeURIComponent(short)), {kind: 'short', link: short});
   const long = golden.invite_link;
   assert.deepEqual(classifyJoinInput(long), {kind: 'long', link: long});
-  assert.deepEqual(classifyJoinInput('faravan://join?link=' + encodeURIComponent(long)), {kind: 'long', link: long});
+  assert.deepEqual(classifyJoinInput('sparekin://join?link=' + encodeURIComponent(long)), {kind: 'long', link: long});
   const blob = long.slice(long.indexOf('=') + 1);
   assert.deepEqual(classifyJoinInput(blob), {kind: 'long', link: long});
   assert.deepEqual(classifyJoinInput('invite=' + blob), {kind: 'long', link: long});
   assert.deepEqual(classifyJoinInput('#invite=' + blob), {kind: 'long', link: long});
-  for (const junk of ['', '   ', 'hello', 'faravan://join', 'faravan://join?link=', 'faravan://join?link=x&link=y', 'faravan://other?link=' + encodeURIComponent(short),
+  for (const junk of ['', '   ', 'hello', 'sparekin://join', 'sparekin://join?link=', 'sparekin://join?link=x&link=y', 'sparekin://other?link=' + encodeURIComponent(short),
     'https://queue.example/other', 'https://queue.example/i/', 'ftp://queue.example/i/abcde23456#x', 'a'.repeat(70000), 'AAAA'.repeat(30)])
     assert.throws(() => classifyJoinInput(junk), e => e.code === 'invalid_invite_link', junk.slice(0, 40));
 });
 
 test('the coordinator process routes /i/<code> and /v1/invites/<code> to the v1 handler', async t => {
   const {startCoordinator} = await import('../lib/coordinator.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-short-invite-coordinator-')), dbPath = join(dir, 'v1.sqlite');
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-short-invite-coordinator-')), dbPath = join(dir, 'v1.sqlite');
   const origin = 'https://coordinator.example';
   const provisioned = openV1Store({path: dbPath, origin, circle, rootFingerprint: ids[2], initialRoster: vectors.roster, clock: () => start});
   provisioned.close();

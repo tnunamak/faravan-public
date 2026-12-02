@@ -84,7 +84,7 @@ const out = args[args.indexOf('-o') + 1];
 const arch = target?.split('-')[0];
 if (args.length !== 6 || args[0] !== '-O2' || args[1] !== '-target' || args[3] !== '-o'
     || !['arm64', 'x86_64'].includes(arch) || !/^apple-macos[0-9.]+$/.test(target.slice(arch.length + 1))
-    || basename(out ?? '') !== 'faravan-update-exchange' || basename(args[5]) !== 'update-exchange.c') {
+    || basename(out ?? '') !== 'sparekin-update-exchange' || basename(args[5]) !== 'update-exchange.c') {
   console.error('fake clang: expected the named update-exchange target'); process.exit(64);
 }
 await writeFile(out, machO(arch, 'update-exchange.c')); await chmod(out, 0o755);
@@ -96,7 +96,7 @@ if (process.env.MAC_BUILD_LOG) await writeFile(process.env.MAC_BUILD_LOG,
 
 export const MIN_MACOS = '14.0';
 async function plist(template, version) {
-  return (await readFile(join(root, template), 'utf8')).replaceAll('@@VERSION@@', version).replaceAll('@@MIN_MACOS@@', MIN_MACOS).replaceAll('@@BUNDLE_ID@@', 'com.faravan.app').replaceAll('@@HELPER_BUNDLE_ID@@', 'com.faravan.app.notify').replaceAll('@@APP_NAME@@', 'Faravan');
+  return (await readFile(join(root, template), 'utf8')).replaceAll('@@VERSION@@', version).replaceAll('@@MIN_MACOS@@', MIN_MACOS).replaceAll('@@BUNDLE_ID@@', 'com.sparekin.app').replaceAll('@@HELPER_BUNDLE_ID@@', 'com.sparekin.app.notify').replaceAll('@@APP_NAME@@', 'Faravan');
 }
 async function put(path, data, mode = 0o644) {
   await mkdir(dirname(path), {recursive: true});
@@ -106,26 +106,26 @@ async function put(path, data, mode = 0o644) {
 
 // A complete Faravan.app as one native leg (arm64 or x86_64) or a merged universal bundle would look.
 export async function makeApp(dir, {arch = 'arm64', version = '0.0.1', runtimeLicense = 'Node.js is licensed for use as follows: (fixture)\n'} = {}) {
-  const app = join(dir, 'Faravan.app'), contents = join(app, 'Contents'), res = join(contents, 'Resources/faravan');
+  const app = join(dir, 'Faravan.app'), contents = join(app, 'Contents'), res = join(contents, 'Resources/sparekin');
   const binary = name => arch === 'universal' ? fatMachO([machO('arm64', name), machO('x86_64', name)]) : machO(arch, name);
   await put(join(contents, 'Info.plist'), await plist('packaging/macos/Info.plist', version));
-  await put(join(contents, 'MacOS/faravan-launch'), binary('launch'), 0o755);
-  await put(join(contents, 'MacOS/faravan-tray'), binary('tray'), 0o755);
-  await put(join(contents, 'MacOS/faravan-process-identity'), binary('identity'), 0o755);
-  await put(join(contents, 'MacOS/faravan-update-exchange'), binary('exchange'), 0o755);
+  await put(join(contents, 'MacOS/sparekin-launch'), binary('launch'), 0o755);
+  await put(join(contents, 'MacOS/sparekin-tray'), binary('tray'), 0o755);
+  await put(join(contents, 'MacOS/sparekin-process-identity'), binary('identity'), 0o755);
+  await put(join(contents, 'MacOS/sparekin-update-exchange'), binary('exchange'), 0o755);
   const cliLauncher = await readFile(join(root, 'packaging/macos/launcher/cli.sh'), 'utf8');
+  await put(join(contents, 'MacOS/sparekin'), cliLauncher, 0o755);
   await put(join(contents, 'MacOS/faravan'), cliLauncher, 0o755);
-  await put(join(contents, 'MacOS/faravan'), cliLauncher, 0o755);
-  const helper = join(contents, 'Helpers/FaravanNotify.app/Contents');
+  const helper = join(contents, 'Helpers/SparekinNotify.app/Contents');
   await put(join(helper, 'Info.plist'), await plist('packaging/macos/notify/Info.plist', version));
-  await put(join(helper, 'MacOS/faravan-notify'), binary('notify'), 0o755);
+  await put(join(helper, 'MacOS/sparekin-notify'), binary('notify'), 0o755);
   const icon = icns([['ic07', Buffer.from('png-128')], ['ic10', Buffer.from('png-1024')]]);
   await put(join(helper, 'Resources/Faravan.icns'), icon);
   await put(join(contents, 'Resources/Faravan.icns'), icon);
   await put(join(res, 'runtime/bin/node'), binary('node'), 0o755);
   await put(join(res, 'runtime/LICENSE'), runtimeLicense);
-  await put(join(res, 'channel.json'), '{"id":"faravan","name":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify"}\n');
-  await put(join(res, 'bin/faravan'), '#!/usr/bin/env node\n', 0o755);
+  await put(join(res, 'channel.json'), '{"id":"stable","name":"Faravan","bundleId":"com.sparekin.app","helperBundleId":"com.sparekin.app.notify"}\n');
+  await put(join(res, 'bin/sparekin'), '#!/usr/bin/env node\n', 0o755);
   await put(join(res, 'lib/v1/app.mjs'), 'export {};\n');
   // npm writes relative bin links like this one; they must survive the merge as links.
   await put(join(res, 'node_modules/tool/cli.js'), '#!/usr/bin/env node\n', 0o755);

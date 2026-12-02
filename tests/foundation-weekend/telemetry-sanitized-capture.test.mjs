@@ -97,7 +97,7 @@ test('sensitive keys and enum values, unknown/accessor properties and request re
     ['not-a-fact',{visible:true},{}],
     ['ui_presence_changed',{visible:true},{off:true}],
     ['ui_presence_changed',{visible:true},{headers:{'sec-gpc':'1'}}],
-    ['ui_presence_changed',{visible:true},{headers:{'faravan-telemetry':'off'}}],
+    ['ui_presence_changed',{visible:true},{headers:{'sparekin-telemetry':'off'}}],
     ['ui_presence_changed',{visible:true},{surface:canary}],
     ['ui_presence_changed',{$set:{email:canary}},{}],
   ];

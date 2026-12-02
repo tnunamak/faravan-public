@@ -99,7 +99,7 @@ test('ops HTTP preserves unknown outcomes and retries the same key through the d
   const ops = createOpsHttp({home:'/tmp',token:'synthetic-session',origin:()=>origin});
   const input = {circle:'Friends',prompt:'Send one job',git:{url:'https://friends.example/project.git',commit:'a'.repeat(40)}};
   const send = (body=input) => fetch(origin + '/api/ops/jobs.submit', {method:'POST',headers:{
-    'content-type':'application/json','faravan-confirm':'yes','idempotency-key':'ops-key-1023',
+    'content-type':'application/json','sparekin-confirm':'yes','idempotency-key':'ops-key-1023',
   },body:JSON.stringify(body)});
 
   const first = await send(), firstBody = await first.json();
@@ -181,23 +181,23 @@ test('POST /api/ops/<id> runs the same route the web app uses, with confirmation
   assert.equal(needs.code, 'confirmation_required'); assert.match(needs.effect, /other people/);
   // docs/protocol/app-api.md: lending.on saves the intent and checks circle membership; an account or readiness hold is
   // answered in status, not as an agent_not_ready veto.
-  const attempted = await api(app, '/api/ops/lending.on', {method:'POST', body:{}, headers:{'faravan-confirm':'yes'}});
+  const attempted = await api(app, '/api/ops/lending.on', {method:'POST', body:{}, headers:{'sparekin-confirm':'yes'}});
   assert.notEqual(attempted.code, 'confirmation_required', 'confirmed: the app\'s own rules answer');
   assert.equal(attempted.lending_on, true);
   // Human-only operations are not offered over HTTP.
   assert.equal((await call(app, 'uninstall.run', {}, {}, 403)).code, 'human_only');
   // Idempotency-Key: the same key and input replays the first answer; a different input is refused.
   const first = await boundedFetch(app.origin + '/api/ops/app.open_link', {method:'POST',
-    headers:{'x-faravan-session-token':app.token, 'content-type':'application/json', 'idempotency-key':'retry-1'}, body:'{}'});
+    headers:{'x-sparekin-session-token':app.token, 'content-type':'application/json', 'idempotency-key':'retry-1'}, body:'{}'});
   const again = await boundedFetch(app.origin + '/api/ops/app.open_link', {method:'POST',
-    headers:{'x-faravan-session-token':app.token, 'content-type':'application/json', 'idempotency-key':'retry-1'}, body:'{}'});
+    headers:{'x-sparekin-session-token':app.token, 'content-type':'application/json', 'idempotency-key':'retry-1'}, body:'{}'});
   assert.equal(again.headers.get('idempotent-replayed'), 'true');
   assert.deepEqual(await again.json(), await first.json(), 'one sign-in link, not two');
   const changed = await call(app, 'limits.set', {dailyJobs:2}, {'idempotency-key':'retry-2'});
   assert.equal(changed.limits.dailyJobs, 2);
   assert.equal((await call(app, 'limits.set', {dailyJobs:3}, {'idempotency-key':'retry-2'}, 409)).code, 'idempotency_key_reused');
   // A route's own not_found passes through unchanged (the client does not mistake it for an older app).
-  assert.equal((await call(app, 'approvals.accept', {id:'no-such-card'}, {'faravan-confirm':'yes'}, 404)).code, 'not_found');
+  assert.equal((await call(app, 'approvals.accept', {id:'no-such-card'}, {'sparekin-confirm':'yes'}, 404)).code, 'not_found');
   // Handlers compose operations: limits.get reads lending.get.
   assert.equal((await call(app, 'limits.get')).limits.dailyJobs, 2);
   // Without the session token nothing is described or run.
@@ -278,7 +278,7 @@ test('a CLI or MCP client meeting an app from before /api/ops calls its routes d
     res.writeHead(req.url === '/api/lending' ? 200 : 404, {'content-type':'application/json'}); res.end(JSON.stringify(body));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const home = await mkdtemp(join(tmpdir(), 'faravan-old-app-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-old-app-'));
   t.after(async () => { server.close(); await rm(home, {recursive:true, force:true}); });
   await mkdir(join(home, 'v1'));
   await writeFile(join(home, 'v1', 'app.json'), JSON.stringify({port:server.address().port, token:'old-app', pid:process.pid}));

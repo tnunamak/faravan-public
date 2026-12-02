@@ -48,10 +48,10 @@ test('production prepare isolates concurrent accounts and journals before create
  const {createSbxPolicy,sbxRunner}=await import('./helpers/sbx-policy-model.mjs');
  const {seedSandboxOwner}=await import('./helpers/sandbox-owner.mjs');
  const {readFile,readdir}=await import('node:fs/promises');
- const home=await fixture(t),oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT,oldBin=process.env.FARAVAN_SBX_BIN;
- process.env.FARAVAN_SBX_BIN=process.execPath;
- process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;seedSandboxOwner();
- t.after(()=>{if(oldBin===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=oldBin;if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+ const home=await fixture(t),oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT,oldBin=process.env.SPAREKIN_SBX_BIN;
+ process.env.SPAREKIN_SBX_BIN=process.execPath;
+ process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;seedSandboxOwner();
+ t.after(()=>{if(oldBin===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=oldBin;if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
  const registry=createAccountRegistry({file:join(home,'v1','lending-accounts.json')}),accounts=[];
  for(const token of [fake,fake.replaceAll('f','e')]){
    const a=registry.setEnabled(registry.add({provider:'claude',label:'Example'}).id,true),record=await publishClaudeAccount(home,a.id,{kind:'subscription-token',token});
@@ -122,8 +122,8 @@ test('production prepare isolates concurrent accounts and journals before create
 test('CLI adds and lists a labelled account without publishing token bytes',async t=>{
  const {Readable}=await import('node:stream');
  const {runAccountsCommand}=await import('../lib/v1/accounts-cli.mjs');
- const home=await fixture(t),old=process.env.FARAVAN_SBX_HOME,oldBin=process.env.FARAVAN_SBX_BIN;process.env.FARAVAN_SBX_BIN=process.execPath;process.env.FARAVAN_SBX_HOME=home;
- t.after(()=>{if(oldBin===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=oldBin;if(old===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=old;});
+ const home=await fixture(t),old=process.env.FARAVAN_SBX_HOME,oldBin=process.env.SPAREKIN_SBX_BIN;process.env.SPAREKIN_SBX_BIN=process.execPath;process.env.FARAVAN_SBX_HOME=home;
+ t.after(()=>{if(oldBin===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=oldBin;if(old===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=old;});
  let output='';const stdout={write:text=>output+=text};
  await runAccountsCommand(['add','claude','--label','Work'],{home,stdin:Readable.from([fake]),stdout});
  const account=JSON.parse(output);assert.equal(account.kind,'subscription-token');assert.equal(account.signInChecked,false);assert.equal(output.includes(fake),false);

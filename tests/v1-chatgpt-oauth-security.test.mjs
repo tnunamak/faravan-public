@@ -8,11 +8,11 @@ import {createHash} from 'node:crypto';
 import * as oauthModule from '../lib/v1/chatgpt-oauth.mjs';
 
 const {createChatgptOAuth}=oauthModule;
-const issuer='https://faravan.example',loopback='http://127.0.0.1:43210/callback';
+const issuer='https://sparekin.example',loopback='http://127.0.0.1:43210/callback';
 const STABLE='https://chatgpt.com/connector_platform_oauth_redirect',CALLBACK='https://chatgpt.com/connector/oauth/cb_Ab12-x';
 const DAY=86400000,verifier='v'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url');
 const sha=value=>createHash('sha256').update(value).digest('base64url');
-async function temporary(t){const home=await mkdtemp(join(tmpdir(),'faravan-oauth-sec-'));t.after(()=>rm(home,{recursive:true,force:true}));return home;}
+async function temporary(t){const home=await mkdtemp(join(tmpdir(),'sparekin-oauth-sec-'));t.after(()=>rm(home,{recursive:true,force:true}));return home;}
 function setup(t,home,options={}) {
   const clock={now:1_000_000_000};
   const make=()=>createChatgptOAuth({home,origin:issuer,localOrigin:()=> 'http://127.0.0.1:1',now:()=>clock.now,...options});

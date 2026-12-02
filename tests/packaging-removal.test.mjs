@@ -18,7 +18,7 @@ const nfpmPath = fileURLToPath(new URL('../packaging/nfpm.yaml', import.meta.url
 const buildPath = fileURLToPath(new URL('../packaging/build.sh', import.meta.url));
 
 async function setup(t, {sessions = '', sessionClasses = {}, managerUsers = '', stillActiveUser = '', appRunning = 'false', appInfoStatus = '0', quitStatus = '0', busyUser = '', failDataRemoveUser = '', signalDuringDataRemoveUser = '', purgeStatus = 'ri ', purgePrepareStatus = '0', noBusUser = '', hostStopStatus = '0', appNeverExits = 'no', sbxUnits = '', ownedSbxUnits = 'faravan-sbxd-aaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.service', showFailUnit = '__none__', disableFailUser = '__none__', stopFailUnit = '__none__', deactivatingUnit = '__none__'} = {}) {
-  const root = await mkdtemp(join(tmpdir(), 'faravan-package-remove-'));
+  const root = await mkdtemp(join(tmpdir(), 'sparekin-package-remove-'));
   t.after(() => rm(root, {recursive:true, force:true}));
   const bin = join(root, 'bin'), runLog = join(root, 'runuser.log'), systemctlLog = join(root, 'systemctl.log'), orderLog = join(root, 'order.log');
   const infoDir = join(root, 'dpkg-info'), removalStateDir = join(root, 'removal-state');
@@ -71,18 +71,18 @@ async function setup(t, {sessions = '', sessionClasses = {}, managerUsers = '', 
     'printf "%s %s\\n" "$user" "$command $*" >> "$TEST_RUNUSER_LOG"',
     'printf "runuser %s %s %s\\n" "$user" "$command" "$*" >> "$TEST_ORDER_LOG"',
     'case "$command $*" in',
-    '  "/usr/lib/faravan/runtime/bin/node /usr/lib/faravan/lib/sbx-daemon-owner.mjs --id"*) exec "$TEST_NODE" "$TEST_OWNER_HELPER" --id "${3:-}" /usr/lib/faravan ;;',
-    '  "/usr/lib/faravan/runtime/bin/node /usr/lib/faravan/lib/sbx-daemon-unit-check.mjs "*) exec "$TEST_NODE" "$TEST_UNIT_HELPER" "$2" "${3:-}" /usr/lib/faravan ;;',
-    '  "/usr/bin/faravan app info --json")',
+    '  "/usr/lib/sparekin/runtime/bin/node /usr/lib/sparekin/lib/sbx-daemon-owner.mjs --id"*) exec "$TEST_NODE" "$TEST_OWNER_HELPER" --id "${3:-}" /usr/lib/sparekin ;;',
+    '  "/usr/lib/sparekin/runtime/bin/node /usr/lib/sparekin/lib/sbx-daemon-unit-check.mjs "*) exec "$TEST_NODE" "$TEST_UNIT_HELPER" "$2" "${3:-}" /usr/lib/sparekin ;;',
+    '  "/usr/bin/sparekin app info --json")',
     '    [ "$TEST_APP_INFO_STATUS" = 0 ] || exit "$TEST_APP_INFO_STATUS"',
     '    running=$(cat "$TEST_APP_STATE.$user" 2>/dev/null || printf "%s" "$TEST_APP_RUNNING")',
-    '    printf "{\\"running\\":%s,\\"home\\":\\"%s/%s/.local/share/Faravan\\"}\\n" "$running" "$TEST_HOME" "$user" ;;',
-    '  "/usr/bin/faravan app quit --yes --json")',
+    '    printf "{\\"running\\":%s,\\"home\\":\\"%s/%s/.sparekin\\"}\\n" "$running" "$TEST_HOME" "$user" ;;',
+    '  "/usr/bin/sparekin app quit --yes --json")',
     '    [ "$user" = "$TEST_BUSY_USER" ] && exit 4',
     '    [ "$TEST_QUIT_STATUS" = 0 ] && [ "$TEST_APP_NEVER_EXITS" = no ] && printf false > "$TEST_APP_STATE.$user"',
     '    exit "$TEST_QUIT_STATUS" ;;',
-    '  "/usr/bin/faravan uninstall --yes --delete-hosted-circles --package-prepare-only --json") exit "$TEST_PURGE_PREP_STATUS" ;;',
-    '  "/usr/bin/faravan host --stop --json") [ "${FARAVAN_PACKAGE_REMOVAL_FALLBACK:-}" = 1 ] || exit 8; exit "$TEST_HOST_STOP_STATUS" ;;',
+    '  "/usr/bin/sparekin uninstall --yes --delete-hosted-circles --package-prepare-only --json") exit "$TEST_PURGE_PREP_STATUS" ;;',
+    '  "/usr/bin/sparekin host --stop --json") [ "${SPAREKIN_PACKAGE_REMOVAL_FALLBACK:-}" = 1 ] || exit 8; exit "$TEST_HOST_STOP_STATUS" ;;',
     '  *)',
     '    if [ "$command" = rm ] && [ "$user" = "$TEST_SYMLINK_AUTOSTART_USER" ] && [ -L "$TEST_HOME/$user/.config/autostart" ]; then exit 13; fi',
     '    if [ "$command" = rm ] && [ "$user" = "$TEST_SIGNAL_DATA_REMOVE_USER" ] && [ "$1" = -rf ]; then kill -TERM "$PPID"; exit 0; fi',
@@ -99,7 +99,7 @@ async function setup(t, {sessions = '', sessionClasses = {}, managerUsers = '', 
     // Sandbox services: TEST_SBX_UNITS lists them; a name with aaaaaaaaaaaa belongs to the stable channel, any other to another.
     'case " $* " in',
     '  *" list-units "*) printf "%s\\n" "$TEST_SBX_UNITS"; exit 0 ;;',
-    '  *" show -p Description --value "*) case " $* " in *"$TEST_SHOW_FAIL_UNIT"*) exit 7 ;; esac; case " $TEST_OWNED_SBX_UNITS " in *" $8 "*) echo "Faravan sandbox service (faravan)" ;; *) echo "Faravan sandbox service (preview-other)" ;; esac; exit 0 ;;',
+    '  *" show -p Description --value "*) case " $* " in *"$TEST_SHOW_FAIL_UNIT"*) exit 7 ;; esac; case " $TEST_OWNED_SBX_UNITS " in *" $8 "*) echo "Faravan sandbox service (stable)" ;; *) echo "Faravan sandbox service (preview-other)" ;; esac; exit 0 ;;',
     '  *" show -p LoadState "*) user=${3%@}; cat "$TEST_UNIT_EVIDENCE.$user"; exit 0 ;;',
     '  *" show -p Environment --value "*) printf "FARAVAN_SBXD_OWNER_ID=%s\\n" "$TEST_SBX_OWNER"; exit 0 ;;',
     '  *" disable --now "*) [ "$1" = --user ] || exit 2; case " $* " in *" -M $TEST_DISABLE_FAIL_USER@ "*) exit 8 ;; esac; exit 0 ;;',
@@ -115,31 +115,31 @@ async function setup(t, {sessions = '', sessionClasses = {}, managerUsers = '', 
   const userHome = join(root, 'users');
   for (const name of ['alice','bob']) {
     const user = join(userHome, name);
-    const data = join(userHome, name, '.local/share/Faravan');
+    const data = join(userHome, name, '.sparekin');
     await mkdir(join(data, 'keys'), {recursive:true});
-    const env={...credentialStoreEnv(join(user,'.wfsbx'),'linux'),FARAVAN_SBXD_OWNER_ID:'a'.repeat(64),FARAVAN_SBXD_INSTALL_ROOT:'/usr/lib/faravan',FARAVAN_SBXD_DATA_HOME:data};
+    const env={...credentialStoreEnv(join(user,'.wfsbx'),'linux'),FARAVAN_SBXD_OWNER_ID:'a'.repeat(64),FARAVAN_SBXD_INSTALL_ROOT:'/usr/lib/sparekin',FARAVAN_SBXD_DATA_HOME:data};
     await writeFile(join(root,'unit-evidence.'+name),[
-      'LoadState=loaded','ActiveState=active','MainPID=4242','Description=Faravan sandbox service (faravan)',
+      'LoadState=loaded','ActiveState=active','MainPID=4242','Description=Faravan sandbox service (stable)',
       'ExecStart={ path=/usr/bin/sbx ; argv[]=/usr/bin/sbx daemon start ; }',
       'Environment='+systemdShowEnvironment(env),
     ].join('\n'));
-    const ownerKey = createHash('sha256').update('/usr/lib/faravan').digest('hex');
+    const ownerKey = createHash('sha256').update('/usr/lib/sparekin').digest('hex');
     await writeFile(join(data,'sbx-daemon-owner-'+ownerKey+'.json'), JSON.stringify({id:'a'.repeat(64),executable:'/usr/bin/sbx'}));
     await mkdir(join(data, 'ledger'), {recursive:true});
     await mkdir(join(data, 'coordinator'), {recursive:true});
     await mkdir(join(user, '.config/autostart'), {recursive:true});
     await mkdir(join(user, '.config/systemd/user/default.target.wants'), {recursive:true});
     await mkdir(join(user, '.config/systemd/user/graphical-session.target.wants'), {recursive:true});
-    await writeFile(join(user, '.config/autostart/faravan-tray.desktop'), 'tray activation sentinel\n');
-    await symlink('/usr/lib/systemd/user/faravan-app.service', join(user, '.config/systemd/user/default.target.wants/faravan-app.service'));
-    await symlink('/usr/lib/systemd/user/faravan-coordinator.service', join(user, '.config/systemd/user/default.target.wants/faravan-coordinator.service'));
-    await symlink('/usr/lib/systemd/user/faravan-app.service', join(user, '.config/systemd/user/graphical-session.target.wants/faravan-app.service'));
+    await writeFile(join(user, '.config/autostart/sparekin-tray.desktop'), 'tray activation sentinel\n');
+    await symlink('/usr/lib/systemd/user/sparekin-app.service', join(user, '.config/systemd/user/default.target.wants/sparekin-app.service'));
+    await symlink('/usr/lib/systemd/user/sparekin-coordinator.service', join(user, '.config/systemd/user/default.target.wants/sparekin-coordinator.service'));
+    await symlink('/usr/lib/systemd/user/sparekin-app.service', join(user, '.config/systemd/user/graphical-session.target.wants/sparekin-app.service'));
     await writeFile(join(data, 'keys/member.key'), `${name} member key sentinel\n`);
     await writeFile(join(data, 'ledger/ledger.sqlite'), `${name} ledger sentinel\n`);
     await writeFile(join(data, 'coordinator/daemon.json'), `${name} daemon sentinel\n`);
   }
   const env = {...process.env, PATH:bin + ':' + process.env.PATH, DPKG_MAINTSCRIPT_NAME:'prerm',
-    DPKG_MAINTSCRIPT_PACKAGE:'faravan-test', FARAVAN_REMOVAL_TEST_STATE_DIR:removalStateDir,
+    DPKG_MAINTSCRIPT_PACKAGE:'sparekin-test', SPAREKIN_REMOVAL_TEST_STATE_DIR:removalStateDir,
     TEST_UNIT_EVIDENCE:join(root,'unit-evidence'), TEST_UNIT_HELPER:fileURLToPath(new URL('../lib/sbx-daemon-unit-check.mjs',import.meta.url)), TEST_NODE:process.execPath, TEST_OWNER_HELPER:fileURLToPath(new URL('../lib/sbx-daemon-owner.mjs',import.meta.url)), TEST_HOME:userHome, TEST_SESSION_LIST:sessionListFile, TEST_SESSION_META:sessionMetaFile, TEST_APP_RUNNING:appRunning,
     TEST_APP_INFO_STATUS:appInfoStatus, TEST_QUIT_STATUS:quitStatus, TEST_BUSY_USER:busyUser,
     TEST_FAIL_DATA_REMOVE_USER:failDataRemoveUser,
@@ -160,7 +160,7 @@ async function setup(t, {sessions = '', sessionClasses = {}, managerUsers = '', 
 
 async function assertUserDataKept(userHome, names = ['alice','bob']) {
   for (const name of names) {
-    const data = join(userHome, name, '.local/share/Faravan');
+    const data = join(userHome, name, '.sparekin');
     assert.equal(await readFile(join(data, 'keys/member.key'), 'utf8'), `${name} member key sentinel\n`);
     assert.equal(await readFile(join(data, 'ledger/ledger.sqlite'), 'utf8'), `${name} ledger sentinel\n`);
     assert.equal(await readFile(join(data, 'coordinator/daemon.json'), 'utf8'), `${name} daemon sentinel\n`);
@@ -175,8 +175,8 @@ test('nFPM and dpkg-deb packages declare both removal hooks', async () => {
   assert.match(nfpm, /^  postremove: \.\/scripts\/remove\.sh$/m);
   assert.match(build, /remove\.sh" "\$root\/DEBIAN\/prerm"/);
   assert.match(build, /remove\.sh" "\$root\/DEBIAN\/postrm"/);
-  assert.match(remove, /purge_state_dir=\/var\/lib\/faravan-removal/);
-  assert.match(remove, /DPKG_MAINTSCRIPT_PACKAGE:-faravan/);
+  assert.match(remove, /purge_state_dir=\/var\/lib\/sparekin-removal/);
+  assert.match(remove, /DPKG_MAINTSCRIPT_PACKAGE:-sparekin/);
 });
 
 test('production maintainer scripts ignore the test-state override for other package names', async t => {
@@ -189,14 +189,14 @@ test('production maintainer scripts ignore the test-state override for other pac
     await chmod(path, 0o755);
   }
   const env = {...f.env, PATH:auditBin + ':' + f.env.PATH, DPKG_MAINTSCRIPT_PACKAGE:'another-package',
-    FARAVAN_REMOVAL_TEST_STATE_DIR:join(f.root, 'must-not-be-used'), TEST_PATH_AUDIT_LOG:auditLog};
+    SPAREKIN_REMOVAL_TEST_STATE_DIR:join(f.root, 'must-not-be-used'), TEST_PATH_AUDIT_LOG:auditLog};
 
   await execFile('sh', [join(f.infoDir, 'prerm'), 'remove'],
     {env:{...env, DPKG_MAINTSCRIPT_NAME:'prerm'}, maxBuffer:1024 * 1024});
   await execFile('sh', [join(f.infoDir, 'postinst'), 'abort-remove'],
     {env:{...env, DPKG_MAINTSCRIPT_NAME:'postinst'}, maxBuffer:1024 * 1024});
   const paths = await readFile(auditLog, 'utf8');
-  assert.equal((paths.match(/\/var\/lib\/faravan-removal\/purge-prepared/g) ?? []).length, 2);
+  assert.equal((paths.match(/\/var\/lib\/sparekin-removal\/purge-prepared/g) ?? []).length, 2);
   assert.doesNotMatch(paths, /must-not-be-used/);
 });
 
@@ -220,8 +220,8 @@ test('session discovery uses loginctl Active and Class properties, including man
   });
   const result = await f.invoke('prerm', 'remove');
   assert.equal(result.code, 0, result.stdout + result.stderr);
-  const commands = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
-  assert.deepEqual(commands, ['alice /usr/bin/faravan app info --json']);
+  const commands = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
+  assert.deepEqual(commands, ['alice /usr/bin/sparekin app info --json']);
   assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M alice@ disable --now/);
   assert.doesNotMatch(await readFile(f.systemctlLog, 'utf8'), /bob@/);
 });
@@ -279,27 +279,27 @@ test('removal asks every active app to quit before stopping services and keeps u
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /not a data purge/);
   const commands = await readFile(f.runLog, 'utf8');
-  const appCommands = commands.trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
+  const appCommands = commands.trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
   assert.deepEqual(appCommands, [
-    'alice /usr/bin/faravan app info --json',
-    'alice /usr/bin/faravan app quit --yes --json',
-    'alice /usr/bin/faravan app info --json',
-    'bob /usr/bin/faravan app info --json',
-    'bob /usr/bin/faravan app quit --yes --json',
-    'bob /usr/bin/faravan app info --json',
+    'alice /usr/bin/sparekin app info --json',
+    'alice /usr/bin/sparekin app quit --yes --json',
+    'alice /usr/bin/sparekin app info --json',
+    'bob /usr/bin/sparekin app info --json',
+    'bob /usr/bin/sparekin app quit --yes --json',
+    'bob /usr/bin/sparekin app info --json',
   ]);
   const systemctl = await readFile(f.systemctlLog, 'utf8');
-  assert.match(systemctl, /--user -M alice@ disable --now faravan-app\.service faravan-coordinator\.service/);
-  assert.match(systemctl, /--user -M bob@ disable --now faravan-app\.service faravan-coordinator\.service/);
+  assert.match(systemctl, /--user -M alice@ disable --now sparekin-app\.service sparekin-coordinator\.service/);
+  assert.match(systemctl, /--user -M bob@ disable --now sparekin-app\.service sparekin-coordinator\.service/);
   for (const name of ['alice','bob']) {
     const user = join(f.userHome, name);
-    for (const file of ['.config/autostart/faravan-tray.desktop',
-      '.config/systemd/user/default.target.wants/faravan-app.service',
-      '.config/systemd/user/default.target.wants/faravan-coordinator.service',
-      '.config/systemd/user/graphical-session.target.wants/faravan-app.service'])
+    for (const file of ['.config/autostart/sparekin-tray.desktop',
+      '.config/systemd/user/default.target.wants/sparekin-app.service',
+      '.config/systemd/user/default.target.wants/sparekin-coordinator.service',
+      '.config/systemd/user/graphical-session.target.wants/sparekin-app.service'])
       await assert.rejects(lstat(join(user, file)), {code:'ENOENT'}, file + ' activation is removed');
   }
-  assert.match(commands, /alice rm -f -- .*alice\/\.config\/autostart\/faravan-tray\.desktop/);
+  assert.match(commands, /alice rm -f -- .*alice\/\.config\/autostart\/sparekin-tray\.desktop/);
   assert.match(commands, /alice find .*alice\/\.config\/systemd\/user/);
   await assertUserDataKept(f.userHome);
 });
@@ -310,14 +310,14 @@ test('activation cleanup uses user permissions across a symlinked autostart dire
   const outside = join(f.root, 'outside-autostart');
   await rm(join(alice, '.config/autostart'), {recursive:true, force:true});
   await mkdir(outside);
-  await writeFile(join(outside, 'faravan-tray.desktop'), 'outside sentinel\n');
+  await writeFile(join(outside, 'sparekin-tray.desktop'), 'outside sentinel\n');
   await symlink(outside, join(alice, '.config/autostart'));
   f.env.TEST_SYMLINK_AUTOSTART_USER = 'alice';
 
   const result = await f.invoke('prerm', 'remove');
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /could not remove alice's tray autostart entry/);
-  assert.equal(await readFile(join(outside, 'faravan-tray.desktop'), 'utf8'), 'outside sentinel\n');
+  assert.equal(await readFile(join(outside, 'sparekin-tray.desktop'), 'utf8'), 'outside sentinel\n');
 });
 
 test('a running lent job blocks removal through the app quit API without an off command', async t => {
@@ -372,8 +372,8 @@ test('a missing user bus cannot prove sandbox units stopped, so package removal 
   const before = await f.invoke('prerm', 'remove');
   assert.notEqual(before.code, 0);
   assert.match(before.stderr, /could not be proven stopped/);
-  const calls = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
-  assert.deepEqual(calls, ['alice /usr/bin/faravan app info --json']);
+  const calls = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
+  assert.deepEqual(calls, ['alice /usr/bin/sparekin app info --json']);
   assert.match(await readFile(f.systemctlLog, 'utf8'), /list-units/);
   await assertUserDataKept(f.userHome, ['alice']);
 });
@@ -393,7 +393,7 @@ test('an explicit purge with no active user API is canceled and keeps the device
   const result = await f.invoke('prerm', 'remove');
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /log in to an active user session, then retry apt purge/);
-  assert.match(result.stdout, /FARAVAN_HOME data was kept/);
+  assert.match(result.stdout, /SPAREKIN_HOME data was kept/);
   await assertUserDataKept(f.userHome);
 });
 
@@ -402,7 +402,7 @@ test('postrm without an active session reports reinstall recovery after package 
   const result = await f.invoke('postrm', 'purge');
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.match(result.stderr, /Reinstall Faravan, log in, complete the owner lifecycle, then purge again/);
-  assert.doesNotMatch(result.stderr, /run `(?:faravan|faravan) uninstall/);
+  assert.doesNotMatch(result.stderr, /run `(?:faravan|sparekin) uninstall/);
   await assertUserDataKept(f.userHome);
 });
 
@@ -411,27 +411,27 @@ test('an explicit purge prepares owner lifecycle before deleting data; a normal 
   const before = await f.invoke('prerm', 'remove');
   assert.equal(before.code, 0, before.stdout + before.stderr);
   assert.match(before.stdout, /purge requested/i);
-  const calls = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
+  const calls = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
   assert.deepEqual(calls, [
-    'alice /usr/bin/faravan app info --json',
-    'alice /usr/bin/faravan app quit --yes --json',
-    'alice /usr/bin/faravan app info --json',
-    'bob /usr/bin/faravan app info --json',
-    'bob /usr/bin/faravan app quit --yes --json',
-    'bob /usr/bin/faravan app info --json',
-    'alice /usr/bin/faravan uninstall --yes --delete-hosted-circles --package-prepare-only --json',
-    'bob /usr/bin/faravan uninstall --yes --delete-hosted-circles --package-prepare-only --json',
+    'alice /usr/bin/sparekin app info --json',
+    'alice /usr/bin/sparekin app quit --yes --json',
+    'alice /usr/bin/sparekin app info --json',
+    'bob /usr/bin/sparekin app info --json',
+    'bob /usr/bin/sparekin app quit --yes --json',
+    'bob /usr/bin/sparekin app info --json',
+    'alice /usr/bin/sparekin uninstall --yes --delete-hosted-circles --package-prepare-only --json',
+    'bob /usr/bin/sparekin uninstall --yes --delete-hosted-circles --package-prepare-only --json',
   ]);
   const ordered = (await readFile(f.orderLog, 'utf8')).trim().split('\n');
-  const lastLifecycle = ordered.findLastIndex(line => line.includes('/usr/bin/faravan uninstall --yes --delete-hosted-circles'));
+  const lastLifecycle = ordered.findLastIndex(line => line.includes('/usr/bin/sparekin uninstall --yes --delete-hosted-circles'));
   const firstServiceStop = ordered.findIndex(line => line.startsWith('systemctl --user -M alice@ disable --now'));
   assert.ok(lastLifecycle >= 0 && firstServiceStop > lastLifecycle,
     'owner lifecycle runs while the coordinator unit is still available');
-  assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M alice@ disable --now faravan-app\.service faravan-coordinator\.service/);
-  assert.match(await readFile(f.runLog, 'utf8'), /alice rm -rf -- .*alice\/\.local\/share\/Faravan/);
-  assert.equal(await readFile(join(f.userHome, 'alice/.local/share/Faravan/keys/member.key'), 'utf8').catch(() => null), null);
-  assert.match(before.stdout, /Purged alice's FARAVAN_HOME data/);
-  assert.equal(await readFile(join(f.userHome, 'bob/.local/share/Faravan/keys/member.key'), 'utf8').catch(() => null), null);
+  assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M alice@ disable --now sparekin-app\.service sparekin-coordinator\.service/);
+  assert.match(await readFile(f.runLog, 'utf8'), /alice rm -rf -- .*alice\/\.sparekin/);
+  assert.equal(await readFile(join(f.userHome, 'alice/.sparekin/keys/member.key'), 'utf8').catch(() => null), null);
+  assert.match(before.stdout, /Purged alice's SPAREKIN_HOME data/);
+  assert.equal(await readFile(join(f.userHome, 'bob/.sparekin/keys/member.key'), 'utf8').catch(() => null), null);
   assert.equal(await readFile(join(f.removalStateDir, 'purge-prepared'), 'utf8'), 'prepared\n');
 
   const after = await f.invoke('postrm', 'purge');
@@ -449,7 +449,7 @@ test('purge after a previous remove refuses to claim data was purged without its
 
   const purged = await f.invoke('postrm', 'purge');
   assert.equal(purged.code, 0, purged.stdout + purged.stderr);
-  assert.match(purged.stderr, /purge preparation did not run before package files were removed.*FARAVAN_HOME data was kept/);
+  assert.match(purged.stderr, /purge preparation did not run before package files were removed.*SPAREKIN_HOME data was kept/);
   await assertUserDataKept(f.userHome, ['alice']);
 });
 
@@ -491,7 +491,7 @@ test('failed data cleanup leaves no purge marker and keeps paths that were not r
   });
   const result = await f.invoke('prerm', 'remove');
   assert.notEqual(result.code, 0);
-  assert.match(result.stderr, /FARAVAN_HOME data could not be purged/);
+  assert.match(result.stderr, /SPAREKIN_HOME data could not be purged/);
   await assert.rejects(readFile(join(f.removalStateDir, 'purge-prepared')));
   await assertUserDataKept(f.userHome, ['alice']);
 });
@@ -513,11 +513,11 @@ test('a missing user bus stops removal before the host fallback can hide an unkn
   assert.match(result.stderr, /could not be proven stopped/);
   const calls = (await readFile(f.runLog, 'utf8')).trim().split('\n');
   assert.deepEqual(calls.slice(0, 3), [
-    'alice /usr/bin/faravan app info --json',
-    'alice /usr/bin/faravan app quit --yes --json',
-    'alice /usr/bin/faravan app info --json',
+    'alice /usr/bin/sparekin app info --json',
+    'alice /usr/bin/sparekin app quit --yes --json',
+    'alice /usr/bin/sparekin app info --json',
   ]);
-  assert.equal((await lstat(join(f.userHome, 'alice/.config/autostart/faravan-tray.desktop'))).isFile(), true,
+  assert.equal((await lstat(join(f.userHome, 'alice/.config/autostart/sparekin-tray.desktop'))).isFile(), true,
     'activation remains because package removal was canceled');
   await assertUserDataKept(f.userHome, ['alice']);
 });
@@ -527,10 +527,10 @@ test('the report case: inactive sessions are checked and drained before any serv
   const f = await setup(t, {sessions:'1 1001 alice seat0 tty2 online\n2 1002 bob seat0 tty3 online'});
   const result = await f.invoke('prerm', 'remove');
   assert.equal(result.code, 0, result.stdout + result.stderr);
-  const apps = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
-  assert.deepEqual(apps, ['alice /usr/bin/faravan app info --json', 'bob /usr/bin/faravan app info --json']);
+  const apps = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
+  assert.deepEqual(apps, ['alice /usr/bin/sparekin app info --json', 'bob /usr/bin/sparekin app info --json']);
   const order = (await readFile(f.orderLog, 'utf8')).trim().split('\n');
-  assert.ok(order.findIndex(line => line.startsWith('systemctl ')) > order.findIndex(line => line.includes('faravan app info')),
+  assert.ok(order.findIndex(line => line.startsWith('systemctl ')) > order.findIndex(line => line.includes('sparekin app info')),
     'every app is checked before the first service stop');
   assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M bob@ disable --now/);
   await assertUserDataKept(f.userHome);
@@ -549,11 +549,11 @@ test('a lingering user with no session is drained before its services stop', asy
   const f = await setup(t, {managerUsers:'1003 carol', appRunning:'true'});
   const result = await f.invoke('prerm', 'remove');
   assert.equal(result.code, 0, result.stdout + result.stderr);
-  const apps = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
+  const apps = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
   assert.deepEqual(apps, [
-    'carol /usr/bin/faravan app info --json',
-    'carol /usr/bin/faravan app quit --yes --json',
-    'carol /usr/bin/faravan app info --json',
+    'carol /usr/bin/sparekin app info --json',
+    'carol /usr/bin/sparekin app quit --yes --json',
+    'carol /usr/bin/sparekin app info --json',
   ]);
   assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M carol@ disable --now/);
 });
@@ -563,8 +563,8 @@ test('a service still active after its stop cancels removal before the activatio
   const result = await f.invoke('prerm', 'remove');
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /alice's Faravan services could not be proven stopped/);
-  assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M alice@ is-active faravan-app\.service/);
-  assert.equal((await lstat(join(f.userHome, 'alice/.config/autostart/faravan-tray.desktop'))).isFile(), true,
+  assert.match(await readFile(f.systemctlLog, 'utf8'), /--user -M alice@ is-active sparekin-app\.service/);
+  assert.equal((await lstat(join(f.userHome, 'alice/.config/autostart/sparekin-tray.desktop'))).isFile(), true,
     'activation remains because removal was canceled');
   await assertUserDataKept(f.userHome, ['alice']);
 });
@@ -573,9 +573,9 @@ test('purge deletes data only for users with an active session, and a drained in
   const f = await setup(t, {sessions:'1 1001 alice seat0 tty2 active\n2 1002 bob seat0 tty3 online', purgeStatus:'pi '});
   const result = await f.invoke('prerm', 'remove');
   assert.equal(result.code, 0, result.stdout + result.stderr);
-  const apps = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/faravan'));
-  assert.ok(apps.includes('bob /usr/bin/faravan app info --json'), 'bob is checked for a running app');
-  await assert.rejects(lstat(join(f.userHome, 'alice/.local/share/Faravan/keys/member.key')), {code:'ENOENT'});
+  const apps = (await readFile(f.runLog, 'utf8')).trim().split('\n').filter(line => line.includes('/usr/bin/sparekin'));
+  assert.ok(apps.includes('bob /usr/bin/sparekin app info --json'), 'bob is checked for a running app');
+  await assert.rejects(lstat(join(f.userHome, 'alice/.sparekin/keys/member.key')), {code:'ENOENT'});
   await assertUserDataKept(f.userHome, ['bob']);
   assert.match(result.stdout, /bob has no active session, so purge does not delete it/);
 });
@@ -604,7 +604,7 @@ test('a switched-away session whose service is still active after its stop cance
   const result = await f.invoke('prerm', 'remove');
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /alice's Faravan services could not be proven stopped/);
-  assert.equal((await lstat(join(f.userHome, 'alice/.config/autostart/faravan-tray.desktop'))).isFile(), true,
+  assert.equal((await lstat(join(f.userHome, 'alice/.config/autostart/sparekin-tray.desktop'))).isFile(), true,
     'activation remains because removal was canceled');
   await assertUserDataKept(f.userHome, ['alice']);
 });
@@ -614,7 +614,7 @@ test('postremove repeats unit stops and reloads each active user manager', async
   const result = await f.invoke('postrm', 'remove');
   assert.equal(result.code, 0, result.stdout + result.stderr);
   const calls = await readFile(f.systemctlLog, 'utf8');
-  assert.match(calls, /--user -M alice@ stop faravan-app\.service faravan-coordinator\.service/);
+  assert.match(calls, /--user -M alice@ stop sparekin-app\.service sparekin-coordinator\.service/);
   assert.match(calls, /--user -M alice@ daemon-reload/);
   await assertUserDataKept(f.userHome, ['alice']);
 });
@@ -642,7 +642,9 @@ test('removal refuses a reusable legacy unit name even if its final marker reads
 test('fresh stable data home is resolved by the runtime when the app is stopped',async t=>{
   const own='faravan-sbxd-aaaaaaaaaaaa-'+'a'.repeat(64)+'.service';
   const f=await setup(t,{sessions:'1 1001 alice seat0 tty1 active',sbxUnits:own+' loaded active running Faravan'});
+  await (await import('node:fs/promises')).rename(join(f.userHome,'alice','.sparekin'),join(f.userHome,'alice','.faravan'));
   const evidence=join(f.root,'unit-evidence.alice');
+  await writeFile(evidence,(await readFile(evidence,'utf8')).replaceAll('/.sparekin','/.faravan'));
   const result=await f.invoke('prerm','remove');
   assert.equal(result.code,0,result.stderr);
   assert.match(await readFile(f.systemctlLog,'utf8'),new RegExp('stop '+own));

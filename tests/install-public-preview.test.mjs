@@ -15,7 +15,7 @@ import {buildSignedManifest} from '../packaging/sign-update.mjs';
 import {PREVIEW_FEED_URL} from '../lib/v1/self-update.mjs';
 
 const execFile = promisify(execFileCallback);
-const installer = fileURLToPath(new URL('../bin/faravan-install.sh', import.meta.url));
+const installer = fileURLToPath(new URL('../bin/sparekin-install.sh', import.meta.url));
 const VERSION = '0.1.0-preview.20261102.53';
 const CHANNEL = 'preview-20261028';
 const PREFIX = 'faravan-preview-20261028';
@@ -30,7 +30,7 @@ async function writeExecutable(path, lines) {
 
 // The public tarball's layout (packaging/linux-download.sh): the runtime, the relocatable commands and the channel.
 async function buildBundle(root) {
-  const bundle = join(root, 'bundle'), lib = join(bundle, 'usr/lib/faravan');
+  const bundle = join(root, 'bundle'), lib = join(bundle, 'usr/lib/sparekin');
   await mkdir(join(lib, 'runtime/bin'), {recursive: true});
   await mkdir(join(lib, 'bin'), {recursive: true});
   await mkdir(join(lib, 'public/v1'), {recursive: true});
@@ -39,16 +39,16 @@ async function buildBundle(root) {
     'if [ "${2:-}" = --readiness ]; then printf "readiness %s\\n" "$1" >> "$TEST_LOG"; [ "${TEST_FAIL_READINESS:-no}" = no ]; exit $?; fi',
     'exit 0',
   ]);
-  await writeExecutable(join(lib, 'bin/faravan'), ['exit 0']);
+  await writeExecutable(join(lib, 'bin/sparekin'), ['exit 0']);
   // Opening the app is the bare command, as the applications-menu entry runs it.
   await writeExecutable(join(bundle, 'usr/bin/faravan'), [
     'printf "opened %s %s\\n" "$0" "$*" >> "$TEST_LOG"', '[ "${TEST_FAIL_LAUNCH:-no}" = no ]']);
   await writeFile(join(lib, 'VERSION'), VERSION + '\n');
   await writeFile(join(lib, '.installed-via'), 'tarball\n');
   await writeFile(join(lib, 'public/v1/icon-512.png'), 'png');
-  await writeFile(join(lib, 'channel.json'), JSON.stringify({id: CHANNEL, name: 'Faravan',
-    dataFolder: 'Faravan', bundleId: 'com.faravan.app',
-    helperBundleId: 'com.faravan.app.notify', launchAgentLabel: 'com.faravan.agent',
+  await writeFile(join(lib, 'channel.json'), JSON.stringify({id: CHANNEL, name: 'Faravan Preview 20261028',
+    dataFolder: 'Faravan Preview 20261028', bundleId: 'com.sparekin.preview.20261028',
+    helperBundleId: 'com.sparekin.preview.20261028.notify', launchAgentLabel: 'com.sparekin.preview.20261028.agent',
     linuxPrefix: PREFIX}) + '\n');
   const tarball = join(root, 'faravan-linux-x64-' + VERSION + '.tar.gz');
   await execFile('tar', ['-czf', tarball, '-C', bundle, 'usr']);
@@ -70,7 +70,7 @@ async function setup(t, {os = 'Linux', arch = 'x86_64', libc = 'glibc 2.39', mac
   const {bytes} = buildSignedManifest({tarball: tarballBytes, version: VERSION, tarballUrl: TARBALL_URL, privateKeyPem,
     assets: [
       {archive: zipBytes, platform: 'darwin', arch: 'arm64', kind: 'macos-app-zip', channel: CHANNEL,
-        bundleId: 'com.faravan.app', url: MAC_URL},
+        bundleId: 'com.sparekin.preview.20261028', url: MAC_URL},
       {archive: tarballBytes, platform: 'linux', arch: 'x64', kind: 'tarball', channel: CHANNEL, url: TARBALL_URL},
     ]});
   await writeFile(join(feed, 'update.json'), bytes);
@@ -103,7 +103,7 @@ async function setup(t, {os = 'Linux', arch = 'x86_64', libc = 'glibc 2.39', mac
 
   const env = {PATH: shims + ':' + process.env.PATH, HOME: home, SHELL: '/bin/sh',
     XDG_DATA_HOME: join(home, '.local/share'), XDG_CONFIG_HOME: join(home, '.config'),
-    FARAVAN_KVM_DEVICE: kvmDevice, FARAVAN_NO_TRAY_LAUNCH: '1',
+    SPAREKIN_KVM_DEVICE: kvmDevice, SPAREKIN_NO_TRAY_LAUNCH: '1',
     TEST_FEED: feed, TEST_LOG: log, TEST_OS: os, TEST_ARCH: arch, TEST_LIBC: libc, TEST_MAC_VERSION: macVersion};
   if (desktop) env.WAYLAND_DISPLAY = 'wayland-0';
   const install = () => execFile('sh', [script], {env})
@@ -131,28 +131,28 @@ test('a stranger installs the public preview, gets a menu entry and the app open
   assert.match(result.out, /This computer can run Faravan\./);
   assert.match(result.out, /Verified the download against Faravan's signed release list\./);
   // The whole tree is kept together in the channel's own folder, so it can update itself there.
-  assert.equal(await readFile(join(f.target, 'usr/lib/faravan/VERSION'), 'utf8'), VERSION + '\n');
-  assert.equal(await readFile(join(f.target, 'usr/lib/faravan/.installed-via'), 'utf8'), 'tarball\n');
+  assert.equal(await readFile(join(f.target, 'usr/lib/sparekin/VERSION'), 'utf8'), VERSION + '\n');
+  assert.equal(await readFile(join(f.target, 'usr/lib/sparekin/.installed-via'), 'utf8'), 'tarball\n');
   assert.equal(await exists(join(f.home, '.local/bin/faravan')), false, 'a preview does not take the stable command');
-  assert.match(log, /readiness .*\/usr\/lib\/faravan\/bin\/faravan\n/, 'the runtime is proved to start before it is kept');
+  assert.match(log, /readiness .*\/usr\/lib\/sparekin\/bin\/sparekin\n/, 'the runtime is proved to start before it is kept');
   const entry = await readFile(f.entry, 'utf8');
   assert.match(entry, /^\[Desktop Entry\]$/m);
-  assert.match(entry, /^Name=Faravan$/m);
+  assert.match(entry, /^Name=Faravan Preview 20261028$/m);
   assert.match(entry, new RegExp('^Exec=' + join(f.target, 'usr/bin/faravan') + '$', 'm'));
-  assert.match(entry, new RegExp('^Icon=' + join(f.target, 'usr/lib/faravan/public/v1/icon-512.png') + '$', 'm'));
+  assert.match(entry, new RegExp('^Icon=' + join(f.target, 'usr/lib/sparekin/public/v1/icon-512.png') + '$', 'm'));
   assert.match(entry, /^Terminal=false$/m);
   assert.match(log, new RegExp('opened ' + join(f.target, 'usr/bin/faravan') + ' \n'), 'the app is opened once installed');
-  assert.match(result.out, /Open Faravan from your applications menu: Faravan\./);
+  assert.match(result.out, /Open Faravan from your applications menu: Faravan Preview 20261028\./);
 });
 
 test('a second run keeps the installed copy and opens it', async t => {
   const f = await setup(t);
   assert.equal((await f.install()).code, 0);
-  await writeFile(join(f.target, 'usr/lib/faravan/user-sentinel'), 'kept');
+  await writeFile(join(f.target, 'usr/lib/sparekin/user-sentinel'), 'kept');
   const again = await f.install();
   assert.equal(again.code, 0, again.out);
   assert.match(again.out, /Faravan is already installed in .*; it updates itself\./);
-  assert.equal(await readFile(join(f.target, 'usr/lib/faravan/user-sentinel'), 'utf8'), 'kept');
+  assert.equal(await readFile(join(f.target, 'usr/lib/sparekin/user-sentinel'), 'utf8'), 'kept');
   assert.equal((await f.log()).match(/^opened /gm)?.length, 2);
 });
 
@@ -215,7 +215,7 @@ test('an app that does not open on the first launch is not reported as installed
   assert.notEqual(result.code, 0, result.out);
   assert.match(result.out, /Faravan is installed in .*, but it did not open/);
   assert.doesNotMatch(result.out, /Open Faravan from your applications menu/);
-  assert.equal(await readFile(join(f.target, 'usr/lib/faravan/VERSION'), 'utf8'), VERSION + '\n', 'the install is kept');
+  assert.equal(await readFile(join(f.target, 'usr/lib/sparekin/VERSION'), 'utf8'), VERSION + '\n', 'the install is kept');
   assert.equal(await exists(f.entry), true, 'the menu entry is kept');
 });
 

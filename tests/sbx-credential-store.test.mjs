@@ -25,9 +25,9 @@ const DESKTOP = {
 async function withSbxHome(fn, { desktop = DESKTOP } = {}) {
   // Short and under /tmp: sbx socket paths must fit the Unix limit.
   const root = await mkdtemp('/tmp/wfc-'), home = join(root,'sbx');
-  const saved = Object.fromEntries(['FARAVAN_HOME','FARAVAN_HOME','FARAVAN_SBX_HOME','FARAVAN_SBX_HOME', ...Object.keys(DESKTOP)].map((key) => [key, process.env[key]]));
-  delete process.env.FARAVAN_HOME;delete process.env.FARAVAN_SBX_HOME;delete process.env.FARAVAN_SBX_HOME;
-  process.env.FARAVAN_HOME = root;
+  const saved = Object.fromEntries(['FARAVAN_HOME','SPAREKIN_HOME','FARAVAN_SBX_HOME','SPAREKIN_SBX_HOME', ...Object.keys(DESKTOP)].map((key) => [key, process.env[key]]));
+  delete process.env.FARAVAN_HOME;delete process.env.FARAVAN_SBX_HOME;delete process.env.SPAREKIN_SBX_HOME;
+  process.env.SPAREKIN_HOME = root;
   Object.assign(process.env, desktop);
   try { return await fn(home); } finally {
     for (const [key, value] of Object.entries(saved)) {
@@ -124,12 +124,12 @@ exit 1
 `);
       await chmod(gh, 0o755);
       const storeBin = await fakeSbx(dir, `${dumpEnv(githubRecord)}\ncat >/dev/null`);
-      const previous = process.env.FARAVAN_SBX_BIN;
-      process.env.FARAVAN_SBX_BIN = storeBin;
+      const previous = process.env.SPAREKIN_SBX_BIN;
+      process.env.SPAREKIN_SBX_BIN = storeBin;
       try {
-        const github = await startGitHubAuthFlow({ ghBin: gh, env: { PATH: process.env.PATH, ...DESKTOP }, faravanHome: join(dir, 'gh-home') });
+        const github = await startGitHubAuthFlow({ ghBin: gh, env: { PATH: process.env.PATH, ...DESKTOP }, federationHome: join(dir, 'gh-home') });
         assert.equal((await github.waitForCompletion()).status, 'complete');
-      } finally { if (previous === undefined) delete process.env.FARAVAN_SBX_BIN; else process.env.FARAVAN_SBX_BIN = previous; }
+      } finally { if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN; else process.env.SPAREKIN_SBX_BIN = previous; }
       // Each GitHub job's sandbox-scoped value is written through the backend's runner, which pins the store (above).
       await assert.rejects(readFile(githubRecord, 'utf8'), { code: 'ENOENT' });
     } finally { await rm(dir, { recursive: true, force: true }); }

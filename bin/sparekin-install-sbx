@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# faravan-install-sbx — attempt an automatic Docker Sandboxes (sbx) install,
+# sparekin-install-sbx — attempt an automatic Docker Sandboxes (sbx) install,
 # falling through to clear manual instructions on any platform/permission gap.
 #
 # Called by install.sh at the end of a normal waspflow install (best-effort,
 # never fails the waspflow install itself). Can also be run standalone:
-#   bin/faravan-install-sbx
+#   bin/sparekin-install-sbx
 #
 # Design constraints (owner steer, Faravan v0 install UX):
 #   - Never prompt for a sudo password. Only attempt a privileged step when
@@ -12,7 +12,7 @@
 #     clawmeter's own installer gating for its Linux tray dependency.
 #   - Never download or bundle the sbx binary ourselves — always go through
 #     Docker's own officially documented installer (brew/apt/winget), per the
-#     redistribution-rights gap already documented in profiles/wf-faravan-
+#     redistribution-rights gap already documented in profiles/wf-federation-
 #     docker-v0.json and docs/history/design/archive/FEDERATION_V0_UAT_REPORT.md.
 #   - On ANY failure or unsupported platform, fall through to a short,
 #     copy-pasteable message pointing at the README's sbx-install section —
@@ -27,7 +27,7 @@ fallback_message() {
   echo
   say "sbx (Docker Sandboxes) was not installed automatically."
   say "See the \"Install sbx (Docker Sandboxes)\" section in README.md for a"
-  say "30-second manual install, or run: bin/faravan-detect-sbx"
+  say "30-second manual install, or run: bin/sparekin-detect-sbx"
 }
 
 already_installed() {
@@ -36,7 +36,7 @@ already_installed() {
 
 if already_installed; then
   say "sbx already on PATH — skipping auto-install."
-  exec "$root/bin/faravan-detect-sbx"
+  exec "$root/bin/sparekin-detect-sbx"
 fi
 
 os="$(uname -s)"
@@ -50,7 +50,7 @@ case "$os" in
     say "Installing sbx via Homebrew (brew tap docker/tap && brew install docker/tap/sbx)..."
     if brew tap docker/tap >/dev/null 2>&1 && brew install docker/tap/sbx; then
       say "sbx installed. Run 'sbx login' once to authenticate (opens a browser)."
-      exec "$root/bin/faravan-detect-sbx"
+      exec "$root/bin/sparekin-detect-sbx"
     else
       warn "Homebrew install failed."
       fallback_message
@@ -77,7 +77,7 @@ case "$os" in
       say "sbx installed."
       say "IMPORTANT: log out and back in (or run 'newgrp kvm') for KVM group"
       say "access to take effect, then run 'sbx login' once to authenticate."
-      exec "$root/bin/faravan-detect-sbx"
+      exec "$root/bin/sparekin-detect-sbx"
     else
       warn "apt-based sbx install failed."
       fallback_message

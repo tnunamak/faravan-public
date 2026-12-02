@@ -117,7 +117,7 @@ test('a restart cannot clear cleanup debt when the fresh listing still fails',{t
   backend.recoverHealth=async()=>{restarted=true;return {recovered:true,restarted:true};};
   const {app}=await f.start('update-cleanup-still-held',{backend,cleanupRecheckMs:60000});
   // Startup may already have completed the restart. Both paths must retain the fresh refusal.
-  const response=await fetch(app.origin+'/api/readiness?refresh=true',{headers:{'x-faravan-session-token':app.token}});
+  const response=await fetch(app.origin+'/api/readiness?refresh=true',{headers:{'x-sparekin-session-token':app.token}});
   const report=await response.json();
   assert.ok([200,409].includes(response.status));
   assert.equal(report.ready===true,false);

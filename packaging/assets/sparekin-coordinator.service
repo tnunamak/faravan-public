@@ -1,0 +1,15 @@
+[Unit]
+Description=Faravan coordinator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=/usr/lib/sparekin/bin:/usr/lib/sparekin/runtime/bin:/usr/local/bin:/usr/bin:/bin
+UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS
+ExecStart=/usr/lib/sparekin/runtime/bin/node /usr/lib/sparekin/bin/sparekin-coordinator --host-config %h/.sparekin/coordinator/host.json
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

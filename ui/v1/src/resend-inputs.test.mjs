@@ -15,7 +15,7 @@ const memoryStorage = (initial = {}) => {
   const values = new Map(Object.entries(initial));
   return {values, getItem:key => values.get(key) ?? null, setItem:(key, value) => values.set(key, value), removeItem:key => values.delete(key)};
 };
-const KEY = 'faravan-compose-draft:c1';
+const KEY = 'sparekin-compose-draft:c1';
 
 test('a Git job keeps its repository URL, commit and working directory', () => {
   const out = resendResultDraft({current:null, prompt:'Fix it', sourceFolder:'', job:gitJob});
@@ -91,7 +91,7 @@ test('confirming for a Git job saves a reviewable draft, selects the circle and 
   const dialog = resendJobDialog({storage, jobCircle:'c1', job:gitJob, prompt:'Fix it', sourceFolder:'', navigate:() => {navigations++;}});
   dialog.onConfirm();
   assert.equal(navigations, 1);
-  assert.equal(storage.getItem('faravan-compose-circle'), 'c1');
+  assert.equal(storage.getItem('sparekin-compose-circle'), 'c1');
   const saved = loadDraft(storage, 'c1');
   assert.equal(saved.sourceKind, 'git');
   assert.equal(saved.gitUrl, 'https://github.com/acme/app.git');
@@ -99,7 +99,7 @@ test('confirming for a Git job saves a reviewable draft, selects the circle and 
   assert.equal(saved.workingDirectory, 'packages/app');
   assert.equal(saved.sending, false);
   assert.equal(saved.uncertainSince, null);
-  assert.deepEqual([...storage.values.keys()].filter(key => key.startsWith('faravan-compose-draft:')), [KEY]);
+  assert.deepEqual([...storage.values.keys()].filter(key => key.startsWith('sparekin-compose-draft:')), [KEY]);
 });
 
 test('the dialog for a files job says to choose the files again, and the saved draft has no files', () => {

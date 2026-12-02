@@ -9,7 +9,7 @@ import {fileSbx,receiptBackend,receiptJob} from './helpers/sandbox-receipt-fixtu
 const REFUSAL='not signed in to docker';
 async function world(t,{result={code:1,exited:true,stderr:REFUSAL},cancel=false,journalFailure=null}={}) {
   const root=await mkdtemp(join(tmpdir(),'docker-refusal-')),saved={};
-  for(const [key,value] of Object.entries({FARAVAN_SBX_HOME:join(root,'sbx-home'),FARAVAN_SCRATCH_ROOT:join(root,'scratch')})){
+  for(const [key,value] of Object.entries({FARAVAN_SBX_HOME:join(root,'sbx-home'),SPAREKIN_SCRATCH_ROOT:join(root,'scratch')})){
     saved[key]=process.env[key];process.env[key]=value;await mkdir(value,{recursive:true});
   }
   t.after(async()=>{

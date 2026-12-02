@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const guard = fileURLToPath(new URL('../lib/faravan-guard.mjs', import.meta.url));
+const guard = fileURLToPath(new URL('../lib/sparekin-guard.mjs', import.meta.url));
 const stop = ctl => spawnSync(process.execPath, [guard, 'stop', 'owner', '--ctl', ctl],
   { encoding: 'utf8', env: process.env, timeout: 5000 });
 
@@ -62,7 +62,7 @@ async function waitForGuardPid(child, ctl, signal) {
 }
 
 async function withCtl(fn) {
-  const ctl = await mkdtemp(join(tmpdir(), 'faravan-stop-pid-'));
+  const ctl = await mkdtemp(join(tmpdir(), 'sparekin-stop-pid-'));
   try { await fn(ctl); } finally { await rm(ctl, { recursive: true, force: true }); }
 }
 
@@ -83,7 +83,7 @@ test('stale guard.pid pointing at a live non-guard process must not accept Stop'
 });
 
 test('a guard name in unrelated node argv is not a guard script invocation', async () => {
-  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'faravan-guard.mjs', 'run'],
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'sparekin-guard.mjs', 'run'],
     { stdio: 'ignore', env: process.env });
   const done = once(child, 'close');
   try {

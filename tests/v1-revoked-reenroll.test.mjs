@@ -92,7 +92,7 @@ test('a roster publication the coordinator definitively refuses is dropped, so i
   const refusing = async (url, init) => {
     if (init?.method === 'PUT' && new URL(url).pathname.endsWith('/roster')) {
       publishAttempts++;
-      return new Response(p.canonicalize({type: 'urn:faravan:problem:forbidden', title: 'forbidden', status: 403, code: 'forbidden', retryable: false, outcome: 'not_applied'}),
+      return new Response(p.canonicalize({type: 'urn:federation:problem:forbidden', title: 'forbidden', status: 403, code: 'forbidden', retryable: false, outcome: 'not_applied'}),
         {status: 403, headers: {'content-type': 'application/problem+json'}});
     }
     return boundedFetch(url, init);

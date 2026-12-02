@@ -11,7 +11,7 @@ import {SOURCE_MEDIA_TYPE, packageSourceDirectory, SubmitError} from '../lib/sou
 const execFileAsync = promisify(execFile);
 
 async function makeGitRepo() {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-submit-src-'));
+  const dir = await mkdtemp(join(tmpdir(), 'federation-submit-src-'));
   await execFileAsync('git', ['-C', dir, 'init', '-q']);
   await execFileAsync('git', ['-C', dir, 'config', 'user.email', 'test@example.com']);
   await execFileAsync('git', ['-C', dir, 'config', 'user.name', 'Test']);
@@ -33,7 +33,7 @@ test('packageSourceDirectory uses git archive for a git repo and excludes gitign
   assert.equal(artifact.bytes, artifact.buffer.length);
 
   // Verify contents via a fresh tar listing over the produced buffer.
-  const tmp = await mkdtemp(join(tmpdir(), 'faravan-submit-listing-'));
+  const tmp = await mkdtemp(join(tmpdir(), 'federation-submit-listing-'));
   const tarPath = join(tmp, 'archive.tar');
   await writeFile(tarPath, artifact.buffer);
   const { stdout } = await execFileAsync('tar', ['-tf', tarPath]);
@@ -46,7 +46,7 @@ test('packageSourceDirectory uses git archive for a git repo and excludes gitign
 });
 
 test('packageSourceDirectory falls back to plain tar for a non-git directory', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-submit-plain-'));
+  const dir = await mkdtemp(join(tmpdir(), 'federation-submit-plain-'));
   await writeFile(join(dir, 'plain.txt'), 'plain content\n');
   const artifact = await packageSourceDirectory(dir);
   assert.equal(artifact.method, 'tar');
@@ -67,7 +67,7 @@ test('metadata roots are rejected before Git or plain packaging, even with misle
 
 
 test('ordinary source directories named config, objects and HEAD remain source', async t => {
-  const dir=await mkdtemp(join(tmpdir(),'faravan-source-names-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-source-names-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   for(const name of ['config','objects','HEAD']) {await mkdir(join(dir,name));await writeFile(join(dir,name,'source.js'),'ordinary source');}
   assert.equal((await packageSourceDirectory(dir,{allowGit:false})).method,'tar');
 });

@@ -46,7 +46,7 @@ test('failed reads do not become lending problems; job changes still do', {timeo
     }});
     const controller=new AbortController();
     const pending=fetch(lender.app.origin+'/api/jobs?circle='+circle.id+'&coverage=1',{
-      headers:{'x-faravan-session-token':lender.app.token},signal:controller.signal});
+      headers:{'x-sparekin-session-token':lender.app.token},signal:controller.signal});
     const rejected=assert.rejects(pending,{name:'AbortError'});
     await started;controller.abort();await rejected;await settled;
   });
@@ -58,7 +58,7 @@ test('failed reads do not become lending problems; job changes still do', {timeo
     device.listPeople=async()=>{entered();await gate;finished();throw failure('AbortError');};
     const controller=new AbortController();
     const pending=fetch(lender.app.origin+'/api/circles/'+circle.id+'/people',{
-      headers:{'x-faravan-session-token':lender.app.token},signal:controller.signal});
+      headers:{'x-sparekin-session-token':lender.app.token},signal:controller.signal});
     const rejected=assert.rejects(pending,{name:'AbortError'});
     try {await started;controller.abort();await rejected;}
     finally {release();}
@@ -66,7 +66,7 @@ test('failed reads do not become lending problems; job changes still do', {timeo
   });
   await t.test('a domain refusal on a read keeps its field and is not an internal error',async()=>{
     device.listPeople=async()=>{throw Object.assign(new Error('Pick a circle first'),{code:'invalid_request',field:'circle'});};
-    const res=await fetch(lender.app.origin+'/api/circles/'+circle.id+'/people',{headers:{'x-faravan-session-token':lender.app.token}});
+    const res=await fetch(lender.app.origin+'/api/circles/'+circle.id+'/people',{headers:{'x-sparekin-session-token':lender.app.token}});
     const body=await res.json();
     assert.equal(body.field,'circle',res.status+' '+JSON.stringify(body));
     assert.equal(body.message,'Pick a circle first');

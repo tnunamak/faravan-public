@@ -15,12 +15,12 @@ import {crashProcess} from './helpers/crash-process.mjs';
 import {fileSbx,receiptBackend,receiptJob,receiptedHandle} from './helpers/sandbox-receipt-fixture.mjs';
 
 const CHILD=fileURLToPath(new URL('./helpers/sandbox-receipt-child.mjs',import.meta.url));
-const ENV=['FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT'];
+const ENV=['FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT'];
 
 async function sandboxRoot(t) {
   const root=await mkdtemp(join(tmpdir(),'wf-receipt-'));
   const saved=Object.fromEntries(ENV.map(name=>[name,process.env[name]]));
-  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
+  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
   await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});
   t.after(async()=>{
     for(const name of ENV)if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];

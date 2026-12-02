@@ -16,7 +16,7 @@ const usageBody = () => ({
   seven_day: { utilization: 3, resets_at: '2026-10-30T05:00:00Z' },
   extra_usage: { is_enabled: false },
 });
-const probeLine = (body, identity) => `{"faravan_probe":1,"status":200,"body":${JSON.stringify(body)}${identity === undefined ? '' : `,"identity":${JSON.stringify(identity)}`}}`;
+const probeLine = (body, identity) => `{"sparekin_probe":1,"status":200,"body":${JSON.stringify(body)}${identity === undefined ? '' : `,"identity":${JSON.stringify(identity)}`}}`;
 const identityOf = ({ account_sha256_16, email_sha256_16, org_sha256_16 }) => ({ account_sha256_16, email_sha256_16, org_sha256_16 });
 
 test('the usage probe binds the account identity from its profile read to the same run as funding and windows', async () => {

@@ -19,8 +19,8 @@ function failPrivacyWrites(){
 }
 // These cases exercise privacy after a confirmed send, not the separate 428 gate.
 const confirmedOptOutHeaders = [
- {'faravan-telemetry':'off','faravan-confirm':'yes'},
- {'sec-gpc':'1','faravan-confirm':'yes'},
+ {'sparekin-telemetry':'off','sparekin-confirm':'yes'},
+ {'sec-gpc':'1','sparekin-confirm':'yes'},
 ];
 
 for(const headers of confirmedOptOutHeaders)test(`a job is refused when both opt-out writes fail (${Object.keys(headers)[0]})`,async t=>{
@@ -28,7 +28,7 @@ for(const headers of confirmedOptOutHeaders)test(`a job is refused when both opt
  const body={circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task',harness:'codex'};
  const fault=failPrivacyWrites();let accepted;
  try{
-  const response=await fetch(h.app.origin+'/api/jobs',{method:'POST',headers:{'x-faravan-session-token':h.app.token,'content-type':'application/json',...headers},body:JSON.stringify(body)}),value=await response.json();
+  const response=await fetch(h.app.origin+'/api/jobs',{method:'POST',headers:{'x-sparekin-session-token':h.app.token,'content-type':'application/json',...headers},body:JSON.stringify(body)}),value=await response.json();
   assert.ok(fault.counts().records>0&&fault.counts().latches>0,'both durable writes were attempted');
   assert.equal(response.status,503,'an unwritten opt-out must not acknowledge job acceptance');assert.equal(value.code,'telemetry_privacy_unavailable');assert.equal(h.f.jobs.size,0,'no opted-out job was admitted');
   accepted=await api(h.app,'/api/jobs',{method:'POST',body});
@@ -64,7 +64,7 @@ for(const failBinding of [false,true])test(`an admitted opt-out survives restart
 });
 for(const headers of confirmedOptOutHeaders)test(`an opted-out request rejected before submit leaves no reservation (${Object.keys(headers)[0]})`,async t=>{
  const h=await telemetryApp(t);await h.f.provisionFromHome('owner');const circle=await api(h.app,'/api/circles',{method:'POST',body:{origin:h.f.origin,name:'Synthetic'}});
- const response=await fetch(h.app.origin+'/api/jobs',{method:'POST',headers:{'x-faravan-session-token':h.app.token,'content-type':'application/json',...headers},body:JSON.stringify({circle:circle.id,promptFile:'/tmp/x',git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task',harness:'codex'})});
+ const response=await fetch(h.app.origin+'/api/jobs',{method:'POST',headers:{'x-sparekin-session-token':h.app.token,'content-type':'application/json',...headers},body:JSON.stringify({circle:circle.id,promptFile:'/tmp/x',git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task',harness:'codex'})});
  assert.equal(response.status,400);assert.equal(h.f.jobs.size,0);
  await h.tel.close();const dir=join(await h.f.home('owner'),'v1','telemetry');
  let state={suppressed:[]};try{state=JSON.parse(fs.readFileSync(join(dir,'request-privacy.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}assert.equal(state.suppressed.some(([key])=>key.startsWith('pending:')),false,'a request proven not submitted keeps no reservation');

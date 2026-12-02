@@ -18,7 +18,7 @@ import { api } from './helpers/v1-app-fixture.mjs';
 
 // ---- The design, restated (§4.4 region table, §4.5 precedence) -------------------------------------------------------
 const regionDefault = () => 'on'; // Owner's launch policy: the notice activates the default, with no region question.
-const ENV_ON = new Set(['FARAVAN_NO_TELEMETRY=1', 'DO_NOT_TRACK=1']);
+const ENV_ON = new Set(['SPAREKIN_NO_TELEMETRY=1', 'DO_NOT_TRACK=1']);
 const STREAMS = {off: [], on:['counts','quota','diagnostics']};
 
 /** Most restrictive wins: env, then the stored choice or the region default, then the notice, then the build. */
@@ -31,9 +31,9 @@ function expectedEffective({env, level, region, noticeShown, uploadable}) {
 }
 
 const ENVS = [
-  ['no env', {}], ['FARAVAN_NO_TELEMETRY=1', {FARAVAN_NO_TELEMETRY: '1'}], ['DO_NOT_TRACK=1', {DO_NOT_TRACK: '1'}],
-  ['DO_NOT_TRACK=0 is not a switch', {DO_NOT_TRACK: '0'}], ['FARAVAN_NO_TELEMETRY=0 is not a switch', {FARAVAN_NO_TELEMETRY: '0'}],
-  ['both set', {FARAVAN_NO_TELEMETRY: '1', DO_NOT_TRACK: '1'}], ['one off, one not', {FARAVAN_NO_TELEMETRY: '0', DO_NOT_TRACK: '1'}],
+  ['no env', {}], ['SPAREKIN_NO_TELEMETRY=1', {SPAREKIN_NO_TELEMETRY: '1'}], ['DO_NOT_TRACK=1', {DO_NOT_TRACK: '1'}],
+  ['DO_NOT_TRACK=0 is not a switch', {DO_NOT_TRACK: '0'}], ['SPAREKIN_NO_TELEMETRY=0 is not a switch', {SPAREKIN_NO_TELEMETRY: '0'}],
+  ['both set', {SPAREKIN_NO_TELEMETRY: '1', DO_NOT_TRACK: '1'}], ['one off, one not', {SPAREKIN_NO_TELEMETRY: '0', DO_NOT_TRACK: '1'}],
 ];
 const LEVELS = [null, 'off', 'on'];
 const REGIONS = [null, 'US', 'FR', 'GB', 'CH', 'DE', 'JP'];
@@ -126,8 +126,8 @@ test('what counts as an environment switch: 1 and any other non-empty value, but
   for (const value of ['1', 'true', 'yes', 'on']) assert.equal(envSwitch({DO_NOT_TRACK: value}), 'DO_NOT_TRACK', value);
   for (const value of ['0', 'false', 'FALSE', '', ' 0 ']) assert.equal(envSwitch({DO_NOT_TRACK: value}), null, JSON.stringify(value));
   assert.equal(envSwitch({}), null);
-  assert.equal(envSwitch({FARAVAN_NO_TELEMETRY: '1'}), 'FARAVAN_NO_TELEMETRY');
-  assert.equal(envSwitch({FARAVAN_NO_TELEMETRY: '0', DO_NOT_TRACK: '1'}), 'DO_NOT_TRACK', 'a zero on one name does not hide the other');
+  assert.equal(envSwitch({SPAREKIN_NO_TELEMETRY: '1'}), 'SPAREKIN_NO_TELEMETRY');
+  assert.equal(envSwitch({SPAREKIN_NO_TELEMETRY: '0', DO_NOT_TRACK: '1'}), 'DO_NOT_TRACK', 'a zero on one name does not hide the other');
 });
 
 // ---- Request scope --------------------------------------------------------------------------------------------------
@@ -136,7 +136,7 @@ const names = h => h.transport.records().map(record => record.name);
 const failureBody = {code: 'internal_error', message: 'x'};
 
 test('a CLI switch header drops the request\'s own records (response, usage) but not other background work', async () => {
-  for (const header of [{'faravan-telemetry': 'off'}, {'sec-gpc': '1'}]) {
+  for (const header of [{'sparekin-telemetry': 'off'}, {'sec-gpc': '1'}]) {
     const h = makeTelemetry();
     try {
       h.tel.response({writer: 'ops', req: {url: '/api/ops/telemetry.status', headers: header}, status: 500, body: failureBody, opId: 'telemetry.status', durationMs: 20});
@@ -167,7 +167,7 @@ test('Sec-GPC on a UI or phone post drops those friction records; the same post 
   try {
     const post = {kind: 'dead_end', route: 'home'};
     h.tel.ui([post], {headers: {'sec-gpc': '1'}});
-    h.tel.ui([post], {headers: {'faravan-telemetry': 'off'}});
+    h.tel.ui([post], {headers: {'sparekin-telemetry': 'off'}});
     h.tel.ui([post], {headers: {}, origin: 'phone'});
     await settle(h);
     const friction = h.transport.records().filter(r => r.name === 'ui.friction');
@@ -191,13 +191,13 @@ test('a request scope only lowers: it never turns anything on', async () => {
 });
 
 test('clients carry the person\'s environment switch as a request header; DO_NOT_TRACK=0 does not', () => {
-  assert.deepEqual(clientHeaders({FARAVAN_NO_TELEMETRY: '1'}, 'cli'), {'faravan-surface': 'cli', 'faravan-telemetry': 'off'});
-  assert.deepEqual(clientHeaders({DO_NOT_TRACK: '1'}, 'mcp'), {'faravan-surface': 'mcp', 'faravan-telemetry': 'off'});
+  assert.deepEqual(clientHeaders({SPAREKIN_NO_TELEMETRY: '1'}, 'cli'), {'faravan-surface': 'cli', 'sparekin-telemetry': 'off'});
+  assert.deepEqual(clientHeaders({DO_NOT_TRACK: '1'}, 'mcp'), {'faravan-surface': 'mcp', 'sparekin-telemetry': 'off'});
   assert.deepEqual(clientHeaders({DO_NOT_TRACK: '0'}, 'cli'), {'faravan-surface': 'cli'});
   assert.deepEqual(clientHeaders({}, 'mcp'), {'faravan-surface': 'mcp'});
-  assert.deepEqual(scopeOf({'faravan-telemetry': 'off'}), {off: true});
+  assert.deepEqual(scopeOf({'sparekin-telemetry': 'off'}), {off: true});
   assert.deepEqual(scopeOf({'sec-gpc': '1'}), {off: true});
-  assert.deepEqual(scopeOf({'faravan-telemetry': 'on'}), {off: false});
+  assert.deepEqual(scopeOf({'sparekin-telemetry': 'on'}), {off: false});
   assert.deepEqual(scopeOf({'sec-gpc': '0'}), {off: false});
   assert.deepEqual(scopeOf(undefined), {off: false});
 });
@@ -241,7 +241,7 @@ test('DEFECT: a call from the MCP surface to telemetry.notice_shown must not tur
   assert.equal(x.tel.status().effective, 'off');
   assert.equal(x.tel.status().reason.kind, 'notice_pending');
   const response = await fetch(x.app.origin + '/api/ops/telemetry.notice_shown', {method: 'POST', body: '{}',
-    headers: {'x-faravan-session-token': x.app.token, 'content-type': 'application/json', 'faravan-surface': 'mcp'}});
+    headers: {'x-sparekin-session-token': x.app.token, 'content-type': 'application/json', 'faravan-surface': 'mcp'}});
   assert.equal(x.tel.status().effective, 'off', `an MCP-surface call (HTTP ${response.status}) raised the level to ${x.tel.status().effective}: widening needs a local UI or CLI action, never MCP`);
 });
 
@@ -264,7 +264,7 @@ test('direct MCP telemetry routes allow only status, preview and off', async t =
 
 test('on a running app: telemetry.set is refused over HTTP ops, telemetry.off works and lowers the level for every later request', async t => {
   const x = await telemetryApp(t, {level: 'on', region: 'US'});
-  const post = (path, body = {}, headers = {}) => fetch(x.app.origin + path, {method: 'POST', headers: {'x-faravan-session-token': x.app.token, 'content-type': 'application/json', ...headers}, body: JSON.stringify(body)});
+  const post = (path, body = {}, headers = {}) => fetch(x.app.origin + path, {method: 'POST', headers: {'x-sparekin-session-token': x.app.token, 'content-type': 'application/json', ...headers}, body: JSON.stringify(body)});
   assert.equal(x.tel.status().effective, 'on');
   const set = await post('/api/ops/telemetry.set', {level: 'on'}, {'faravan-surface': 'mcp'});
   assert.ok([403, 404].includes(set.status), `telemetry.set over ops answered ${set.status}`);
@@ -272,7 +272,7 @@ test('on a running app: telemetry.set is refused over HTTP ops, telemetry.off wo
   assert.equal(off.status, 200);
   assert.equal(x.tel.status().effective, 'off');
   assert.equal((await api(x.app, '/api/telemetry')).effective, 'off');
-  const again = await post('/api/ops/telemetry.status', {}, {'faravan-surface': 'cli', 'faravan-telemetry': 'off'});
+  const again = await post('/api/ops/telemetry.status', {}, {'faravan-surface': 'cli', 'sparekin-telemetry': 'off'});
   assert.equal(again.status, 200);
   assert.equal(x.tel.status().effective, 'off', 'a request header cannot turn anything back on');
 });

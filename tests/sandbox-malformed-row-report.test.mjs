@@ -10,13 +10,13 @@ import {fileSbx,receiptBackend} from './helpers/sandbox-receipt-fixture.mjs';
 
 // A row this version cannot trust names its own target at most. Whatever it carries in its own fields, the recovery report
 // stays valid, so one malformed row never holds every other target.
-const ENV=['FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT'];
+const ENV=['FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT'];
 const GOOD='wf-0123456789abcdef',OTHER='wf-fedcba9876543210';
 async function fixture(t) {
   const root=await mkdtemp(join(tmpdir(),'wf-malformed-'));
   const saved=Object.fromEntries(ENV.map(name=>[name,process.env[name]]));
-  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
-  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.FARAVAN_SCRATCH_ROOT,{recursive:true});
+  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
+  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.SPAREKIN_SCRATCH_ROOT,{recursive:true});
   t.after(async()=>{
     for(const name of ENV)if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];
     await rm(root,{recursive:true,force:true});
@@ -26,7 +26,7 @@ async function fixture(t) {
   const sbx=fileSbx(join(root,'sbx'));
   const write=async(overrides,id=randomUUID())=>{
     const row={version:2,_cleanupId:id,owner_scope:sandboxOwnerScope(),sbx_home:process.env.FARAVAN_SBX_HOME,job_id:'job-'+id.slice(0,4),sandbox_id:GOOD,
-      scratch_dir:join(process.env.FARAVAN_SCRATCH_ROOT,'wf-job-'+GOOD+'-'+randomUUID()),create:'dispatched',compute_created:true,create_settled:true,
+      scratch_dir:join(process.env.SPAREKIN_SCRATCH_ROOT,'wf-job-'+GOOD+'-'+randomUUID()),create:'dispatched',compute_created:true,create_settled:true,
       compute_stopped:false,data_cleanup:'owned',policy_cleanup:'owned',...overrides};
     await writeFile(join(directory,id+'.json'),JSON.stringify(row));
     return {id,bytes:await readFile(join(directory,id+'.json'))};
@@ -53,7 +53,7 @@ for(const [label,overrides,expected] of CASES)
 test(`${label} blocks only its own target and never rejects the report`,async t=>{
   const f=await fixture(t);
   const bad=await f.write(overrides);
-  const other=await f.write({sandbox_id:OTHER,scratch_dir:join(process.env.FARAVAN_SCRATCH_ROOT,'wf-job-'+OTHER+'-'+randomUUID())});
+  const other=await f.write({sandbox_id:OTHER,scratch_dir:join(process.env.SPAREKIN_SCRATCH_ROOT,'wf-job-'+OTHER+'-'+randomUUID())});
   const report=await f.backend().recoverSandboxDeadlines();
   assert.equal(report.fatal,undefined);
   for(const row of report.rows)assert.ok(contract(row),JSON.stringify(row));

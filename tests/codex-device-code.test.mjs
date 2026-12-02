@@ -11,9 +11,9 @@ import {freePort,fakeCodex,fakeCodexDevice,DEVICE_CODE,DEVICE_TEXT_COLORED} from
 
 async function setup(t,deviceOptions={},signinOptions={},providerOptions={}) {
   const home=await mkdtemp(join(tmpdir(),'codex-device-'));
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
   const fake=await fakeCodexDevice(home,deviceOptions);
   const starts=[];
   const signin=createSignin({adapters:async()=>[{spec:CODEX_HARNESS},{spec:CLAUDE_CODE_HARNESS}],backend:()=>({}),onComplete:async()=>{},
@@ -171,9 +171,9 @@ test('a failure with no refusal text is not reported as a device code problem',s
 
 test('method browser starts the loopback flow with the paste field; the CLI is not given --device-auth',skip,async t=>{
   const home=await mkdtemp(join(tmpdir(),'codex-device-browser-'));
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
   const fake=await fakeCodex(home,await freePort());
   const signin=createSignin({adapters:async()=>[{spec:CODEX_HARNESS}],backend:()=>({}),onComplete:async()=>{},
     startProvider:(s,{onHandle,method})=>startProviderGenerationAuth(s,{home,providerBin:fake.bin,onHandle,method})});

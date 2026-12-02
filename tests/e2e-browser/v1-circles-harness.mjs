@@ -1,4 +1,4 @@
-// Hermetic harness for the multi-circle browser spec: ONE genuine faravan-coordinator child
+// Hermetic harness for the multi-circle browser spec: ONE genuine sparekin-coordinator child
 // serving every circle on one port with its own verified process owner, an owner app that hosts them,
 // and one member app. No provider, Docker or friend service is touched; all keys are created here.
 // Every HTTP listener uses loopback. Prints synthetic fixture URLs/keys, never real local credentials.
@@ -49,9 +49,9 @@ const seams = {
   startServer: async (config, paths) => {
     assertStarting();
     const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
-      !/^(FARAVAN_|FARAVAN_)/.test(name) && name !== 'NODE_OPTIONS'));
+      !/^(FARAVAN_|SPAREKIN_)/.test(name) && name !== 'NODE_OPTIONS'));
     const child = spawn(process.execPath, [
-      fileURLToPath(new URL('../../bin/faravan-coordinator', import.meta.url)),
+      fileURLToPath(new URL('../../bin/sparekin-coordinator', import.meta.url)),
       '--host-config', paths.config,
     ], {stdio: ['ignore', 'ignore', 'pipe'], env: coordinatorLaunchEnv({
       ...env, HOME: f.root, XDG_CONFIG_HOME: join(f.root, 'config'),

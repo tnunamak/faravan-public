@@ -10,7 +10,7 @@ import {createJobMetaStore} from '../lib/v1/job-meta.mjs';
 const digest='sha256:'+'a'.repeat(64),circle={id:'synthetic-transcript-circle'};
 const attempt={attempt_id:'a-long-synthetic-attempt',job_digest:digest,holder:'synthetic-holder',generation:1,state:'active'};
 async function setup(t,overrides={}) {
-  const home=await mkdtemp(join(tmpdir(),'faravan-transcript-read-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-transcript-read-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   const counts={clients:0,jobs:0,live:0},view={job_digest:digest,state:'claimed',current_attempt:attempt};
   const client={getJob:async()=>{counts.jobs++;return view;},fetchLiveTranscript:async()=>{counts.live++;return {text:'Real projected output',available:true};},...overrides};

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run, fixture, skip } from './helpers/apt-repo-fixture.mjs';
 
-const installer = fileURLToPath(new URL('../bin/faravan-install.sh', import.meta.url));
+const installer = fileURLToPath(new URL('../bin/sparekin-install.sh', import.meta.url));
 const exists = path => access(path).then(() => true, () => false);
 
 // The installer runs for real with shims for curl, sudo, apt-get and dpkg-query.
@@ -32,15 +32,15 @@ esac`);
   await shim('sudo', 'exec "$@"');
   await shim('apt-get', `echo "$*" >> "${f.root}/apt-get.log"`);
   await shim('dpkg-query', 'printf 22.20.0');
-  // The installed package's launcher. A stale faravan elsewhere on PATH must not be what the readiness check runs.
-  await shim('packaged-faravan', '[ "$1" = --readiness ] && echo "$1" >> "' + join(f.root, 'readiness.log') + '"');
-  await shim('faravan', 'echo "stale launcher on PATH" >&2; exit 7');
+  // The installed package's launcher. A stale sparekin elsewhere on PATH must not be what the readiness check runs.
+  await shim('packaged-sparekin', '[ "$1" = --readiness ] && echo "$1" >> "' + join(f.root, 'readiness.log') + '"');
+  await shim('sparekin', 'echo "stale launcher on PATH" >&2; exit 7');
   const env = {...process.env, PATH: bin + ':' + process.env.PATH, HOME: join(f.root, 'home'),
-    FARAVAN_APT_BASE: 'https://apt.example.test', FARAVAN_APT_KEYRING: join(f.root, 'keyrings/faravan.gpg'),
-    FARAVAN_APT_SOURCES: join(f.root, 'sources.d/faravan.sources'), FARAVAN_INSTALL_ROOT: join(f.root, 'local'),
-    FARAVAN_PACKAGED_BIN: join(bin, 'packaged-faravan'),
-    FARAVAN_DOWNLOAD_BASE: 'https://github.invalid/dl', FARAVAN_RELEASE_API: 'https://github.invalid/api', FARAVAN_CHANNEL: 'stable'};
-  if (pin !== undefined) env.FARAVAN_APT_KEY_FPR = pin === true ? f.fpr : pin;
+    SPAREKIN_APT_BASE: 'https://apt.example.test', SPAREKIN_APT_KEYRING: join(f.root, 'keyrings/sparekin.gpg'),
+    SPAREKIN_APT_SOURCES: join(f.root, 'sources.d/sparekin.sources'), SPAREKIN_INSTALL_ROOT: join(f.root, 'local'),
+    SPAREKIN_PACKAGED_BIN: join(bin, 'packaged-sparekin'),
+    SPAREKIN_DOWNLOAD_BASE: 'https://github.invalid/dl', SPAREKIN_RELEASE_API: 'https://github.invalid/api', SPAREKIN_CHANNEL: 'stable'};
+  if (pin !== undefined) env.SPAREKIN_APT_KEY_FPR = pin === true ? f.fpr : pin;
   const install = () => new Promise(resolve => execFile('sh', [installer], {env}, (error, stdout, stderr) => resolve({code: error?.code ?? 0, stdout, stderr})));
   return {f, env, install, log: () => readFile(join(f.root, 'apt-get.log'), 'utf8').catch(() => '')};
 }
@@ -50,22 +50,22 @@ test('with the pinned key the installer adds the signed repository and installs 
   const result = await s.install();
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /needs administrator permission; your system may ask for your password/);
-  const sources = await readFile(s.env.FARAVAN_APT_SOURCES, 'utf8');
+  const sources = await readFile(s.env.SPAREKIN_APT_SOURCES, 'utf8');
   assert.match(sources, /^URIs: https:\/\/apt\.example\.test$/m);
-  assert.match(sources, new RegExp('^Signed-By: ' + s.env.FARAVAN_APT_KEYRING.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$', 'm'));
-  assert.equal(await exists(s.env.FARAVAN_APT_KEYRING), true);
-  assert.deepEqual((await s.log()).trim().split('\n'), ['update', 'install -y faravan']);
-  const shown = (await run('gpg', ['--show-keys', '--with-colons', s.env.FARAVAN_APT_KEYRING])).stdout;
+  assert.match(sources, new RegExp('^Signed-By: ' + s.env.SPAREKIN_APT_KEYRING.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$', 'm'));
+  assert.equal(await exists(s.env.SPAREKIN_APT_KEYRING), true);
+  assert.deepEqual((await s.log()).trim().split('\n'), ['update', 'install -y sparekin']);
+  const shown = (await run('gpg', ['--show-keys', '--with-colons', s.env.SPAREKIN_APT_KEYRING])).stdout;
   assert.match(shown, new RegExp(s.f.fpr));
-  assert.equal(await exists(join(s.env.FARAVAN_INSTALL_ROOT, 'bin/faravan')), false, 'no tarball install on the apt path');
+  assert.equal(await exists(join(s.env.SPAREKIN_INSTALL_ROOT, 'bin/sparekin')), false, 'no tarball install on the apt path');
   assert.equal(await readFile(join(s.f.root, 'readiness.log'), 'utf8'), '--readiness\n', 'the packaged launcher, not a stale one on PATH, is checked');
 });
 
 test('apt install removes an owned portable faravan shim from the PATH directory', {skip, timeout: 120000}, async t => {
   const s = await setup(t, {pin: true});
-  const faravan = join(s.env.FARAVAN_INSTALL_ROOT, 'bin', 'faravan');
-  await mkdir(join(s.env.FARAVAN_INSTALL_ROOT, 'bin'), {recursive: true});
-  await writeFile(faravan, `#!/bin/sh\n# faravan-tarball-shim: ${s.env.FARAVAN_INSTALL_ROOT}\nexec "${s.env.FARAVAN_INSTALL_ROOT}/bin/faravan" "$@"\n`);
+  const faravan = join(s.env.SPAREKIN_INSTALL_ROOT, 'bin', 'faravan');
+  await mkdir(join(s.env.SPAREKIN_INSTALL_ROOT, 'bin'), {recursive: true});
+  await writeFile(faravan, `#!/bin/sh\n# faravan-tarball-shim: ${s.env.SPAREKIN_INSTALL_ROOT}\nexec "${s.env.SPAREKIN_INSTALL_ROOT}/bin/sparekin" "$@"\n`);
 
   const result = await s.install();
   assert.equal(result.code, 0, result.stdout + result.stderr);
@@ -75,29 +75,29 @@ test('apt install removes an owned portable faravan shim from the PATH directory
 
 test('apt handoff removes desktop entries for the removed runtime and keeps foreign entries', {skip, timeout: 120000}, async t => {
   const s = await setup(t, {pin: true});
-  const root = s.env.FARAVAN_INSTALL_ROOT;
-  const autostart = join(s.env.HOME, '.config/autostart/faravan-tray.desktop');
-  const handler = join(s.env.HOME, '.local/share/applications/faravan-open-link.desktop');
+  const root = s.env.SPAREKIN_INSTALL_ROOT;
+  const autostart = join(s.env.HOME, '.config/autostart/sparekin-tray.desktop');
+  const handler = join(s.env.HOME, '.local/share/applications/sparekin-open-link.desktop');
   await mkdir(join(root, 'bin'), {recursive: true});
-  await mkdir(join(root, 'lib/faravan'), {recursive: true});
+  await mkdir(join(root, 'lib/sparekin'), {recursive: true});
   await mkdir(join(s.env.HOME, '.config/autostart'), {recursive: true});
   await mkdir(join(s.env.HOME, '.local/share/applications'), {recursive: true});
   await writeFile(join(root, 'bin/faravan'), `# faravan-tarball-shim: ${root}\n`);
-  await writeFile(join(root, 'lib/faravan/.installed-via'), 'tarball\n');
-  await writeFile(autostart, `Exec=${root}/lib/faravan/faravan-tray\n`);
-  await writeFile(handler, `Exec=${root}/bin/faravan open-link %u\n`);
+  await writeFile(join(root, 'lib/sparekin/.installed-via'), 'tarball\n');
+  await writeFile(autostart, `Exec=${root}/lib/sparekin/sparekin-tray\n`);
+  await writeFile(handler, `Exec=${root}/bin/sparekin open-link %u\n`);
   const result = await s.install();
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.equal(await exists(autostart), false);
   assert.equal(await exists(handler), false);
   await writeFile(join(root, 'bin/faravan'), `# faravan-tarball-shim: ${root}\n`);
-  await mkdir(join(root, 'lib/faravan'), {recursive: true});
-  await writeFile(join(root, 'lib/faravan/.installed-via'), 'tarball\n');
+  await mkdir(join(root, 'lib/sparekin'), {recursive: true});
+  await writeFile(join(root, 'lib/sparekin/.installed-via'), 'tarball\n');
   await writeFile(autostart, 'Exec=/other/tray\n');
-  await writeFile(handler, 'Exec=/other/faravan open-link %u\n');
+  await writeFile(handler, 'Exec=/other/sparekin open-link %u\n');
   assert.equal((await s.install()).code, 0);
   assert.equal(await readFile(autostart, 'utf8'), 'Exec=/other/tray\n');
-  assert.equal(await readFile(handler, 'utf8'), 'Exec=/other/faravan open-link %u\n');
+  assert.equal(await readFile(handler, 'utf8'), 'Exec=/other/sparekin open-link %u\n');
 });
 
 for (const [name, options, why] of [
@@ -111,8 +111,8 @@ for (const [name, options, why] of [
     assert.notEqual(result.code, 0, 'it falls through to the release assets, which are absent here');
     assert.match(result.stdout + result.stderr, why);
     assert.equal(await s.log(), '', 'apt-get never ran');
-    assert.equal(await exists(s.env.FARAVAN_APT_KEYRING), false, 'no key was installed');
-    assert.equal(await exists(s.env.FARAVAN_APT_SOURCES), false, 'no source was added');
+    assert.equal(await exists(s.env.SPAREKIN_APT_KEYRING), false, 'no key was installed');
+    assert.equal(await exists(s.env.SPAREKIN_APT_SOURCES), false, 'no source was added');
   });
 }
 
@@ -135,14 +135,14 @@ for (const [order, pinnedFirst] of [['first', true], ['second', false]]) {
     const fprs = [...(await run('gpg', ['--homedir', s.f.gnupg, '--with-colons', '--list-keys'])).stdout.matchAll(/^fpr:::::::::(\w+):/gm)].map(m => m[1]);
     const other = fprs.find(fpr => fpr !== s.f.fpr);
     const [pinned, extra] = await exportKeys(s.f, [s.f.fpr, other], 'two-keys');
-    await writeFile(join(s.f.out, 'faravan-archive-keyring.gpg'), Buffer.concat(pinnedFirst ? [pinned, extra] : [extra, pinned]));
+    await writeFile(join(s.f.out, 'sparekin-archive-keyring.gpg'), Buffer.concat(pinnedFirst ? [pinned, extra] : [extra, pinned]));
 
     const result = await s.install();
     assert.notEqual(result.code, 0, result.stdout + result.stderr);
     assert.match(result.stdout + result.stderr, /exactly one signing key/);
     assert.equal(await s.log(), '', 'apt-get never ran');
-    assert.equal(await exists(s.env.FARAVAN_APT_KEYRING), false, 'no keyring was written');
-    assert.equal(await exists(s.env.FARAVAN_APT_SOURCES), false, 'no source file was written');
+    assert.equal(await exists(s.env.SPAREKIN_APT_KEYRING), false, 'no keyring was written');
+    assert.equal(await exists(s.env.SPAREKIN_APT_SOURCES), false, 'no source file was written');
   });
 }
 
@@ -155,12 +155,12 @@ test('the installer refuses a pinned key that has expired', {skip, timeout: 1200
     '--quick-set-expire', f.fpr, String(Math.floor(Date.now() / 1000) + 2)]);
   await new Promise(resolve => setTimeout(resolve, 3000));
   await run('gpg', ['--homedir', f.gnupg, '--batch', '--export', f.fpr], {encoding: 'buffer'})
-    .then(({stdout}) => writeFile(join(f.out, 'faravan-archive-keyring.gpg'), stdout));
+    .then(({stdout}) => writeFile(join(f.out, 'sparekin-archive-keyring.gpg'), stdout));
   const result = await s.install();
   assert.notEqual(result.code, 0, 'no other install path is available, so the install fails');
   assert.match(result.stdout + result.stderr, /revoked, expired or disabled/);
   assert.equal(await s.log(), '', 'apt-get never ran');
-  assert.equal(await exists(s.env.FARAVAN_APT_KEYRING), false, 'no keyring was written');
+  assert.equal(await exists(s.env.SPAREKIN_APT_KEYRING), false, 'no keyring was written');
 });
 
 // The scratch GnuPG home starts a gpg-agent. The installer stops it on the way out, with the home it used.

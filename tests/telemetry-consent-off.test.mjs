@@ -16,7 +16,7 @@ const health = () => ({readiness: {checks: [{name: 'docker_runtime', ok: true}, 
 /** Each way telemetry can be off, as makeTelemetry options, and the reason `status()` must give. */
 const CASES = [
   ['level=off', {level: 'off'}, {kind: 'choice'}],
-  ['FARAVAN_NO_TELEMETRY=1', {env: {FARAVAN_NO_TELEMETRY: '1'}}, {kind: 'env', env: 'FARAVAN_NO_TELEMETRY'}],
+  ['SPAREKIN_NO_TELEMETRY=1', {env: {SPAREKIN_NO_TELEMETRY: '1'}}, {kind: 'env', env: 'SPAREKIN_NO_TELEMETRY'}],
   ['DO_NOT_TRACK=1', {env: {DO_NOT_TRACK: '1'}}, {kind: 'env', env: 'DO_NOT_TRACK'}],
   ['notice pending with a legacy EU region', {level: null, setup: tel => tel.view()}, {kind: 'notice_pending'}],
   ['notice pending (level unset, region US)', {level: null, setup: tel => tel.view()}, {kind: 'notice_pending'}],
@@ -203,7 +203,7 @@ test('the environment switch is read once: it does not change a running instance
   const h = makeTelemetry({env});
   try {
     assert.equal(h.tel.status().effective, 'on');
-    env.FARAVAN_NO_TELEMETRY = '1'; // set after the process started
+    env.SPAREKIN_NO_TELEMETRY = '1'; // set after the process started
     assert.equal(h.tel.status().effective, 'on', 'applies to the next process, not this one');
     const later = makeTelemetry({env: {...env}, dir: h.dir, level: null, clock: h.clock, transport: h.transport});
     assert.equal(later.tel.status().effective, 'off');

@@ -22,11 +22,11 @@ test('the journey keeps app data where the installer put it', t => {
 });
 
 test('a stable install that names ~/.faravan keeps ~/.faravan', t => {
-  const home = homeWithMarker(t, h => `channel=faravan\ndata_home=${h}/.faravan\n`);
+  const home = homeWithMarker(t, h => `channel=stable\ndata_home=${h}/.faravan\n`);
   assert.equal(installedAppDataHome({}, home), join(home, '.faravan'));
 });
 
 test('an install marker without a data home refuses instead of guessing', t => {
-  const home = homeWithMarker(t, () => 'channel=faravan\n');
+  const home = homeWithMarker(t, () => 'channel=stable\n');
   assert.throws(() => installedAppDataHome({}, home), /names no data home/);
 });

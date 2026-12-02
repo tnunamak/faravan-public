@@ -22,8 +22,8 @@ async function copyFixture(t,version) {
  t.after(async()=>{for(const app of apps)await app.close();await rm(root,{recursive:true,force:true});});
  const home=join(root,'data');await cp(new URL(version+'/',fixtures),home,{recursive:true});
  // Rebase captured throwaway locations, retaining every stored field and shape.
- for(const key of ['HOME','FARAVAN_HOME','FARAVAN_HOME','FARAVAN_DATA_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR','FARAVAN_COORDINATOR_HOME','FARAVAN_COORDINATOR_HOME'])env(t,key,home);
- env(t,'FARAVAN_SCRATCH_ROOT',join(root,'scratch'));
+ for(const key of ['HOME','FARAVAN_HOME','SPAREKIN_HOME','FARAVAN_DATA_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR','FARAVAN_COORDINATOR_HOME','SPAREKIN_COORDINATOR_HOME'])env(t,key,home);
+ env(t,'SPAREKIN_SCRATCH_ROOT',join(root,'scratch'));
  env(t,'TZ','America/Chicago');
  const bin=join(root,'bin');await mkdir(bin);await mkdir(join(root,'scratch'));
  for(const command of ['sbx','docker'])await writeFile(join(bin,command),'#!/bin/sh\nexit 97\n',{mode:0o755});
@@ -116,7 +116,7 @@ for(const version of ['59','60','61','62']) {
  test('.'+version+' U1: '+(scenario==='readable'?'absent sandbox recovery clears pending and charges its reservation':'fail-closed, '+scenario+' keeps the hold'),{timeout:30000},async t=>{
   const f=await copyFixture(t,version),captured=await json(f.counters),pending=captured.accounts['codex:0'].pending;
   if(scenario==='ambiguous owner')pending.owner_scope='unrelated-installation';
-  if(version==='62')env(t,'FARAVAN_SBX_HOME',f.root);
+  if(version==='62')env(t,'SPAREKIN_SBX_HOME',f.root);
   const closed=scenario!=='readable',label='.'+version+' '+scenario+': ';
   const homeSelection={home:_internal.sbxHome(),migration:null};
   const runCommand=async args=>args[0]==='ls'?(scenario==='unreadable listing'?{code:1,stdout:'',stderr:'daemon unavailable'}:{code:0,stdout:'[]',stderr:''}):args[0]==='daemon'?{code:0,stdout:'Status: running',stderr:''}:{code:0,stdout:'',stderr:''};

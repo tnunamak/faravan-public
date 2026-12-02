@@ -36,7 +36,7 @@ test('maps only 7d All and usage fetched_at, with safe bounded subprocess argume
 });
 test('binary lookup prefers override, package-relative brew link, then PATH',async()=>{
   for(const [env,exists,binary] of [
-    [{FARAVAN_CLAWMETER:'/synthetic/custom meter'},true,'/synthetic/custom meter'],
+    [{SPAREKIN_CLAWMETER:'/synthetic/custom meter'},true,'/synthetic/custom meter'],
     [{},true,fileURLToPath(new URL('../clawmeter',import.meta.url))],
     [{},false,'clawmeter']]) {
     const fake=fakeSpawn();await reader(fake,{env,isExecutable:()=>exists})();
@@ -54,7 +54,7 @@ for(const [name,options] of [
   assert.equal(await reader(fakeSpawn(options))(),null);assert.deepEqual(logs,[]);
 });
 test('synchronous spawn and lookup failures return null',async()=>{
-  assert.equal(await createQuotaReader({spawn(){throw new Error('synthetic');},env:{FARAVAN_CLAWMETER:'fake'}})(),null);
+  assert.equal(await createQuotaReader({spawn(){throw new Error('synthetic');},env:{SPAREKIN_CLAWMETER:'fake'}})(),null);
   assert.equal(await createQuotaReader({env:{},isExecutable(){throw new Error('synthetic');}})(),null);
 });
 test('10 second timeout settles even when killed child never closes',async()=>{

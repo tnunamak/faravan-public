@@ -16,13 +16,13 @@ async function fixture(t) {
   t.after(() => rm(root, {recursive:true, force:true}));
   const stage = join(root, 'stage'), dist = join(root, 'dist'), bin = join(root, 'bin');
   for (const dir of [stage, dist, bin]) await mkdir(dir, {recursive:true});
-  for (const relative of ['usr/bin/faravan', 'usr/bin/faravan', 'usr/lib/faravan/bin/faravan',
-    'usr/lib/faravan/runtime/bin/node', 'usr/lib/faravan/faravan-tray']) {
+  for (const relative of ['usr/bin/faravan', 'usr/bin/sparekin', 'usr/lib/sparekin/bin/sparekin',
+    'usr/lib/sparekin/runtime/bin/node', 'usr/lib/sparekin/sparekin-tray']) {
     const path = join(stage, relative);
     await mkdir(join(path, '..'), {recursive:true});
     await writeFile(path, '#!/bin/sh\nexit 99\n', {mode:0o755});
   }
-  await writeFile(join(stage, 'usr/lib/faravan/VERSION'), version);
+  await writeFile(join(stage, 'usr/lib/sparekin/VERSION'), version);
   // Only tar is substituted. No runtime executable is launched, no network is
   // used and the PATH override is confined to this synthetic build subprocess.
   await writeFile(join(bin, 'tar'), `#!/bin/sh

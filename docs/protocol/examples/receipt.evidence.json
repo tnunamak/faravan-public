@@ -1,5 +1,5 @@
 {
-  "schema": "faravan.receipt.v1",
+  "schema": "sparekin.receipt.v1",
   "self_reported": true,
   "harness": "codex",
   "harness_version": "example-version",

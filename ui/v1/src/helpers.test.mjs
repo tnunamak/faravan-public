@@ -758,8 +758,8 @@ test('contribution copy counts devices honestly and preserves raw minutes',()=>{
   assert.equal(contributionLine({devices:1,jobs:1,minutes:0}),
     'You helped 1 circle member with 1 job in the last 7 days.');
   const row=(k,run,extra)=>({keyId:'sha256:'+k,run,...extra});
-  assert.equal(contributionLine({devices:2,jobs:2,rows:[row('self',1,{deviceName:'sandpiper'}),row('b',2,{deviceName:'faravan-borrower'})]},'sha256:self'),
-    'You helped faravan-borrower with 2 jobs in the last 7 days.');
+  assert.equal(contributionLine({devices:2,jobs:2,rows:[row('self',1,{deviceName:'sandpiper'}),row('b',2,{deviceName:'sparekin-borrower'})]},'sha256:self'),
+    'You helped sparekin-borrower with 2 jobs in the last 7 days.');
   assert.equal(contributionLine({devices:2,jobs:5,rows:[row('a',3,{localName:'Maya'}),row('b',2,{deviceName:'Sam laptop'}),row('b',1,{deviceName:'Sam laptop'})]}),
     'You helped Maya and Sam laptop with 5 jobs in the last 7 days.');
   assert.equal(contributionLine({devices:4,jobs:6,rows:[row('a',1,{localName:'Maya'}),row('b',1,{deviceName:'Sam'}),row('c',1,{deviceName:'Ana'}),row('d',3,{})]}),

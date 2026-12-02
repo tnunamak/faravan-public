@@ -12,15 +12,15 @@
  *   FARAVAN_COORDINATOR_PORT        default 8787
  *   FARAVAN_COORDINATOR_HOST        default 127.0.0.1
  *   FARAVAN_COORDINATOR_HOME         coordinator home (default <app home>/coordinator, see coordinatorHome)
- *   FARAVAN_COORDINATOR_HOME        legacy alias for coordinator home
+ *   SPAREKIN_COORDINATOR_HOME        legacy alias for coordinator home
  *   FARAVAN_COORDINATOR_V1_ORIGIN   required canonical HTTPS or loopback HTTP origin
  *                                  v1 reopens <coordinator home>/v1/coordinator.sqlite
  *                                  (preprovisioned out of band with --v1-provision) and uses v1/blobs
  *
  * This executable serves v1 only. A v0 host.json (no `protocol_version: 1`) or
- * v0 FARAVAN_COLLECTIVE_TOKEN / FARAVAN_COORDINATOR_ROSTER_FILE settings are
+ * v0 SPAREKIN_COLLECTIVE_TOKEN / SPAREKIN_COORDINATOR_ROSTER_FILE settings are
  * rejected, never reinterpreted: keep the v0 state untouched and host v1 from a
- * separate FARAVAN_COORDINATOR_HOME (the existing Faravan host setting).
+ * separate SPAREKIN_COORDINATOR_HOME (the existing Faravan host setting).
  */
 'use strict';
 
@@ -33,7 +33,7 @@ const {saveJsonFile}=require('../lib/local-state.mjs');
 const HOST_NOT_WANTED_EXIT = 3;
 
 function fail(message) {
-  process.stderr.write(`faravan-coordinator: ${message}\n`);
+  process.stderr.write(`sparekin-coordinator: ${message}\n`);
   process.exit(1);
 }
 
@@ -45,7 +45,7 @@ async function main() {
   const addCircle = hostConfigFlag.includes('--v1-provision-circle');
   const provisionIndex = hostConfigFlag.indexOf(addCircle ? '--v1-provision-circle' : '--v1-provision');
   const provisionFile = provisionIndex === -1 ? null : hostConfigFlag[provisionIndex + 1];
-  const usage = 'usage: faravan-coordinator [--host-config <host.json>] [--v1-provision <provision.json> | --v1-provision-circle <provision.json>]';
+  const usage = 'usage: sparekin-coordinator [--host-config <host.json>] [--v1-provision <provision.json> | --v1-provision-circle <provision.json>]';
   if (provisionIndex !== -1) {
     if (!provisionFile || provisionFile.startsWith('--')) fail(usage);
     hostConfigFlag.splice(provisionIndex, 2);
@@ -83,12 +83,12 @@ async function main() {
     return;
   }
 
-  const V0_GUIDANCE = 'this coordinator serves v1 only and never reinterprets v0 state; keep the v0 directory as it is and host v1 from a separate FARAVAN_COORDINATOR_HOME (FARAVAN_COORDINATOR_HOME remains supported) (the existing Faravan host setting) (see docs/protocol/hosting.md)';
+  const V0_GUIDANCE = 'this coordinator serves v1 only and never reinterprets v0 state; keep the v0 directory as it is and host v1 from a separate FARAVAN_COORDINATOR_HOME (SPAREKIN_COORDINATOR_HOME remains supported) (the existing Faravan host setting) (see docs/protocol/hosting.md)';
   if (hostConfig && hostConfig.protocol_version !== 1) {
     fail(`host configuration ${hostConfigFile} is not a v1 host (protocol_version ${hostConfig.protocol_version ?? 'missing'}); ${V0_GUIDANCE}`);
   }
-  if (process.env.FARAVAN_COLLECTIVE_TOKEN || process.env.FARAVAN_COORDINATOR_ROSTER_FILE) {
-    fail(`FARAVAN_COLLECTIVE_TOKEN and FARAVAN_COORDINATOR_ROSTER_FILE are v0 settings; ${V0_GUIDANCE}`);
+  if (process.env.SPAREKIN_COLLECTIVE_TOKEN || process.env.SPAREKIN_COORDINATOR_ROSTER_FILE) {
+    fail(`SPAREKIN_COLLECTIVE_TOKEN and SPAREKIN_COORDINATOR_ROSTER_FILE are v0 settings; ${V0_GUIDANCE}`);
   }
   const managed = hostConfig !== null;
   const { coordinatorHome } = await import('../lib/host.mjs');
@@ -139,7 +139,7 @@ async function main() {
     fail('The legacy exposure record requires review before hosting can start.');
   }
   const origin = managed ? hostConfig.v1_origin || status.public_url : compatEnv('COORDINATOR_V1_ORIGIN');
-  if (!origin && !managedExposure) fail('FARAVAN_COORDINATOR_V1_ORIGIN is required');
+  if (!origin && !managedExposure) fail('SPAREKIN_COORDINATOR_V1_ORIGIN is required');
   const v1 = { dbPath: path.join(home, 'v1', 'coordinator.sqlite'),
     blobDir: path.join(home, 'v1', 'blobs'), origin, deferOrigin:managedExposure,
     // Circles added with --v1-provision-circle live under v1/circles/<id>/; the default circle still works beside them.

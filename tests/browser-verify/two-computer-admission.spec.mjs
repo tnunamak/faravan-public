@@ -36,7 +36,7 @@ test('B: a real offer rechecks remaining minutes below and at the admission boun
   j.host.on('request',observe);
   const settings=await j.host.context().newPage();
   try {
-    const counters=JSON.parse(await readFile(join(j.apps.host.paths.FARAVAN_HOME,'v1','app-counters.json'),'utf8'));
+    const counters=JSON.parse(await readFile(join(j.apps.host.paths.SPAREKIN_HOME,'v1','app-counters.json'),'utf8'));
     expect(counters.milliseconds).toBe(20*60000);
     const initial=await j.apps.host.control('job-state',address);
     expect(initial.state).toBe('queued');

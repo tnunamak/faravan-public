@@ -28,7 +28,7 @@ function identity(home, command) {
   return {platform:'linux', probe:() => {},
     readlink:file => file.endsWith('/exe') ? process.execPath : 'pid:[test]',
     readFile:file => file.endsWith('/cmdline')
-      ? (command ?? [process.execPath, fileURLToPath(new URL('../../bin/faravan-coordinator', import.meta.url)), '--host-config', join(home, 'host.json')]).join('\0') + '\0'
+      ? (command ?? [process.execPath, fileURLToPath(new URL('../../bin/sparekin-coordinator', import.meta.url)), '--host-config', join(home, 'host.json')]).join('\0') + '\0'
       : file.endsWith('/boot_id') ? 'test-boot' : process.pid + ' (node) ' + ['S', ...Array(18).fill('0'), '42'].join(' ')};
 }
 const device = {

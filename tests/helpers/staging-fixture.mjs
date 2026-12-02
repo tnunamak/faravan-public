@@ -13,7 +13,7 @@ export function stagingFixture(work) {
   for (const path of [
     'packaging/stage-app.sh', 'packaging/check-staged-runtime.mjs',
     'bin', 'lib', 'kits', 'public', 'docs/protocol',
-    'docs/security/credential-proxy-evidence.json', 'profiles/faravan-docker.json',
+    'docs/security/credential-proxy-evidence.json', 'profiles/sparekin-docker.json',
     'package.json', 'package-lock.json', 'LICENSE.md',
   ]) {
     const destination = join(checkout, path);

@@ -12,7 +12,7 @@ const id='11111111-1111-1111-1111-111111111111';
 async function setup(t,name='boot') {
   const f=await appFixture(t),home=await f.home(name),appPath=join(f.root,'Faravan.app'),journalPath=appPath+'.update-journal.json';
   await mkdir(join(home,'v1'),{recursive:true});
-  const identity={appPath,version:'1.0.2',channel:'faravan',bundleId:'com.example.app'};
+  const identity={appPath,version:'1.0.2',channel:'stable',bundleId:'com.example.app'};
   const request={schema:1,transactionId:id,home,journalPath,...identity,expiresAt:Date.now()+300000};
   await writeMacUpdateBoot(request);
   return {f,home,identity,request,journalPath};
@@ -23,7 +23,7 @@ async function journal(f,phase,extra={}) {
 
 test('real app publishes authenticated boot proof and blocks On until matching commit', {timeout:30000},async t=>{
   const f=await setup(t);await journal(f,'starting');
-  const {app,backend}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:'1.0.2',updateBootPollMs:20});
+  const {app,backend}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:'1.0.2',updateBootPollMs:20});
   const status=await api(app,'/api/updates');assert.deepEqual(status.updateBoot,{appPath:f.identity.appPath,home:f.home,version:'1.0.2',transactionId:id,pid:process.pid});assert.equal(status.updateHold,true);
   assert.equal((await api(app,'/api/lending/on',{method:'POST',body:{},status:409})).code,'update_in_progress');
   assert.equal((await api(app,'/api/lending/resume',{method:'POST',body:{},status:409})).code,'update_in_progress');
@@ -61,7 +61,7 @@ test('helper writes request before native launch and reads real authenticated ap
     spawnProcess:()=>{observed=JSON.parse(readFileSync(join(f.home,'v1','update-boot.json'),'utf8'));return {pid:88};}});
   const handle=await callbacks.launch(f.identity.appPath,{version:f.identity.version,transactionId:id});
   assert.equal(observed.transactionId,id);assert.equal(observed.home,f.home);
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,updateBootPollMs:20});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,updateBootPollMs:20});
   const result=await callbacks.waitReady(handle,{appPath:f.identity.appPath,version:f.identity.version,transactionId:id});
   assert.equal(result.authenticated,true);assert.equal(handle.resident.pid,process.pid);
   assert.equal((await api(app,'/api/updates')).updateHold,true);
@@ -74,12 +74,12 @@ test('saved On waits for committed journal then resumes without changing intent'
   await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   await lender.app.close();
-  const identity={appPath:join(f.root,'Faravan.app'),version:'1.0.2',channel:'faravan',bundleId:'com.example.app'};
+  const identity={appPath:join(f.root,'Faravan.app'),version:'1.0.2',channel:'stable',bundleId:'com.example.app'};
   const request={schema:1,transactionId:id,home:lender.home,journalPath:identity.appPath+'.update-journal.json',...identity,expiresAt:Date.now()+300000};
   await writeMacUpdateBoot(request);
   const writeJournal=phase=>writeFile(request.journalPath,JSON.stringify({schema:1,id,appPath:identity.appPath,home:lender.home,channel:identity.channel,bundleId:identity.bundleId,version:identity.version,previousVersion:'1.0.1',phase}),{mode:0o600});
   await writeJournal('starting');
-  const restarted=await f.start('lender',{updateBootIdentity:identity,faravanVersion:identity.version,updateBootPollMs:20});
+  const restarted=await f.start('lender',{updateBootIdentity:identity,sparekinVersion:identity.version,updateBootPollMs:20});
   assert.equal((await api(restarted.app,'/api/lending')).intent,'on');
   assert.equal((await api(restarted.app,'/api/lending/resume',{method:'POST',body:{circle:circle.id},status:409})).code,'update_in_progress');
   assert.equal(restarted.backend.calls.some(c=>['admit','run'].includes(c[0])),false);
@@ -102,14 +102,14 @@ test('conflicting requests cannot replace the active transaction and symlink rec
 
 test('missing boot request with an installed journal holds real app admission', {timeout:30000},async t=>{
   const f=await setup(t);await journal(f,'exchanging');await rm(join(f.home,'v1','update-boot.json'));
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,updateBootPollMs:20});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,updateBootPollMs:20});
   const status=await api(app,'/api/updates');assert.equal(status.updateHold,true);assert.equal(status.updateBoot,undefined);
   assert.equal((await api(app,'/api/lending/on',{method:'POST',body:{},status:409})).code,'update_in_progress');
 });
 
 test('expired matching request supplies no boot proof but terminal journal can release hold', {timeout:30000},async t=>{
   const f=await setup(t);await writeFile(join(f.home,'v1','update-boot.json'),JSON.stringify({...f.request,expiresAt:Date.now()-1}),{mode:0o600});
-  await journal(f,'starting');const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,updateBootPollMs:20});
+  await journal(f,'starting');const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,updateBootPollMs:20});
   let status=await api(app,'/api/updates');assert.equal(status.updateHold,true);assert.equal(status.updateBoot,undefined);
   await journal(f,'committed');await waitFor(async()=>!(await api(app,'/api/updates')).updateHold,'terminal expired request release');
   status=await api(app,'/api/updates');assert.equal(status.updateBoot,undefined);
@@ -125,16 +125,16 @@ test('managed supervisor prepares recovery after its tray exists and closes only
   const {EventEmitter}=await import('node:events'),{PassThrough}=await import('node:stream');
   const {superviseMacLaunch,managedProcessSnapshot}=await import('../lib/v1/macos-launch.mjs');
   const f=await setup(t);await journal(f,'exchanging');
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,updateBootPollMs:20});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,updateBootPollMs:20});
   const events=[];let releaseHeld,owners;
   const tray=new EventEmitter();tray.pid=333;tray.exitCode=null;tray.signalCode=null;tray.stdin=new PassThrough();
   const birth={boot:'darwin:fixture',start:'123',state:'live'};
-  const done=superviseMacLaunch({home:f.home,trayPath:join(f.identity.appPath,'Contents/MacOS/faravan-tray'),background:true,
+  const done=superviseMacLaunch({home:f.home,trayPath:join(f.identity.appPath,'Contents/MacOS/sparekin-tray'),background:true,
     ownerGone:new Promise(()=>{}),acquireLock:async()=>()=>{},discover:async()=>null,startApp:async()=>app,
     requestHandoff:async()=>'',openUrl:()=>{},spawnTray:()=>{events.push('tray');return tray;},
     onOwnedReady:async({app:owned,tray:child,signal,markHandoff})=>{
       const snapshot=()=>managedProcessSnapshot({appPath:f.identity.appPath,tray:child,pid:111,parentPid:222,pipeOwned:async()=>true,
-        readParentExecutable:async()=>join(f.identity.appPath,'Contents/MacOS/faravan-launch'),readBirth:async()=>birth});
+        readParentExecutable:async()=>join(f.identity.appPath,'Contents/MacOS/sparekin-launch'),readBirth:async()=>birth});
       await owned.recoverManagedUpdate({snapshot,signal,onHandoff:markHandoff,prepare:async options=>{
         events.push('prepare');owners=options.spec.oldOwners;releaseHeld=await options.exclusive();
         assert.equal(options.spec.mode,'recover');assert.equal(options.spec.journalPath,f.journalPath);
@@ -150,7 +150,7 @@ test('managed supervisor prepares recovery after its tray exists and closes only
 
 test('provisional Quit during managed recovery cancels and drains its ready ticket without handoff or close', {timeout:30000},async t=>{
   const f=await setup(t);await journal(f,'starting');
-  const {app,backend}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,shutdownProofMs:1500});
+  const {app,backend}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,shutdownProofMs:1500});
   const preparing=Promise.withResolvers(),ready=Promise.withResolvers(),proving=Promise.withResolvers(),proof=Promise.withResolvers(),cancelling=Promise.withResolvers(),cancelled=Promise.withResolvers();
   let handoffs=0,cancelCalls=0,finished=false;
   t.after(()=>{ready.resolve();proof.resolve();cancelled.resolve();});
@@ -174,7 +174,7 @@ test('provisional Quit during managed recovery cancels and drains its ready tick
 test('an existing transaction lock prevents a second helper and leaves app running', {timeout:30000},async t=>{
   const {acquireProcessLock}=await import('../lib/v1/lock.mjs');
   const f=await setup(t);await journal(f,'starting');const release=await acquireProcessLock(f.identity.appPath+'.update.lock',{timeoutMs:0});
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version});let spawned=false;
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version});let spawned=false;
   await assert.rejects(app.recoverManagedUpdate({snapshot:async()=>[],prepare:async()=>{spawned=true;}}),{code:'lock_busy'});
   assert.equal(spawned,false);assert.equal((await api(app,'/api/updates')).updateHold,true);release();
 });
@@ -182,7 +182,7 @@ test('an existing transaction lock prevents a second helper and leaves app runni
 test('owner shutdown cancels pending recovery instead of closing for handoff', {timeout:30000},async t=>{
   const {EventEmitter}=await import('node:events'),{PassThrough}=await import('node:stream');
   const {superviseMacLaunch}=await import('../lib/v1/macos-launch.mjs');
-  const f=await setup(t);await journal(f,'starting');const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version});
+  const f=await setup(t);await journal(f,'starting');const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version});
   let ownerGone,allowReady,entered,cancelled=0;const owner=new Promise(r=>{ownerGone=r;}),wait=new Promise(r=>{allowReady=r;}),started=new Promise(r=>{entered=r;});
   const tray=new EventEmitter();tray.pid=333;tray.exitCode=null;tray.signalCode=null;tray.stdin=new PassThrough();
   let recovery;
@@ -197,7 +197,7 @@ test('owner shutdown cancels pending recovery instead of closing for handoff', {
 
 test('invalid journal cannot invoke the helper', {timeout:30000},async t=>{
   const f=await setup(t);await writeFile(f.journalPath,'not json',{mode:0o600});
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version});let called=false;
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version});let called=false;
   await assert.rejects(app.recoverManagedUpdate({snapshot:async()=>[],prepare:async()=>{called=true;}}));
   assert.equal(called,false);assert.equal((await api(app,'/api/updates')).updateHold,true);
 });
@@ -213,7 +213,7 @@ test('real bridge child acknowledges managed app recovery before orderly app clo
     const content=file.destination==='runtime/bin/node'?`#!/bin/sh\nexec '${process.execPath}' "$@"\n`:
       file.destination==='lib/v1/macos-update-helper.mjs'?`process.on('message',m=>{if(m.type==='prepare')process.send({protocol:m.protocol,type:'ready',nonce:m.nonce});if(m.type==='cancel')process.exit(0)});process.on('disconnect',()=>process.exit(0));`:'fixture';
     await writeFile(target,content,{mode:file.executable?0o700:0o600});}
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version});
   const tray=new EventEmitter();tray.pid=333;tray.exitCode=null;tray.signalCode=null;tray.stdin=new PassThrough();
   const birth={boot:'darwin:fixture',start:'42',state:'live'},owners=['app','native','tray'].map((role,i)=>({role,pid:111+i,...birth}));
   let ticket,finished;const completed=new Promise(r=>{finished=r;});
@@ -229,7 +229,7 @@ test('real bridge child acknowledges managed app recovery before orderly app clo
 
 test('wrong profile or symlink journal cannot prepare recovery', {timeout:30000},async t=>{
   const f=await setup(t);await journal(f,'starting',{home:'/another/profile'});
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version});let spawned=false;
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version});let spawned=false;
   await assert.rejects(app.recoverManagedUpdate({snapshot:async()=>[],prepare:async()=>{spawned=true;}}),/identity mismatch/);
   await rm(f.journalPath);const target=join(f.f.root,'journal-target');await writeFile(target,'{}',{mode:0o600});await symlink(target,f.journalPath);
   await assert.rejects(app.recoverManagedUpdate({snapshot:async()=>[],prepare:async()=>{spawned=true;}}),/Untrusted/);
@@ -244,7 +244,7 @@ test('no pending update does not prepare recovery', {timeout:30000},async t=>{
 
 test('held app notices a terminal journal even when no boot request exists', {timeout:30000},async t=>{
   const f=await setup(t);await journal(f,'starting');await rm(join(f.home,'v1','update-boot.json'));
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,updateBootPollMs:20});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,updateBootPollMs:20});
   assert.equal((await api(app,'/api/updates')).updateHold,true);await journal(f,'committed');
   await waitFor(async()=>!(await api(app,'/api/updates')).updateHold,'terminal journal release without request');
 });
@@ -253,7 +253,7 @@ for(const phase of ['committed','rolled-back'])test(`stale ${phase} journal does
   const f=await setup(t);await rm(join(f.home,'v1','update-boot.json'));
   await journal(f,phase,{version:'0.9.2',previousVersion:'0.9.1'});
   assert.equal((await readMacUpdateBoot({home:f.home,identity:f.identity})).held,false);
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version});
   assert.notEqual((await api(app,'/api/updates')).updateHold,true);
   await api(app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(app,'/api/lending/on',{method:'POST',body:{}});
@@ -263,7 +263,7 @@ for(const phase of ['committed','rolled-back'])test(`stale ${phase} journal does
 
 for(const change of ['terminal','removed'])test(`journal-only hold releases when journal is ${change}`,async t=>{
   const f=await setup(t);await rm(join(f.home,'v1','update-boot.json'));await journal(f,'starting');
-  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,faravanVersion:f.identity.version,updateBootPollMs:20});
+  const {app}=await f.f.start('boot',{updateBootIdentity:f.identity,sparekinVersion:f.identity.version,updateBootPollMs:20});
   assert.equal((await api(app,'/api/updates')).updateHold,true);
   if(change==='terminal')await journal(f,'committed',{version:'0.9.2',previousVersion:'0.9.1'});
   else await rm(f.journalPath);

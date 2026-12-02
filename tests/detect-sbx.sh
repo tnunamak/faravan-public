@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression coverage for bin/faravan-detect-sbx, targeting a real defect
+# Regression coverage for bin/sparekin-detect-sbx, targeting a real defect
 # found by owner UAT against a real sbx v0.35.0 install (2026-07-20): `sbx`
 # has no `--version` FLAG ("ERROR: unknown flag: --version", exit 1); the
 # real interface is the `version` SUBCOMMAND ("sbx version: vX.Y.Z <sha>",
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-detector="$root/bin/faravan-detect-sbx"
+detector="$root/bin/sparekin-detect-sbx"
 stub_dir="$(mktemp -d)"
 trap 'rm -rf "$stub_dir"' EXIT
 
@@ -83,7 +83,7 @@ STUB
   out="$(PATH="$stub_dir:$PATH" "$detector" 2>&1)" || rc=$?
   [[ "$rc" -eq 1 ]] || { echo "FAIL: below-floor sbx accepted: $out" >&2; exit 1; }
   grep -Fq "below the pinned floor 0.35.0" <<<"$out"
-  grep -Fq "profiles/faravan-docker.json" <<<"$out"
+  grep -Fq "profiles/sparekin-docker.json" <<<"$out"
   echo "PASS: below-floor sbx is refused using the retained profile"
 }
 
@@ -91,16 +91,16 @@ STUB
 test_profile_errors() {
   local fixture="$stub_dir/profile-fixture"
   mkdir -p "$fixture/bin" "$fixture/profiles"
-  cp "$detector" "$fixture/bin/faravan-detect-sbx"
+  cp "$detector" "$fixture/bin/sparekin-detect-sbx"
   local out rc condition
   for condition in missing malformed unreadable; do
-    rm -rf "$fixture/profiles/faravan-docker.json"
+    rm -rf "$fixture/profiles/sparekin-docker.json"
     case "$condition" in
-      malformed) echo '{invalid' >"$fixture/profiles/faravan-docker.json" ;;
-      unreadable) mkdir "$fixture/profiles/faravan-docker.json" ;;
+      malformed) echo '{invalid' >"$fixture/profiles/sparekin-docker.json" ;;
+      unreadable) mkdir "$fixture/profiles/sparekin-docker.json" ;;
     esac
     rc=0
-    out="$(PATH="$stub_dir:$PATH" "$fixture/bin/faravan-detect-sbx" 2>&1)" || rc=$?
+    out="$(PATH="$stub_dir:$PATH" "$fixture/bin/sparekin-detect-sbx" 2>&1)" || rc=$?
     [[ "$rc" -eq 1 ]] || { echo "FAIL: $condition profile accepted: $out" >&2; exit 1; }
     grep -Fq "could not load required profile" <<<"$out"
     ! grep -Fq "sbx detected:" <<<"$out"
@@ -114,4 +114,4 @@ test_present_but_broken
 test_truly_absent
 test_below_floor
 test_profile_errors
-echo "faravan-detect-sbx regression suite: ok"
+echo "sparekin-detect-sbx regression suite: ok"

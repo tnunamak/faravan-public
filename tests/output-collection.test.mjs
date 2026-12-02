@@ -48,7 +48,7 @@ test('staging replacement cannot redirect writes or hashing to a pathname', asyn
   let original;
   async function* stream() {
     yield Buffer.from('first');
-    const directory = (await readdir(root)).find(name => name.startsWith('faravan-output-'));
+    const directory = (await readdir(root)).find(name => name.startsWith('sparekin-output-'));
     const output = path.join(root, directory, 'output');
     original = path.join(root, 'original');
     await rename(output, original);
@@ -91,16 +91,16 @@ test('the real binary transport kills and reaps an oversized producer', async ()
   const bin = path.join(root, 'sbx');
   const pidFile = path.join(root, 'pid');
   await writeFile(bin, `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));\nfunction send(){if(process.stdout.write(Buffer.alloc(65536)))setImmediate(send);else process.stdout.once('drain',send)}send();\n`, { mode: 0o755 });
-  const previous = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = bin;
+  const previous = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = bin;
   try {
     const backend = new DockerSbxBackend();
     await assert.rejects(backend.collectDeclaredOutputs({ ...testSbxRuntimeFields(),sandbox_id: 'fixture', scratch_dir: root, _resources: { output_bytes: 10 } }, ['result']), { code: 'output_too_large' });
     const pid = Number(await readFile(pidFile, 'utf8'));
     assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'collection must wait for transport exit');
   } finally {
-    if (previous === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previous;
+    if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previous;
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -109,8 +109,8 @@ test('a wall deadline cancels an idle output producer', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'output-deadline-test-'));
   const bin = path.join(root, 'sbx');
   await writeFile(bin, '#!/usr/bin/env node\nsetInterval(()=>{},1000);\n', { mode: 0o755 });
-  const previous = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = bin;
+  const previous = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = bin;
   const controller = new AbortController();
   const deadline = { controller, expired: false, cleanup: Promise.resolve({ removed: true }) };
   const timer = setTimeout(() => { deadline.expired = true; controller.abort(); }, 100);
@@ -118,8 +118,8 @@ test('a wall deadline cancels an idle output producer', async () => {
     await assert.rejects(new DockerSbxBackend().collectDeclaredOutputs({ ...testSbxRuntimeFields(),sandbox_id: 'fixture', scratch_dir: root, _deadline: deadline, _resources: { output_bytes: 10 } }, ['result']), { code: 'wall_timeout' });
   } finally {
     clearTimeout(timer);
-    if (previous === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previous;
+    if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previous;
     await rm(root, { recursive: true, force: true });
   }
 });

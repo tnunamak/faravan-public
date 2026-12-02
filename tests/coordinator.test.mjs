@@ -16,8 +16,8 @@ import { readPower } from '../lib/v1/keep-awake.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const ORIGIN = 'https://coordinator.example';
-const EXECUTABLE = new URL('../bin/faravan-coordinator', import.meta.url).pathname;
-const V0_GUIDANCE = /separate FARAVAN_COORDINATOR_HOME.*FARAVAN_COORDINATOR_HOME remains supported/;
+const EXECUTABLE = new URL('../bin/sparekin-coordinator', import.meta.url).pathname;
+const V0_GUIDANCE = /separate FARAVAN_COORDINATOR_HOME.*SPAREKIN_COORDINATOR_HOME remains supported/;
 
 async function closeServer(server) {
   server.closeAllConnections();
@@ -26,7 +26,7 @@ async function closeServer(server) {
 
 // A real offline circle: signed roster and root, no network, no sandbox/provider.
 async function circleFixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-coordinator-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-coordinator-test-'));
   const cleanups = [];
   t.after(async () => {
     const errors=[];
@@ -90,7 +90,7 @@ test('invite landing paths belong to v1 and no other path does', async (t) => {
   const bound = `http://127.0.0.1:${server.address().port}`;
   for (const path of ['/join', '/i/abcdef']) {
     const response = await fetch(bound + path, { headers: { accept: 'text/html' } });
-    assert.notEqual(response.headers.get('x-faravan-coordinator-schema'), String(COORDINATOR_SCHEMA_VERSION), path);
+    assert.notEqual(response.headers.get('x-sparekin-coordinator-schema'), String(COORDINATOR_SCHEMA_VERSION), path);
     await response.arrayBuffer();
   }
 });
@@ -128,7 +128,7 @@ test('removed v0 routes and the old landing page are a JSON 404 with or without 
         ...(method === 'GET' ? {} : { body: '{}' }) });
       assert.equal(response.status, 404, `${method} ${path}`);
       assert.match(response.headers.get('content-type'), /^application\/json/);
-      assert.equal(response.headers.get('x-faravan-coordinator-schema'), String(COORDINATOR_SCHEMA_VERSION));
+      assert.equal(response.headers.get('x-sparekin-coordinator-schema'), String(COORDINATOR_SCHEMA_VERSION));
       assert.deepEqual(await response.json(), { error: 'not found' });
     }
   }
@@ -178,13 +178,13 @@ test('close aborts nothing twice: repeated close and dispose after provisioning 
 
 function run(args, { env = {}, home } = {}) {
   return spawnSync(process.execPath, [EXECUTABLE, ...args], { encoding: 'utf8', timeout: 20000,
-    env: { PATH: process.env.PATH, HOME: home, FARAVAN_COORDINATOR_HOME: home, ...env } });
+    env: { PATH: process.env.PATH, HOME: home, SPAREKIN_COORDINATOR_HOME: home, ...env } });
 }
 
 async function startExecutable(f, { args = [], env = {}, home }) {
   const child = spawn(process.execPath, [EXECUTABLE, ...args], { stdio: ['ignore', 'pipe', 'pipe'],
-    env: { PATH: process.env.PATH, HOME: home, FARAVAN_COORDINATOR_HOME: home,
-      FARAVAN_COORDINATOR_PORT: '0', ...env } });
+    env: { PATH: process.env.PATH, HOME: home, SPAREKIN_COORDINATOR_HOME: home,
+      SPAREKIN_COORDINATOR_PORT: '0', ...env } });
   f.after(async () => {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, 'exit'); child.kill('SIGKILL'); await exited;
@@ -207,7 +207,7 @@ async function startExecutable(f, { args = [], env = {}, home }) {
 }
 
 test('executable rejects a v0 host configuration without modifying it', (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'faravan-coordinator-v0-host-'));
+  const home = mkdtempSync(join(tmpdir(), 'sparekin-coordinator-v0-host-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   for (const body of ['{"protocol_version":0,"data_dir":"old-jobs","roster_path":"r","collective_token_path":"t"}',
     '{"data_dir":"old-jobs","roster_path":"r"}']) {
@@ -225,20 +225,20 @@ test('executable rejects a v0 host configuration without modifying it', (t) => {
 });
 
 test('executable rejects v0 environment credentials and requires an explicit v1 origin', (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'faravan-coordinator-v0-env-'));
+  const home = mkdtempSync(join(tmpdir(), 'sparekin-coordinator-v0-env-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  for (const env of [{ FARAVAN_COLLECTIVE_TOKEN: 'test-only' },
-    { FARAVAN_COORDINATOR_ROSTER_FILE: join(home, 'roster.json') },
-    { FARAVAN_COORDINATOR_V1: '1', FARAVAN_COLLECTIVE_TOKEN: 'test-only', FARAVAN_COORDINATOR_V1_ORIGIN: ORIGIN }]) {
-    const result = run([], { home, env: { FARAVAN_COORDINATOR_PORT: '0', ...env } });
+  for (const env of [{ SPAREKIN_COLLECTIVE_TOKEN: 'test-only' },
+    { SPAREKIN_COORDINATOR_ROSTER_FILE: join(home, 'roster.json') },
+    { SPAREKIN_COORDINATOR_V1: '1', SPAREKIN_COLLECTIVE_TOKEN: 'test-only', SPAREKIN_COORDINATOR_V1_ORIGIN: ORIGIN }]) {
+    const result = run([], { home, env: { SPAREKIN_COORDINATOR_PORT: '0', ...env } });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /v0 settings/);
     assert.match(result.stderr, V0_GUIDANCE);
   }
-  const missing = run([], { home, env: { FARAVAN_COORDINATOR_PORT: '0' } });
+  const missing = run([], { home, env: { SPAREKIN_COORDINATOR_PORT: '0' } });
   assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /FARAVAN_COORDINATOR_V1_ORIGIN is required/);
-  const badPort = run([], { home, env: { FARAVAN_COORDINATOR_PORT: 'nope', FARAVAN_COORDINATOR_V1_ORIGIN: ORIGIN } });
+  assert.match(missing.stderr, /SPAREKIN_COORDINATOR_V1_ORIGIN is required/);
+  const badPort = run([], { home, env: { SPAREKIN_COORDINATOR_PORT: 'nope', SPAREKIN_COORDINATOR_V1_ORIGIN: ORIGIN } });
   assert.notEqual(badPort.status, 0);
   assert.match(badPort.stderr, /valid port/);
   assert.notEqual(run(['--bogus'], { home }).status, 0);
@@ -254,7 +254,7 @@ for (const managed of [false, true]) {
     assert.notEqual(run(['--v1-provision', f.circle.provisioningPath], { home }).status, 0, 'provisioning is one-shot');
 
     const statusFile = join(home, 'status.json');
-    let args = [], env = { FARAVAN_COORDINATOR_V1_ORIGIN: ORIGIN };
+    let args = [], env = { SPAREKIN_COORDINATOR_V1_ORIGIN: ORIGIN };
     if (managed) {
       const configFile = join(home, 'host.json');
       writeFileSync(configFile, JSON.stringify({ schema_version: 1, protocol_version: 1, port: 0,
@@ -378,7 +378,7 @@ for (const [stopMode,signal] of [
   const names=()=>existsSync(events)?readFileSync(events,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line).name):[];
   const child=spawn(process.execPath,[EXECUTABLE,'--host-config',configFile],{
     stdio:['ignore','pipe','pipe'],
-    env:{PATH:process.env.PATH,HOME:home,FARAVAN_COORDINATOR_HOME:home,
+    env:{PATH:process.env.PATH,HOME:home,SPAREKIN_COORDINATOR_HOME:home,
       NODE_OPTIONS:'--import='+JSON.stringify(pathToFileURL(loader).href)},
   });
   let stdout='',stderr='',didClose=false;

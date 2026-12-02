@@ -9,18 +9,18 @@ import (
 // This models the macOS bundle and data paths on Linux; it does not run a Mac tray.
 func TestMacPreviewUpgradeKeepsResourcesChannelDataAndCommand(t *testing.T) {
 	for _, stray := range []string{
-		`{"id":"faravan","name":"Faravan","dataFolder":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify","launchAgentLabel":"com.faravan.agent","linuxPrefix":"faravan"}`,
+		`{"id":"stable","name":"Faravan","dataFolder":".faravan","bundleId":"com.sparekin.app","helperBundleId":"com.sparekin.app.notify","launchAgentLabel":"com.sparekin.agent","linuxPrefix":"faravan"}`,
 		`{`,
 	} {
 		t.Run(stray, func(t *testing.T) {
 			root := t.TempDir()
 			contents := filepath.Join(root, "Applications", "Faravan Preview.app", "Contents")
-			metadata := filepath.Join(contents, "Resources", "faravan", "channel.json")
-			exe := filepath.Join(contents, "MacOS", "faravan-tray")
+			metadata := filepath.Join(contents, "Resources", "sparekin", "channel.json")
+			exe := filepath.Join(contents, "MacOS", "sparekin-tray")
 			previewCommand := filepath.Join(contents, "MacOS", "faravan")
 			stableCommand := filepath.Join(root, "Applications", "Faravan.app", "Contents", "MacOS", "faravan")
 			bin := filepath.Join(root, "home", ".local", "bin")
-			previewData := filepath.Join(root, "home", "Library", "Application Support", "Faravan")
+			previewData := filepath.Join(root, "home", "Library", "Application Support", "Faravan Preview")
 			stableData := filepath.Join(root, "home", ".faravan")
 			for _, dir := range []string{filepath.Dir(exe), filepath.Dir(stableCommand), bin, previewData, stableData} {
 				if err := os.MkdirAll(dir, 0o755); err != nil {

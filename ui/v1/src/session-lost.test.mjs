@@ -62,7 +62,7 @@ test("warm session recovery gives phones pairing instructions and desktops reope
  const errors={home:{status:401,code:"unauthorized"}};
  const phone=connectionVM({errors,phone:true});
  assert.match(phone.text,/Settings → Pairing.*pair this device again/);
- assert.doesNotMatch(phone.text,/tray|run (?:faravan|faravan)|terminal|401/);assert.equal(phone.action,null);
+ assert.doesNotMatch(phone.text,/tray|run (?:faravan|sparekin)|terminal|401/);assert.equal(phone.action,null);
  const desktop=connectionVM({errors,phone:false,capabilities:{localApp:true}});
  assert.match(desktop.text,/Open it again from Faravan/);assert.equal(desktop.action,null);
 });

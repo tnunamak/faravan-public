@@ -136,7 +136,7 @@ test('concurrent limits saves with one base version have exactly one winner',{ti
   const before=await api(lender.app,'/api/lending');
   const post=async dailyJobs=>{
     const response=await boundedFetch(lender.app.origin+'/api/lending/limits',{method:'POST',
-      headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},
+      headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json'},
       body:JSON.stringify({dailyJobs,version:before.configVersion})});
     return {status:response.status,body:await response.json(),dailyJobs};
   };
@@ -244,7 +244,7 @@ test('rules CAS remains serialized after the outer HTTP timeout during auditing'
     expiresAt:Date.now()+86400000};
   const post = async dailyJobs => {
     const response = await boundedFetch(lender.app.origin+'/api/lending/rules', {method:'POST',
-      headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},
+      headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json'},
       body:JSON.stringify({rules:[{...rule,dailyJobs}],version:before.configVersion})});
     return {status:response.status,body:await response.json()};
   };
@@ -326,7 +326,7 @@ test('a timed-out older mode edit cannot overwrite a later frozen rules save', {
   const before=await api(lender.app,'/api/lending');
   const post=async(path,body)=>{
     const r=await boundedFetch(lender.app.origin+path,{method:'POST',
-      headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify(body)});
+      headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify(body)});
     return {status:r.status,body:await r.json()};
   };
   hold=true;

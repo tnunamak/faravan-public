@@ -14,7 +14,7 @@ import { applyForApp } from '../lib/v1/apply.mjs';
 const patch = Buffer.from('diff --git a/src/a.txt b/src/a.txt\n--- a/src/a.txt\n+++ b/src/a.txt\n@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n');
 const jobPath = digest => '/api/jobs/' + encodeURIComponent(digest);
 const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
-const bin = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const bin = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 
 async function cliApply(s) {
   const child = spawn(process.execPath, [bin, 'apply', s.digest, '--circle', s.circle.id, '--json'], {

@@ -72,7 +72,7 @@ function walk(v) {
 }
 
 function signingBytes(kind,payload) {
-  return Buffer.concat([Buffer.from('faravan/'+kind+'/v1\0'), Buffer.from(digest(payload).slice(7),'hex')]);
+  return Buffer.concat([Buffer.from('sparekin/'+kind+'/v1\0'), Buffer.from(digest(payload).slice(7),'hex')]);
 }
 function validateSignature(signature) {
   importPublicKey(signature.subarray(0,32).toString('base64url'));
@@ -236,7 +236,7 @@ test('new host approves a frozen old-client proof and serves an old-readable ros
   const body=Buffer.from(p.canonicalize({invite,device_public_key:publicKey,enrollment_proof}));
   const target=f.origin+'/v1/circles/'+circle+'/enrollments';
   const proof=p.buildRequestProof({circle,roster_epoch:0,method:'POST',target,body,content_type:'application/json',artifact_media_type:'',idempotency_key:'old-client',created:f.clock(),nonce:Buffer.alloc(24,8).toString('base64url')},key);
-  const response=await fetch(target,{method:'POST',headers:{'content-type':'application/json','Faravan-Proof':proof,'Idempotency-Key':'old-client'},body});
+  const response=await fetch(target,{method:'POST',headers:{'content-type':'application/json','Sparekin-Proof':proof,'Idempotency-Key':'old-client'},body});
   assert.equal(response.status,202);const enrollment=await response.json();
   await f.owner.approveEnrollments(circle);
   const cache={get:async()=>null,set:async()=>{}};

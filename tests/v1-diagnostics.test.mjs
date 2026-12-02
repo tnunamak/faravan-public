@@ -15,7 +15,7 @@ import {startApp} from '../lib/v1/app.mjs';
 import {syntheticBackend} from './helpers/v1-app-fixture.mjs';
 import {makeTelemetry, settle} from './helpers/telemetry-harness.mjs';
 
-const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 const ID = 'sha256:' + 'a'.repeat(64), OTHER = 'sha256:' + 'b'.repeat(64);
 const AT = '2026-10-28T00:00:00.000Z';
 // These are invented canaries, never values from a real profile.
@@ -54,7 +54,7 @@ async function fixture() {
     audit:[{by:packedPoison, reason:packedPoison, ...poison}], ...poison});
   await put('support-readiness.json', {observed_at:AT, ready:false, backend_id:'docker-sbx', sbx_version:'0.47.0',
     version_compatible:true, checks:[{name:'docker_login', ok:false, diagnostics:packedPoison, ...poison}], ...poison});
-  await put('sandbox-test.json', {state:'failed', at:AT, versions:{faravan:'0.1.0', sbx:'0.47.0', adapters:{codex:'1.2.3', ...poison}, ...poison},
+  await put('sandbox-test.json', {state:'failed', at:AT, versions:{sparekin:'0.1.0', sbx:'0.47.0', adapters:{codex:'1.2.3', ...poison}, ...poison},
     parts:[{id:'codex:credentials', status:'failed', detail_code:'credential_probe_no_report', label:packedPoison, ...poison}], ...poison});
   await put('history/events.jsonl', [
     {id:1, at:AT, type:'job', job:ID, circle:packedPoison, data:{state:'queued', author:packedPoison, prompt:packedPoison, ...poison}, ...poison},
@@ -65,7 +65,7 @@ async function fixture() {
   ].map(JSON.stringify).join('\n') + '\n');
   await put('lending-errors.jsonl', JSON.stringify({at:AT, job:ID, code:'network_error', phase:'result', message:packedPoison, ...poison}) + '\n');
   await writeFile(join(installRoot, 'VERSION'), '0.1.0-preview.20261028.1');
-  await writeFile(join(installRoot, '.installed-via'), 'faravan');
+  await writeFile(join(installRoot, '.installed-via'), 'sparekin');
   // Stores the collector must never read, even though they contain useful-looking metadata.
   await put('job-meta.json', {[ID]:{prompt:packedPoison, title:packedPoison, sourcePath:packedPoison}});
   await put('app.json', {token:packedPoison, host:packedPoison, port:1, pid:process.pid});
@@ -279,7 +279,7 @@ test('real CLI exports with no app and an unreachable coordinator; preview opera
   // state.json points at a closed coordinator; collection does not open the device or discover app.json.
   await f.put('state.json', {circles:[{origin:'http://127.0.0.1:1', name:packedPoison}]});
   const result = spawnSync(process.execPath, [BIN,'diagnostics','export','--output',output,'--yes'],
-    {encoding:'utf8', timeout:30000, env:{...process.env, FARAVAN_HOME:f.home, DO_NOT_TRACK:'1', FARAVAN_NO_AUTOSTART:'1'}});
+    {encoding:'utf8', timeout:30000, env:{...process.env, FARAVAN_HOME:f.home, SPAREKIN_HOME:f.home, DO_NOT_TRACK:'1', FARAVAN_NO_AUTOSTART:'1'}});
   assert.equal(result.status, 0, 'CLI completed without app/coordinator');
   const archive = await readFile(output);
   const preview = await supportPreview({home:f.home});
@@ -305,7 +305,7 @@ test('authenticated app operation and CLI share archive bytes; cached readiness 
   const app = await startApp({home, origin:null, port:0, freshLending:'off', backendFactory:() => backend, adapters:[],
     clock:{now:() => Date.parse(AT)}, env:{DO_NOT_TRACK:'1'}, fetch:async () => {throw new Error('coordinator unreachable');}});
   t.after(() => app.close());
-  const headers = {'x-faravan-session-token':app.token, 'content-type':'application/json'};
+  const headers = {'x-sparekin-session-token':app.token, 'content-type':'application/json'};
   await fetch(app.origin + '/api/readiness?refresh=true', {headers});
   await assert.rejects(stat(join(home,'v1','support-readiness.json')), {code:'ENOENT'}, 'ordinary readiness writes no diagnostic cache');
   const refused = await fetch(app.origin + '/api/ops/diagnostics.preview', {method:'POST', headers:{'content-type':'application/json'}, body:'{}'});
@@ -319,7 +319,7 @@ test('authenticated app operation and CLI share archive bytes; cached readiness 
   assert.deepEqual(preview, await runOp('diagnostics.preview', {}, {home, strict:true}));
   const output = join(f.root,'app-cli.tar.gz');
   const result = spawnSync(process.execPath, [BIN,'diagnostics','export','--output',output,'--yes'],
-    {encoding:'utf8', timeout:30000, env:{...process.env, FARAVAN_HOME:home, DO_NOT_TRACK:'1'}});
+    {encoding:'utf8', timeout:30000, env:{...process.env, FARAVAN_HOME:home, SPAREKIN_HOME:home, DO_NOT_TRACK:'1'}});
   assert.equal(result.status, 0);
   assert.deepEqual(await readFile(output), Buffer.from(preview.archiveBase64, 'base64'));
 });

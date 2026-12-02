@@ -310,9 +310,9 @@ test('circle invite --json reports the short link; join accepts the long link an
   const blob=protocol.encodeInviteLink(secondStored.envelope,protocol.decodeShortLink(second).seed).split('#invite=')[1];
   assert.equal((await f.cli(['circle','join',blob,'--name','Bare blob'],'guest-blob')).code,0);
   const third=parseOne(await f.cli(['circle','invite','--circle',circle,'--json'])).invite;
-  const wrapped='faravan://join?link='+encodeURIComponent(third);
+  const wrapped='sparekin://join?link='+encodeURIComponent(third);
   assert.equal((await f.cli(['circle','join',wrapped,'--name','Wrapped'],'guest-wrapped')).code,0);
-  for(const junk of ['not a link','https://queue.example/other','faravan://join']) {
+  for(const junk of ['not a link','https://queue.example/other','sparekin://join']) {
     const r=await f.cli(['circle','join',junk],'guest-junk');assert.equal(r.code,1);assert.match(r.stderr,/not valid/);
   }
 });
@@ -699,7 +699,7 @@ test('LAN provisioning and invite bind mode and display name; join warns before 
   const joiner=await openDevice({home:await f.home('lan-joiner'),ensureDefault:false,fetch:async(url,options)=>{
     assert.equal(warned,true,'warning precedes upload');requested=true;
     assert.equal(new URL(url).origin,origin);
-    const request=JSON.parse(Buffer.from(options.headers['Faravan-Proof'],'base64url'));
+    const request=JSON.parse(Buffer.from(options.headers['Sparekin-Proof'],'base64url'));
     assert.equal(request.payload.lan_mode,true);
     const body=JSON.parse(options.body),device_key_id=protocol.fingerprint(body.device_public_key);
     return new Response(protocol.canonicalize({enrollment_id:'22222222-2222-4222-8222-222222222222',
@@ -990,7 +990,7 @@ test('status shows this device, circles, lending state and recent jobs',async t=
 const bindingDigest='sha256:'+'1'.repeat(64);
 const bindingAttempt=()=>({job_digest:bindingDigest,attempt_id:'earlier-attempt',generation:1,holder:'earlier-holder'});
 async function bindingOperations(t,client) {
-  const home=await mkdtemp(join(tmpdir(),'faravan-caller-binding-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-caller-binding-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   const device={listCircles:async()=>[{id:'first'},{id:'second'}],
     selectCircle:async name=>({id:name??'first'}),client:async()=>client,
@@ -1238,7 +1238,7 @@ test('privacy N1: CLI keeps omitted names in local submission metadata across dr
 // An older client signed job manifests that still named excluded paths; signEnvelope now refuses to sign them.
 // Same signing bytes as lib/protocol (see v1-enrollment-name.test.mjs).
 function legacyJobEnvelope(payload,privateKey) {
- const bytes=Buffer.concat([Buffer.from('faravan/job/v1\0'),Buffer.from(digest(payload).slice(7),'hex')]);
+ const bytes=Buffer.concat([Buffer.from('sparekin/job/v1\0'),Buffer.from(digest(payload).slice(7),'hex')]);
  return {payload:JSON.parse(canonicalize(payload)),signature:{algorithm:'Ed25519',key_id:protocol.fingerprint(createPublicKey(privateKey)),
   value:sign(null,bytes,privateKey).toString('base64url')}};
 }

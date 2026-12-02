@@ -15,7 +15,7 @@ const KEY = 'sha256:' + '1'.repeat(64), KEY2 = 'sha256:' + '2'.repeat(64);
 const gitInput = circle => ({circle:circle.id,git:'https://github.com/example/synthetic.git',
   commit:'1'.repeat(40),prompt:'Synthetic task: write a greeting.',harness:'codex'});
 async function scratch(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-petnames-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-petnames-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   return dir;
 }
@@ -247,7 +247,7 @@ test('the approval card carries the viewer-local name beside the unchanged reque
   assert.ok(f.rawRequests.length > 5);
   const variants = [label, Buffer.from(label).toString('base64'), Buffer.from(label).toString('base64url'), Buffer.from(label).toString('hex')];
   for (const request of f.rawRequests) {
-    const proof = request.headers['faravan-proof'];
+    const proof = request.headers['sparekin-proof'];
     const seen = [request.url, JSON.stringify(request.headers), request.body, proof ? Buffer.from(proof, 'base64url').toString() : ''].join('\n');
     for (const variant of variants) assert.equal(seen.includes(variant), false, request.method + ' ' + request.url);
   }

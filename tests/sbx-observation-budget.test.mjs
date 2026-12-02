@@ -26,7 +26,7 @@ function fixture({before=async()=>{}}={}) {
     return ok();
   };
   const runCommand=async (command,args,options) => {
-    if(command===(process.env.FARAVAN_SBX_BIN||'sbx')&&_internal.needsSbxDaemon(args))await ensureSbxDaemon({runCommand:raw,systemd:false,platformName:'darwin',env:options?.env,commandArgs:args});
+    if(command===(process.env.SPAREKIN_SBX_BIN||'sbx')&&_internal.needsSbxDaemon(args))await ensureSbxDaemon({runCommand:raw,systemd:false,platformName:'darwin',env:options?.env,commandArgs:args});
     return raw(command,args);
   };
   const backend=new DockerSbxBackend({monotonic:()=>now,storage:{available:async()=>true}});
@@ -93,19 +93,19 @@ test('observations keep their timestamp and return independent copies',async()=>
 });
 
 test('home, binary replacement and lifecycle generation never share evidence',async t=>{
-  const previousHome=process.env.FARAVAN_SBX_HOME, previousBin=process.env.FARAVAN_SBX_BIN;
+  const previousHome=process.env.SPAREKIN_SBX_HOME, previousBin=process.env.SPAREKIN_SBX_BIN;
   const directory=mkdtempSync(join(tmpdir(),'sbx-observation-'));
   t.after(()=>{
-    if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;
-    if(previousBin===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previousBin;
+    if(previousHome===undefined)delete process.env.SPAREKIN_SBX_HOME;else process.env.SPAREKIN_SBX_HOME=previousHome;
+    if(previousBin===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previousBin;
     rmSync(directory,{recursive:true,force:true});
   });
   const bin=join(directory,'sbx');writeFileSync(bin,'#!/bin/sh\nexit 0\n',{mode:0o755});
-  process.env.FARAVAN_SBX_BIN=bin;
+  process.env.SPAREKIN_SBX_BIN=bin;
   const f=fixture();await f.backend.lenderCapabilities(f.options);
   const read=()=>f.backend.lenderCapabilities({...f.options,observation:true,idle:true});
   assert.equal((await read()).available,true);
-  process.env.FARAVAN_SBX_HOME='/tmp/obs-home-b';
+  process.env.SPAREKIN_SBX_HOME='/tmp/obs-home-b';
   assert.equal((await read()).available,false,'diagnostics from another home cannot admit work');
   await f.backend.lenderCapabilities(f.options);
   assert.equal((await read()).available,true);
@@ -170,15 +170,15 @@ test('a newer disk failure fences a cached observation waiting on local bytes',a
 });
 
 test('a fresh check crossing an identity change must re-prove the new home',async t=>{
-  const previous=process.env.FARAVAN_SBX_HOME;
-  t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previous;});
+  const previous=process.env.SPAREKIN_SBX_HOME;
+  t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SBX_HOME;else process.env.SPAREKIN_SBX_HOME=previous;});
   let started,release,reads=0;
   const waiting=new Promise(resolve=>{started=resolve;});
   const blocked=new Promise(resolve=>{release=resolve;});
   const f=fixture({before:async(_command,args)=>{if(args.join(' ')==='ls -q'&&++reads===1){started();await blocked;}}});
-  process.env.FARAVAN_SBX_HOME='/tmp/obs-home-a';
+  process.env.SPAREKIN_SBX_HOME='/tmp/obs-home-a';
   const older=f.backend.lenderCapabilities(f.options);await waiting;
-  process.env.FARAVAN_SBX_HOME='/tmp/obs-home-b';
+  process.env.SPAREKIN_SBX_HOME='/tmp/obs-home-b';
   assert.equal((await f.backend.lenderCapabilities(f.options)).available,true);
   release();
   assert.equal((await older).available,true);
@@ -221,11 +221,11 @@ test('an actual diagnostic failure supersedes earlier verified evidence',async()
 });
 
 test('a skipped diagnostic cannot preserve evidence across a home change',async t=>{
-  const previous=process.env.FARAVAN_SBX_HOME;
-  t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previous;});
+  const previous=process.env.SPAREKIN_SBX_HOME;
+  t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SBX_HOME;else process.env.SPAREKIN_SBX_HOME=previous;});
   const f=fixture();
   assert.equal((await f.backend.lenderCapabilities(f.options)).available,true);
-  process.env.FARAVAN_SBX_HOME='/tmp/obs-home-b';f.break();
+  process.env.SPAREKIN_SBX_HOME='/tmp/obs-home-b';f.break();
   assert.equal((await f.backend.lenderCapabilities(f.options)).available,false);
   assert.equal(f.backend._diagnosticEvidence,null);
   f.recover();f.setNow(15000);
@@ -324,7 +324,7 @@ test('disk sweep calls keep the backend runner and leave the observation cooldow
   const signal=new AbortController().signal,forwarded=[];
   f.backend.runSbx=(args,options)=>{
     forwarded.push({args,options});
-    return f.runCommand(process.env.FARAVAN_SBX_BIN||'sbx',args,options);
+    return f.runCommand(process.env.SPAREKIN_SBX_BIN||'sbx',args,options);
   };
   const before=f.calls.length;
   const adapters=f.backend.diskSweepAdapters();

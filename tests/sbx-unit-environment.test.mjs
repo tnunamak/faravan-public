@@ -56,7 +56,7 @@ exit 0
   for (const name of stripped) delete process.env[name];
   delete process.env.FARAVAN_SBX_DAEMON_GATE;
   process.env.PATH = `${bin}:${process.env.PATH}`;
-  process.env.FARAVAN_SBX_BIN = join(bin, 'sbx');
+  process.env.SPAREKIN_SBX_BIN = join(bin, 'sbx');
   t.after(_internal.useBusRuntimeDir(() => (bus ? runtime : null)));
   return { log, marker };
 }
@@ -77,7 +77,7 @@ test('the gated sbx path works with the environment the app unit really has', { 
 for (const argv of [['exec', 'wf-x', '--', 'sh', '-c', 'echo executed', '--help'], ['run', '--name', '--help'], ['run', '--help', '--name', 'x']]) {
   test(`${argv.join(' ')} stays behind the daemon gate in the real runners`, { skip: SKIP }, async (t) => {
     const { marker } = unitFixture(t, { bus: false });
-    const refused = await _internal.runPreflightCommand(process.env.FARAVAN_SBX_BIN, argv);
+    const refused = await _internal.runPreflightCommand(process.env.SPAREKIN_SBX_BIN, argv);
     assert.equal(refused.code, 1);
     assert.equal(refused.status, 'systemd_probe_failed');
     assert.equal(existsSync(marker), false, 'sbx never ran');

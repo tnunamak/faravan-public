@@ -38,9 +38,9 @@ intentional placeholders.
 
 ## Toasts and the pin prompt
 
-Request toasts use the application identity (AUMID) `Faravan.Desktop`. The
+Request toasts use the application identity (AUMID) `Sparekin.Desktop`. The
 tray writes its display name and icon under
-`HKCU\Software\Classes\AppUserModelId\Faravan.Desktop` when it starts, which is
+`HKCU\Software\Classes\AppUserModelId\Sparekin.Desktop` when it starts, which is
 enough for an unpackaged install. An MSIX package would declare the same AUMID in
 its manifest; no MSIX is built yet. After lending turns on, the app reports
 `desktop.pinPrompt` once so the setup screen can explain the `^` flyout
@@ -48,7 +48,7 @@ its manifest; no MSIX is built yet. After lending turns on, the app reports
 
 ## Uninstall
 
-`faravan uninstall` removes the Run entry, the toast identity and the `faravan://` and legacy `faravan://`
+`faravan uninstall` removes the Run entry, the toast identity and the `faravan://` and legacy `sparekin://`
 handler (all under HKCU), the Startup shortcut, and the tray process. The uninstaller
 hook, once a signed installer exists, should run `faravan uninstall --yes --keep-data`
 before it removes files: an installer cannot ask questions, so it must never delete the

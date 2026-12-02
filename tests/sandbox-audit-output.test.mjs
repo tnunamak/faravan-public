@@ -16,10 +16,10 @@ for (const guarded of [false, true]) for (const stream of ['stdout', 'stderr', '
     const output = stream === 'both' ? 'process.stdout.write("line\\n".repeat(16)); process.stderr.write("line\\n".repeat(16));' :
       'process.' + stream + '.write("safe line\\n".repeat(100));';
     await writeFile(executable, '#!' + process.execPath + '\n' + output + '\n', { mode: 0o700 });
-    const previous = process.env.FARAVAN_SBX_BIN;
-    process.env.FARAVAN_SBX_BIN = executable;
+    const previous = process.env.SPAREKIN_SBX_BIN;
+    process.env.SPAREKIN_SBX_BIN = executable;
     t.after(async () => {
-      if (previous === undefined) delete process.env.FARAVAN_SBX_BIN; else process.env.FARAVAN_SBX_BIN = previous;
+      if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN; else process.env.SPAREKIN_SBX_BIN = previous;
       await rm(root, { recursive: true, force: true });
     });
     const calls = [], logs = [];
@@ -30,9 +30,9 @@ for (const guarded of [false, true]) for (const stream of ['stdout', 'stderr', '
     backend.assertActive=async()=>{};backend._dispatchProtected=async(_h,signal,launch)=>{signal?.throwIfAborted();return launch();}; // This fixture supplies admission and exercises raw output accounting.
     const scratch = join(root, 'scratch', 'wf-job-wf-0123456789abcdef-output');
     await mkdir(scratch, { recursive: true });
-    const previousScratch = process.env.FARAVAN_SCRATCH_ROOT;
-    process.env.FARAVAN_SCRATCH_ROOT = join(root, 'scratch');
-    t.after(() => { if (previousScratch === undefined) delete process.env.FARAVAN_SCRATCH_ROOT; else process.env.FARAVAN_SCRATCH_ROOT = previousScratch; });
+    const previousScratch = process.env.SPAREKIN_SCRATCH_ROOT;
+    process.env.SPAREKIN_SCRATCH_ROOT = join(root, 'scratch');
+    t.after(() => { if (previousScratch === undefined) delete process.env.SPAREKIN_SCRATCH_ROOT; else process.env.SPAREKIN_SCRATCH_ROOT = previousScratch; });
     const handle = { ...testSbxRuntimeFields(),sandbox_id: 'wf-0123456789abcdef', scratch_dir: scratch, _entrypoint: 'true',
       _resources: { output_bytes: 128 },
       job_id: 'wf-pull-0000000000000000-81234567',

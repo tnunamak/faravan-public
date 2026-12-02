@@ -179,7 +179,6 @@ const matches = (method, path) => BOUND.some(route => {
 });
 // Transport plumbing with no operation of its own, each with the operation an agent uses instead.
 const PLUMBING = new Map([
-  ['POST profile-migration', 'Dismiss the browser-only profile move notice'],
   ['GET home', 'status.get (same view)'], ['GET activity', 'events.list'], ['GET events', 'events.list (SSE stream for the web UI)'],
   ['GET jobs/{}/changed-files', 'jobs.result (changed-file ZIP download for the browser)'],
   ['GET jobs/{}/result', 'jobs.result (binary download for the browser)'],

@@ -42,7 +42,7 @@ const ref = (label, media_type = 'text/plain') => {
 };
 
 function storeFixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-audience-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-audience-'));
   const origin = 'https://coordinator.example', base = origin + '/v1/circles/' + circle;
   let now = start, sequence = 0, epoch = 7;
   const store = openV1Store({ path: join(dir, 'store.sqlite'), circle, origin, rootFingerprint: fp[ROOT],
@@ -122,7 +122,7 @@ function storeFixture(t) {
           try { return poll.poll().items.map(i => i.job_digest); } finally { poll.close(); }
         },
         cancel: () => {
-          const c = p.signEnvelope('cancellation', { schema: 'faravan.cancellation.v1', circle, job_digest: digest,
+          const c = p.signEnvelope('cancellation', { schema: 'sparekin.cancellation.v1', circle, job_digest: digest,
             author: fp[device], roster_epoch: epoch, created_at: iso(now), reason: 'test-only' }, keys[device]);
           return store.cancel(c, f.ctx(device, 'POST', '/jobs/' + s + '/cancel', c));
         },
@@ -254,7 +254,7 @@ test('unpublished result artifacts stay private after failed completion until a 
 });
 
 test('HTTP: GET and HEAD of a frozen job\'s artifacts return 404 to a later joiner and bytes to members', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-audience-http-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-audience-http-'));
   let now = start, handler;
   const server = createServer((req, res) => { Promise.resolve(handler(req, res)).catch(() => res.destroy()); });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
@@ -270,7 +270,7 @@ test('HTTP: GET and HEAD of a frozen job\'s artifacts return 404 to a later join
     const proof = p.buildRequestProof({ circle, roster_epoch: method === 'PUT' ? body.payload.epoch : epoch, method,
       target: origin + base + route, body: bytes, content_type: read ? '' : 'application/json', artifact_media_type: '',
       idempotency_key: key, created: now, nonce: randomBytes(24).toString('base64url') }, keys[index]);
-    const headers = { 'Faravan-Proof': proof, ...(read ? {} : { 'Content-Type': 'application/json', 'Content-Length': String(bytes.length) }),
+    const headers = { 'Sparekin-Proof': proof, ...(read ? {} : { 'Content-Type': 'application/json', 'Content-Length': String(bytes.length) }),
       ...(key ? { 'Idempotency-Key': key } : {}) };
     return fetch(origin + base + route, { method, headers, ...(read ? {} : { body: bytes }) });
   };
@@ -307,8 +307,8 @@ test('HTTP: GET and HEAD of a frozen job\'s artifacts return 404 to a later join
     const proof=p.buildRequestProof({circle,roster_epoch:epoch,method:'PUT',target:origin+base+'/artifacts/'+segment(prompt.digest),
       body_digest:prompt.digest,content_length:prompt.bytes,content_type:'application/octet-stream',artifact_media_type:'text/plain',
       idempotency_key:'',created:now,nonce:randomBytes(24).toString('base64url')},keys[LATER]);
-    return fetch(origin+base+'/artifacts/'+segment(prompt.digest),{method:'PUT',headers:{'Faravan-Proof':proof,'Content-Type':'application/octet-stream',
-      'Content-Length':String(prompt.bytes),'Faravan-Media-Type':'text/plain'},body:bytes});
+    return fetch(origin+base+'/artifacts/'+segment(prompt.digest),{method:'PUT',headers:{'Sparekin-Proof':proof,'Content-Type':'application/octet-stream',
+      'Content-Length':String(prompt.bytes),'Sparekin-Media-Type':'text/plain'},body:bytes});
   };
   const invalid=await put(Buffer.alloc(prompt.bytes,120));assert.notEqual(invalid.status,200);await invalid.arrayBuffer();
   const stillDenied=await raw(LATER,'GET','/artifacts/'+segment(prompt.digest));assert.equal(stillDenied.status,404);await stillDenied.arrayBuffer();

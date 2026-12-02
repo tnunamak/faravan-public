@@ -490,7 +490,7 @@ func TestMenuClickResolvesDiscoveryAfterRestart(t *testing.T) {
 			client, shown := lifecycleClient(t)
 			var calls, opened []string
 			client.AppClient.HTTPClient = &http.Client{Transport: lifecycleTransport(func(r *http.Request) (*http.Response, error) {
-				if r.URL.Host != "127.0.0.1:5000" || r.Header.Get("X-Faravan-Session-Token") != "current-token" {
+				if r.URL.Host != "127.0.0.1:5000" || r.Header.Get("X-Sparekin-Session-Token") != "current-token" {
 					t.Error("click used the app identity from the previous poll")
 				}
 				calls = append(calls, r.URL.Path)

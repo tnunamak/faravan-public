@@ -52,11 +52,11 @@ test('a verified dry run leaves the clone unborn; the same export publishes only
   assert.equal(f.git(f.dest, 'for-each-ref'), '');
   const first = f.run({push:true});
   assert.equal(f.git(f.publicClone, 'rev-list', '--parents', '-n', '1', 'HEAD'), first.publicCommit);
-  assert.equal(readFileSync(join(f.publicClone, 'README.md'), 'utf8'), 'renamed source');
+  assert.equal(readFileSync(join(f.publicClone, 'README.md'), 'utf8'), 'original source');
   const manifest = JSON.parse(readFileSync(first.manifest, 'utf8'));
   assert.ok(manifest.excluded.some(row => row.path === 'docs/history/private.md' && row.reason === 'docs/history/'));
   assert.ok(manifest.excluded.some(row => row.path === 'private.txt' && row.reason === 'not in ALLOWLIST'));
-  assert.ok(manifest.exported.some(row => row.path === 'README.md' && row.sha256 === createHash('sha256').update('renamed source').digest('hex')));
+  assert.ok(manifest.exported.some(row => row.path === 'README.md' && row.sha256 === createHash('sha256').update('original source').digest('hex')));
   const second = f.run({push:true});
   assert.equal(f.git(f.publicClone, 'rev-list', '--count', 'HEAD'), '1');
   assert.equal(second.unchanged,true);
@@ -66,13 +66,14 @@ test('a verified dry run leaves the clone unborn; the same export publishes only
   assert.deepEqual(readdirSync(f.scratchRoot), []);
 });
 
-test('rename check failure leaves both histories and public files untouched and removes scratch', t => {
+test('export never runs a rename tool or changes accepted source bytes', t => {
   const f = fixture(t, true);
-  assert.throws(() => f.run(), /rename.*--check/s);
+  const result = f.run({push:true});
+  assert.equal(readFileSync(join(f.publicClone, 'README.md'), 'utf8'), 'original source');
+  assert.equal(result.sourceCommit,f.options.commit);
   const commitObjects = f.git(f.sourceRepo, 'cat-file', '--batch-all-objects', '--batch-check=%(objecttype)')
     .split('\n').filter(type => type === 'commit');
-  assert.equal(commitObjects.length, 1, 'a failed check must not leave even an unreachable scratch commit');
-  assert.deepEqual(readdirSync(f.publicClone), ['.git']);
+  assert.equal(commitObjects.length, 1, 'export must not create rewritten source commits');
   assert.deepEqual(readdirSync(f.scratchRoot), []);
 });
 

@@ -74,8 +74,8 @@ test('the undo command restores the changed files and removes the added ones, qu
 
 test('Remove this branch shows only for a recorded branch and says what it keeps', () => {
   assert.equal(removeBranchVM(null), null);
-  const vm = removeBranchVM({branch:'faravan/3f9a', repo:'/home/ana/code/site', commit:'c'.repeat(40)});
-  assert.match(vm.confirm, /Remove faravan\/3f9a from \/home\/ana\/code\/site\? Only this branch is removed/);
+  const vm = removeBranchVM({branch:'sparekin/3f9a', repo:'/home/ana/code/site', commit:'c'.repeat(40)});
+  assert.match(vm.confirm, /Remove sparekin\/3f9a from \/home\/ana\/code\/site\? Only this branch is removed/);
 });
 
 const body = (over = {}) => renderFixture(ResultActionsBody, {repo:'/home/ana/code/site', phase:'idle', preview:null, selection:[], refusal:null, applied:null, done:null, onRepo() {}, ...over});
@@ -97,7 +97,7 @@ test('the body: a changed repository, a refusal, a finished apply and Remove thi
   const done = renderedText(body({phase:'applied', done:{applied:['src/a.ts'], undo:{restore:['src/a.ts'], remove:[]}, repo:'/home/ana/code/site'}}));
   assert.match(done, /Applied 1 file to \/home\/ana\/code\/site\. Nothing was staged or committed\./);
   assert.match(done, /git --literal-pathspecs -C \/home\/ana\/code\/site restore -- src\/a\.ts/);
-  const removable = renderedText(body({applied:{branch:'faravan/3f9a', repo:'/home/ana/code/site', commit:'c'.repeat(40)}}));
+  const removable = renderedText(body({applied:{branch:'sparekin/3f9a', repo:'/home/ana/code/site', commit:'c'.repeat(40)}}));
   assert.match(removable, /Remove this branch/);
   assert.doesNotMatch(renderedText(body()), /Remove this branch/);
 });

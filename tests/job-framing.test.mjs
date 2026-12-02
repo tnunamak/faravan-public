@@ -43,7 +43,7 @@ for (const adapter of HARNESS_ADAPTERS) {
     assert.ok(framing.split(/\s+/).length < 80);
     assert.match(framing, /only changes to files in this folder/i);
     assert.match(framing, /faravan-output\//);
-    assert.match(framing, /older agents may use faravan-output\//);
+    assert.match(framing, /older agents may use sparekin-output\//);
     assert.match(framing, /never in \/tmp or your home/i);
     assert.match(framing, /reviews the changes/i);
     assert.equal(JOB_FRAMING_VERSION, 1);
@@ -60,7 +60,7 @@ for (const kind of ['message', 'files']) {
       assert.ok(argv.some(arg => arg.includes(framing)));
       assert.ok(argv.some(arg => arg === prompt || arg.endsWith('\n\n' + prompt)), 'prompt is byte-for-byte intact');
       assert.ok(framing.includes(workspace + '/faravan-output/'), 'names the primary absolute output folder');
-      assert.match(framing, /or faravan-output\/ come back/i, 'retains the legacy folder as an accepted alias');
+      assert.match(framing, /or sparekin-output\/ come back/i, 'retains the legacy folder as an accepted alias');
       assert.match(framing, /not code changes/i);
       assert.doesNotMatch(framing, /reviews the changes|report\.md/i, 'no special report file is requested');
       if (kind === 'message') assert.match(framing, /final message is what they read.*markdown/i);

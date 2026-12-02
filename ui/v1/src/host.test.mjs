@@ -414,7 +414,7 @@ test('followup address mismatch keeps stop confirmation and cancellation indepen
   await click(app.$('.btn-danger:not([aria-expanded])'));
   assert.equal(requests.length,1);
   assert.equal(requests[0].path,'ops/hosting.stop');
-  assert.equal(requests[0].options.headers['faravan-confirm'],'yes');
+  assert.equal(requests[0].options.headers['sparekin-confirm'],'yes');
   assert.equal(updates[0].running,false);
   assert.equal(app.button('Keep hosting'),null);
   await app.rerender(h(HostStatus,{...props,stale:true}));

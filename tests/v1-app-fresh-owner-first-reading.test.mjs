@@ -17,7 +17,7 @@ async function freshAutomaticOwner(t, {jobModel, injectIdentity = true}) {
   const probes = [];
   const runner = async ({provider}) => {
     probes.push(provider);
-    return {exitCode: 0, stdout: JSON.stringify({faravan_probe: 1, status: 200, body,
+    return {exitCode: 0, stdout: JSON.stringify({sparekin_probe: 1, status: 200, body,
       identity: {status: 200, account_sha256_16: '1111222233334444', email_sha256_16: 'aaaabbbbccccdddd'},
       guest_auth: {loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty'}}),
       executor: {backend_id: 'synthetic-only', sbx_version: 'synthetic-version'},
@@ -33,7 +33,7 @@ async function freshAutomaticOwner(t, {jobModel, injectIdentity = true}) {
   await api(lender.app, '/api/lending/mode', {method: 'POST', body: {circle: circle.id, mode: 'auto'}});
   await api(lender.app, '/api/lending/on', {method: 'POST', body: {circle: circle.id}});
   assert.deepEqual(probes, [], 'no job is waiting, so no reading is taken yet');
-  await api(owner.app, '/api/jobs', {headers:{'faravan-confirm':'yes'},method: 'POST', body: {circle: circle.id,
+  await api(owner.app, '/api/jobs', {headers:{'sparekin-confirm':'yes'},method: 'POST', body: {circle: circle.id,
     git: {url: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40)},
     prompt: 'Synthetic Claude admission: no external execution.', harness: 'claude-code-subscription',
     ...(jobModel ? {model: jobModel} : {})}});

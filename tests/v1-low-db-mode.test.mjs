@@ -16,7 +16,7 @@ const rootFingerprint = p.fingerprint(p.exportPublicKey(keys[2]));
 const mode = async path => (await stat(path)).mode & 0o777;
 
 test('L10: v1 store database, WAL and SHM files are owner-only, and an old 0644 file is tightened', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-low-db-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-low-db-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const path = join(dir, 'coordinator.sqlite');
   await writeFile(path, '', {mode: 0o644}); await chmod(path, 0o644);

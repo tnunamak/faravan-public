@@ -23,7 +23,7 @@ async function stop(child){
 }
 
 test('the actual CLI restarts its own legacy-marked host for a second circle', {timeout:45000}, async t=>{
-  const root=await mkdtemp(join(tmpdir(),'faravan-host-process-cli-'));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-host-process-cli-'));
   const home=join(root,'host'),ownerHome=join(root,'owner');
   let oldHost,command;
   t.after(async()=>{await stop(command);await stop(oldHost);await rm(root,{recursive:true,force:true});});
@@ -38,16 +38,16 @@ test('the actual CLI restarts its own legacy-marked host for a second circle', {
   await writeFile(paths.config,JSON.stringify({...config,keep_awake:false,circle_id:first.id,
     root_fingerprint:first.pinnedRootFingerprint,v1_origin:origin,provisioning_path:first.provisioningPath,
     reachability:{kind:'url',publicUrl:origin}}));
-  oldHost=spawn(process.execPath,[fileURLToPath(new URL('../bin/faravan-coordinator',import.meta.url)),
+  oldHost=spawn(process.execPath,[fileURLToPath(new URL('../bin/sparekin-coordinator',import.meta.url)),
     '--host-config',paths.config],{stdio:'ignore'});
   // The first listening record precedes the keep-awake initialization write.
   // Wait for that write before editing the legacy marker so startup cannot overwrite it.
   const status=await waitFor(async()=>{const s=JSON.parse(await readFile(config.status_path,'utf8'));return s.status==='listening'&&s.keep_awake?s:null;});
   // Exercise the upgrade callback with a real owned process. Legacy-handler data preservation is tested separately.
   await writeFile(config.status_path,JSON.stringify({...status,circles_router:false}));
-  command=spawn(process.execPath,[fileURLToPath(new URL('../bin/faravan',import.meta.url)),
+  command=spawn(process.execPath,[fileURLToPath(new URL('../bin/sparekin',import.meta.url)),
     'host','--new-circle','--name','Second','--json'],{stdio:['ignore','pipe','pipe'],
-    env:{...process.env,FARAVAN_HOME:ownerHome,FARAVAN_COORDINATOR_HOME:home,FARAVAN_NO_BROWSER:'1'}});
+    env:{...process.env,SPAREKIN_HOME:ownerHome,SPAREKIN_COORDINATOR_HOME:home,SPAREKIN_NO_BROWSER:'1'}});
   let output='',diagnostic='',result,stdoutClosed=false;
   command.stderr.on('data',data=>{diagnostic+=data;});
   command.stdout.on('close',()=>{stdoutClosed=true;});
@@ -83,9 +83,9 @@ test('the actual CLI starts a second circle while the hosted circle is stopped, 
   await writeFile(paths.config,JSON.stringify({...config,keep_awake:false,circle_id:first.id,circle_ids:[first.id],
     root_fingerprint:first.pinnedRootFingerprint,v1_origin:origin,provisioning_path:first.provisioningPath,
     reachability:{kind:'url',publicUrl:origin}}));
-  command=spawn(process.execPath,[fileURLToPath(new URL('../bin/faravan',import.meta.url)),
+  command=spawn(process.execPath,[fileURLToPath(new URL('../bin/sparekin',import.meta.url)),
     'host','--new-circle','--name','Weekend','--json'],{stdio:['ignore','pipe','pipe'],
-    env:{...process.env,FARAVAN_HOME:ownerHome,FARAVAN_COORDINATOR_HOME:home,FARAVAN_NO_BROWSER:'1'}});
+    env:{...process.env,SPAREKIN_HOME:ownerHome,SPAREKIN_COORDINATOR_HOME:home,SPAREKIN_NO_BROWSER:'1'}});
   let output='',diagnostic='',result;
   command.stderr.on('data',data=>{diagnostic+=data;});
   command.stdout.on('data',data=>{output+=data;for(const line of output.split('\n')){

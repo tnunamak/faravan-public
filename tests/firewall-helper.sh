@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-helper="$root/bin/faravan-firewall-helper"
+helper="$root/bin/sparekin-firewall-helper"
 suffix="$$"
 namespace="wf-fw-$suffix"
 tap="wffw$suffix"

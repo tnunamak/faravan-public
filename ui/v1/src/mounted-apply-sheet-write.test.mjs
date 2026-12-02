@@ -10,7 +10,7 @@ beforeEach(()=>resetPage('#/job/x'));
 afterEach(teardown);
 const digest='sha256:'+'3f'.repeat(32);
 const repo='/home/ana/code/booking-site';
-const preview={job_digest:digest,status:'preview',branch:'faravan/3f3f3f3f3f3f',base:'a'.repeat(40),repo,head:'b'.repeat(40),current_branch:'main',preview_token:'signed-preview',patch_hash:'d'.repeat(64),
+const preview={job_digest:digest,status:'preview',branch:'sparekin/3f3f3f3f3f3f',base:'a'.repeat(40),repo,head:'b'.repeat(40),current_branch:'main',preview_token:'signed-preview',patch_hash:'d'.repeat(64),
   files:1,files_changed:[{path:'src/form.tsx',insertions:3,deletions:1}]};
 const applied={...preview,status:'applied',commit:'c'.repeat(40)};
 function fakeApi() {

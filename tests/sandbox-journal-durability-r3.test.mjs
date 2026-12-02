@@ -9,7 +9,7 @@ import {once} from 'node:events';
 import {DockerSbxBackend} from '../lib/docker-backend.mjs';
 import {withCleanCredentialScope} from './helpers/sbx-clean-scope.mjs';
 
-const job={job_id:'r3-journal-durability',image:'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',
+const job={job_id:'r3-journal-durability',image:'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',
   execution_scope:'owner',
   resources:{cpu:1,memory_mib:512,storage_mib:512,wall_seconds:60,output_bytes:1024,network_bytes:1024,max_processes:16},
   inputs:[],output_manifest:[],egress:'internet',provider_hosts:['**.openai.com']};

@@ -96,7 +96,7 @@ test('the guest prints its usage line before it reads identity, and reads no ide
   const ok = await runThroughProxy('claude', CLAUDE_BODY);
   const lines = ok.stdout.trim().split('\n');
   assert.ok(lines[0].startsWith(PROBE_USAGE_LINE), 'the first line out is the usage line');
-  assert.ok(lines.length >= 2 && lines[lines.length - 1].includes('"faravan_probe"'), 'the full reading follows it');
+  assert.ok(lines.length >= 2 && lines[lines.length - 1].includes('"sparekin_probe"'), 'the full reading follows it');
   assert.deepEqual(ok.seen.map(r => r.url.includes('usage')), [true, false], 'usage was asked first, then identity');
   const refused = await runThroughProxy('claude', { error: 'x' }, 403);
   assert.equal(refused.seen.length, 1, 'no identity request after a usage refusal');
@@ -111,7 +111,7 @@ test('probe service: records readings in the ledger, backs off after 429, respec
     const calls = [];
     const runGuest = async ({ provider, argv }) => {
       calls.push({ provider, argv });
-      return { exitCode: 0, stdout: JSON.stringify({ faravan_probe: 1, status, body: status === 200 ? { rate_limit: CODEX_BODY.rate_limit } : {} }) + '\n' };
+      return { exitCode: 0, stdout: JSON.stringify({ sparekin_probe: 1, status, body: status === 200 ? { rate_limit: CODEX_BODY.rate_limit } : {} }) + '\n' };
     };
     const probe = createLendingProbe({ runGuest, ledger, now: () => t });
     assert.equal(probe.due('codex', { autoLending: true }), true);
@@ -157,14 +157,14 @@ test('public probe failures keep a closed reason set and only validated HTTP sta
       const ledger = createLendingLedger({file: join(dir, 'ledger.json'), now: () => at});
       const probe = createLendingProbe({ledger, now: () => at, runGuest: async () => {
         calls++;
-        return {stdout: JSON.stringify({faravan_probe: 1, status, body: {secret: 'BODY_MARKER'},
+        return {stdout: JSON.stringify({sparekin_probe: 1, status, body: {secret: 'BODY_MARKER'},
           identity: {status: 200, email: 'IDENTITY_MARKER'}, url: 'URL_MARKER'})};
       }});
       const direct = await probe.probe('claude');
       assert.equal(direct.ok, false);
       const readingProbe = createLendingProbe({ledger, now: () => at, runGuest: async () => {
         calls++;
-        return {stdout: JSON.stringify({faravan_probe: 1, status, body: {secret: 'BODY_MARKER'},
+        return {stdout: JSON.stringify({sparekin_probe: 1, status, body: {secret: 'BODY_MARKER'},
           identity: {status: 200, email: 'IDENTITY_MARKER'}, url: 'URL_MARKER'})};
       }});
       const reading = await createLendingReadings({ledger, probe: readingProbe, now: () => at})('claude', {forceRefresh: true});
@@ -226,7 +226,7 @@ test('a reading keeps identity and censored weekly history, and never an executo
   const weeklyReset = T + 7 * 24 * 60 * 60 * 1000;
   const shortReset = T + 5 * 60 * 60 * 1000;
   const identity = {status: 200, account_sha256_16: '1111222233334444', email_sha256_16: 'aaaa0000bbbb1111'};
-  const stdout = JSON.stringify({faravan_probe: 1, status: 200,
+  const stdout = JSON.stringify({sparekin_probe: 1, status: 200,
     body: {five_hour: {utilization: 20, resets_at: shortReset}, seven_day: {utilization: 10, resets_at: weeklyReset},
       extra_usage: {is_enabled: false}}, identity,
     guest_auth: {loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty'}});
@@ -252,7 +252,7 @@ test('a required ledger write failure still withholds current funding and refres
   const ledger = {snapshot: () => cached, recordReadings() { writes++; throw storageError; }};
   const probe = createLendingProbe({ledger, now: () => T,
     history: {record() { historyWrites++; }}, warnHistoryWrite() { warnings++; },
-    runGuest: async () => ({stdout: JSON.stringify({faravan_probe: 1, status: 200, body: CLAUDE_BODY})})});
+    runGuest: async () => ({stdout: JSON.stringify({sparekin_probe: 1, status: 200, body: CLAUDE_BODY})})});
   await assert.rejects(probe.probe('claude'), error => error === storageError);
   assert.equal(probe.funding('claude'), null);
   const reading = await createLendingReadings({ledger, probe, now: () => T})('claude', {forceRefresh: true});
@@ -268,7 +268,7 @@ test('lendingReadings (app.mjs injection): probes when stale and idle, returns t
   try {
     let t = T, runs = 0, running = false;
     const ledger = createLendingLedger({ file: join(dir, 'ledger.json'), now: () => t });
-    const probe = createLendingProbe({ ledger, now: () => t, runGuest: async () => { runs++; return { stdout: JSON.stringify({ faravan_probe: 1, status: 200, body: CLAUDE_BODY }) }; } });
+    const probe = createLendingProbe({ ledger, now: () => t, runGuest: async () => { runs++; return { stdout: JSON.stringify({ sparekin_probe: 1, status: 200, body: CLAUDE_BODY }) }; } });
     const readings = createLendingReadings({ ledger, probe, plans: () => ({ claude: 'max20' }), jobRunning: () => running, now: () => t });
     const snap = await readings('claude');
     assert.equal(runs, 1); assert.equal(snap.plan, 'max20'); assert.equal(snap.windows.length, 2);
@@ -287,7 +287,7 @@ test('lendingReadings after a restart: a recent saved reading still gets one pro
   try {
     let t = T, runs = 0, status = 200;
     const ledger = createLendingLedger({ file: join(dir, 'ledger.json'), now: () => t });
-    const runGuest = async () => { runs++; return { stdout: JSON.stringify({ faravan_probe: 1, status, body: CLAUDE_BODY }) }; };
+    const runGuest = async () => { runs++; return { stdout: JSON.stringify({ sparekin_probe: 1, status, body: CLAUDE_BODY }) }; };
     await createLendingReadings({ ledger, probe: createLendingProbe({ ledger, now: () => t, runGuest }), now: () => t })('claude');
     assert.equal(runs, 1);
     t += 60000; // the app restarts a minute later: the saved reading is recent, but the new process has no probe fact
@@ -311,7 +311,7 @@ test('lendingReadings for a waiting job: a reading older than the rule accepts g
   try {
     let t = T, runs = 0;
     const ledger = createLendingLedger({ file: join(dir, 'ledger.json'), now: () => t });
-    const probe = createLendingProbe({ ledger, now: () => t, runGuest: async () => { runs++; return { stdout: JSON.stringify({ faravan_probe: 1, status: 200, body: CLAUDE_BODY }) }; } });
+    const probe = createLendingProbe({ ledger, now: () => t, runGuest: async () => { runs++; return { stdout: JSON.stringify({ sparekin_probe: 1, status: 200, body: CLAUDE_BODY }) }; } });
     const readings = createLendingReadings({ ledger, probe, now: () => t });
     await readings('claude'); assert.equal(runs, 1);
     t += 90000;
@@ -505,7 +505,7 @@ test('a guest that still gets 429 after three tries reports the status and the t
 });
 
 test('a failed guest run names the HTTP status and the tries of each request, so a refusal can say what it saw', () => {
-  const line = '{"faravan_probe":1,"status":429,"body":{},"attempts":{"usage":3,"identity":1},"identity":{"status":429}}';
+  const line = '{"sparekin_probe":1,"status":429,"body":{},"attempts":{"usage":3,"identity":1},"identity":{"status":429}}';
   assert.deepEqual(parseProbeOutput('claude', line, T), { status: 429, readings: [],
     probe: { usage_status: 429, identity_status: 429, usage_attempts: 3, identity_attempts: 1 } });
 });
@@ -529,7 +529,7 @@ test('closing a lending probe aborts its pending read and prevents a later read'
 test('closing a probe drains a late successful read without publishing evidence', async () => {
   const publications = [];
   const ledger = { recordReadings: (...args) => publications.push(args) };
-  const result = { stdout: JSON.stringify({ faravan_probe: 1, status: 200, body: CLAUDE_BODY }) };
+  const result = { stdout: JSON.stringify({ sparekin_probe: 1, status: 200, body: CLAUDE_BODY }) };
   let enter, release, observedSignal;
   const entered = new Promise(resolve => { enter = resolve; });
   const deferred = new Promise(resolve => { release = resolve; });
@@ -592,7 +592,7 @@ test('cadence deferral carries its known next check time without making a reques
   let at = T, calls = 0;
   const ledger = {recordReadings(){},snapshot:()=>({read_at:T,windows:[]})};
   const probe = createLendingProbe({ledger,now:()=>at,runGuest:async()=>{calls++;return {
-    stdout:JSON.stringify({faravan_probe:1,status:200,body:CODEX_BODY})};}});
+    stdout:JSON.stringify({sparekin_probe:1,status:200,body:CODEX_BODY})};}});
   try {
     assert.equal((await probe.probe('codex')).ok,true);
     at++;
@@ -606,15 +606,15 @@ test('cadence deferral carries its known next check time without making a reques
 
 test('cadence skips retain the last real failure class until a successful probe', async t => {
   for (const [name, output, reason, failureClass] of [
-    ['401', {stdout:JSON.stringify({faravan_probe:1,status:401})}, 'auth', 'usage_http_401'],
-    ['503', {stdout:JSON.stringify({faravan_probe:1,status:503})}, 'provider_error', 'usage_http_503'],
+    ['401', {stdout:JSON.stringify({sparekin_probe:1,status:401})}, 'auth', 'usage_http_401'],
+    ['503', {stdout:JSON.stringify({sparekin_probe:1,status:503})}, 'provider_error', 'usage_http_503'],
     ['timeout', {probe_failure:'timeout'}, 'timeout', 'timeout'],
     ['parse', {stdout:'not-json'}, 'unreadable', 'parse_failed'],
   ]) await t.test(name, async () => {
     let at = T, calls = 0, succeeds = false;
     const ledger = {recordReadings(){},snapshot:()=>({read_at:null,windows:[]})};
     const probe = createLendingProbe({ledger,now:()=>at,runGuest:async()=>{
-      calls++; return succeeds ? {stdout:JSON.stringify({faravan_probe:1,status:200,body:CODEX_BODY})} : output;
+      calls++; return succeeds ? {stdout:JSON.stringify({sparekin_probe:1,status:200,body:CODEX_BODY})} : output;
     }});
     try {
       const read = createLendingReadings({ledger,probe,now:()=>at});
@@ -651,7 +651,7 @@ test('rate-limit retry time respects page, admission and forced refresh cadence'
   let at = T, calls = 0;
   const ledger = {snapshot:()=>({read_at:T,windows:[]})};
   const probe = createLendingProbe({ledger,now:()=>at,runGuest:async()=>{
-    calls++; return {stdout:JSON.stringify({faravan_probe:1,status:429})};
+    calls++; return {stdout:JSON.stringify({sparekin_probe:1,status:429})};
   }});
   try {
     await probe.probe('codex');
@@ -672,7 +672,7 @@ test('a thrown refresh failure after success is retained during cadence', async 
   const ledger={recordReadings(){},snapshot:()=>({read_at:T,windows:[]})};
   const probe=createLendingProbe({ledger,now:()=>at,runGuest:async()=>{
     if (++calls>1) throw Object.assign(new Error('private runner detail'),{probe_failure:'timeout'});
-    return {stdout:JSON.stringify({faravan_probe:1,status:200,body:CODEX_BODY})};
+    return {stdout:JSON.stringify({sparekin_probe:1,status:200,body:CODEX_BODY})};
   }});
   try {
     await probe.probe('codex');

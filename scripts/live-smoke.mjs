@@ -21,11 +21,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CIRCLE = process.env.SMOKE_CIRCLE ?? 'Faravan test';
 const BORROWER_SSH = process.env.SMOKE_BORROWER_SSH ?? 'root@192.0.2.60';
 const BORROWER_USER = process.env.SMOKE_BORROWER_USER ?? 'borrower';
-const BORROWER_CHECKOUT = '/home/borrower/faravan';
-const BORROWER_BIN = '~/faravan/bin/faravan';
+const BORROWER_CHECKOUT = '/home/borrower/sparekin';
+const BORROWER_BIN = '~/sparekin/bin/sparekin';
 const AGENT = 'codex';
-const APP_JSON = join(homedir(), '.waspflow/faravan/v1/app.json');
-const LENDING_ERRORS = join(homedir(), '.waspflow/faravan/v1/lending-errors.jsonl');
+const APP_JSON = join(homedir(), '.waspflow/federation/v1/app.json');
+const LENDING_ERRORS = join(homedir(), '.waspflow/federation/v1/lending-errors.jsonl');
 const SCRATCH = join(homedir(), '.tmp/live-smoke');
 const APPROVAL_TIMEOUT_MS = 180_000;
 const RUN_TIMEOUT_MS = 300_000;
@@ -57,7 +57,7 @@ const sameDigest = (a, b) => String(a ?? '').replace(/^sha256:/, '') === String(
 const shq = value => `'${String(value).replaceAll("'", `'\\''`)}'`;
 const seconds = ms => `${(ms / 1000).toFixed(1)}s`;
 // Keep invite links and URLs out of anything we print from a remote command.
-const redact = text => String(text ?? '').replace(/faravan:\/\/\S+|https?:\/\/\S+\/(?:join|i)\/\S*/g, '<link redacted>').trim().slice(0, 500);
+const redact = text => String(text ?? '').replace(/sparekin:\/\/\S+|https?:\/\/\S+\/(?:join|i)\/\S*/g, '<link redacted>').trim().slice(0, 500);
 const lastJson = text => {
   const line = String(text).trim().split('\n').findLast(l => l.trim().startsWith('{'));
   return line ? JSON.parse(line) : null;
@@ -82,7 +82,7 @@ async function appApi(path, body) {
   const app = JSON.parse(await readFile(APP_JSON, 'utf8'));
   const response = await fetch(`http://127.0.0.1:${app.port}/api/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'x-faravan-session-token': app.token, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: { 'x-sparekin-session-token': app.token, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });

@@ -14,6 +14,6 @@ test('guest working-directory check refuses missing directories and symlink ance
  const root=await mkdtemp(join(tmpdir(),'workdir-check-'));t.after(()=>rm(root,{recursive:true,force:true}));
  await mkdir(join(root,'packages','app'),{recursive:true});await symlink(join(root,'packages'),join(root,'link'));
  const check=path=>execFileSync('sh',['-c',workingDirectoryCheck('.',path)],{cwd:root,encoding:'utf8'});
- assert.match(check('packages/app'),/FARAVAN_WORKDIR_OK/);
+ assert.match(check('packages/app'),/SPAREKIN_WORKDIR_OK/);
  assert.throws(()=>check('missing'));assert.throws(()=>check('link/app'));
 });

@@ -9,7 +9,7 @@ let config = null;
 for (let depth = 0; depth < 6 && pid > 1 && !config; depth += 1) {
   const argv = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
   const at = argv.indexOf('--config');
-  if (argv.some((word) => word.endsWith('faravan-guard.mjs')) && at > 0) config = JSON.parse(Buffer.from(argv[at + 1], 'base64').toString('utf8'));
+  if (argv.some((word) => word.endsWith('sparekin-guard.mjs')) && at > 0) config = JSON.parse(Buffer.from(argv[at + 1], 'base64').toString('utf8'));
   else pid = Number(readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1].split(' ')[1]);
 }
 if (!config) { process.stderr.write('guard not found\n'); process.exit(9); }

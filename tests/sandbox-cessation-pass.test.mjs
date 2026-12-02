@@ -9,7 +9,7 @@ import {sandboxOwnerScope} from '../lib/sandbox-name.mjs';
 import {sandboxRemediationLines} from '../lib/sandbox-remediation.mjs';
 import {fileSbx,receiptBackend,writeCreateReceipt} from './helpers/sandbox-receipt-fixture.mjs';
 
-const ENV=['FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT'];
+const ENV=['FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT'];
 const READY=180000;
 const NAMES=['wf-1111111111111111','wf-2222222222222222','wf-3333333333333333'];
 const CANARY='ghp_CANARYCANARYCANARY';
@@ -17,8 +17,8 @@ const CANARY='ghp_CANARYCANARYCANARY';
 async function fixture(t) {
   const root=await mkdtemp(join(tmpdir(),'wf-cessation-pass-'));
   const saved=Object.fromEntries(ENV.map(name=>[name,process.env[name]]));
-  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
-  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.FARAVAN_SCRATCH_ROOT,{recursive:true});
+  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
+  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.SPAREKIN_SCRATCH_ROOT,{recursive:true});
   t.after(async()=>{
     for(const name of ENV)if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];
     await rm(root,{recursive:true,force:true});
@@ -29,7 +29,7 @@ async function fixture(t) {
   const storage={available:async()=>true,release:async()=>{}};
   const make=(run=sbx.run)=>receiptBackend(root,{...sbx,run},{now:()=>clock.at,storage});
   // A finished create: the sandbox is listed and the record knows it made it.
-  const listed=async(name,{scratchRoot=process.env.FARAVAN_SCRATCH_ROOT}={})=>{
+  const listed=async(name,{scratchRoot=process.env.SPAREKIN_SCRATCH_ROOT}={})=>{
     await sbx.run(['create','--name',name]);
     const id=await writeCreateReceipt(directory,{jobId:'job-'+name,name,ownerScope:sandboxOwnerScope(),home:process.env.FARAVAN_SBX_HOME,scratchRoot});
     const row=JSON.parse(await readFile(join(directory,id+'.json'),'utf8'));
@@ -39,7 +39,7 @@ async function fixture(t) {
   // An app killed between the create dispatch and the settle write.
   const unsettled=async name=>{
     const id=await writeCreateReceipt(directory,{jobId:'job-'+name,name,ownerScope:sandboxOwnerScope(),home:process.env.FARAVAN_SBX_HOME,
-      scratchRoot:process.env.FARAVAN_SCRATCH_ROOT,created:false,settled:false});
+      scratchRoot:process.env.SPAREKIN_SCRATCH_ROOT,created:false,settled:false});
     const row=JSON.parse(await readFile(join(directory,id+'.json'),'utf8'));
     await mkdir(row.scratch_dir,{recursive:true});
     return {id,row};
@@ -299,7 +299,7 @@ test('the held text tells a secret failure from a network rule failure in plain 
   assert.match(secret,/GitHub/);assert.match(network,/network/);
   for(const text of [secret,network,refused]) {
     assert.doesNotMatch(text,/github_secret|network_policy|listing_failed|removal_refused|rule_remains|value_remains|credential_revocation/);
-    assert.doesNotMatch(text,/verdict|receipt|attempt|settled|lease|\x73parekin|—/i);
+    assert.doesNotMatch(text,/verdict|receipt|attempt|settled|lease|sparekin|—/i);
     assert.match(text,/That sandbox stays reserved for cleanup/);
     assert.match(text,/unrelated new jobs need their own protection/);
   }

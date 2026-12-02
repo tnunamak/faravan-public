@@ -39,18 +39,18 @@ test('the member listener serves only the signed protocol and shuts down in orde
     assert.equal(target,'127.0.0.1:'+port);
     assert.notEqual(String(port),new URL(lender.app.origin).port,'its own loopback port, not the tray port');
     for(const host of ['member.example','127.0.0.1:'+port,'localhost:'+port]) {
-      const served=await reach(port,{host,'faravan-proof':proofFor('GET',publicOrigin+path)},{target:path});
+      const served=await reach(port,{host,'sparekin-proof':proofFor('GET',publicOrigin+path)},{target:path});
       assert.equal(served.status,200,host+': '+served.body.slice(0,160));
       assert.equal(JSON.parse(served.body).payload.epoch,roster.payload.epoch);
     }
-    const wrong=await reach(port,{host:'127.0.0.1:'+port,'faravan-proof':proofFor('GET','https://other.example'+path)},{target:path});
+    const wrong=await reach(port,{host:'127.0.0.1:'+port,'sparekin-proof':proofFor('GET','https://other.example'+path)},{target:path});
     assert.ok(wrong.status>=400&&wrong.status<500,'a wrong proof is refused: '+wrong.status);
     assert.equal((await reach(port,{host:'127.0.0.1:'+port},{target:path})).status>=400,true,'unsigned is refused');
     // No tray, phone, MCP, session or account route exists on this port, whatever Host or session credential rides along.
     for(const target of ['/','/index.html','/api/status','/api/jobs','/api/handoff','/auth/handoff?code=x','/mcp','/phone','/favicon.svg',
       '/api/account-proxy/codex/v1/x','/v1/circles/'+circle.id+'/../../api/status','/v1/circles/'+circle.id+'/%2e%2e/api/status','//api/status']) {
       for(const host of ['127.0.0.1:'+port,'member.example']) {
-        const refused=await reach(port,{host,cookie:'faravan_local_session_x=1','x-faravan-session-token':lender.app.token,
+        const refused=await reach(port,{host,cookie:'sparekin_local_session_x=1','x-sparekin-session-token':lender.app.token,
           authorization:'Bearer '+lender.app.token},{target});
         assert.equal(refused.status,404,host+' '+target);
         assert.deepEqual(JSON.parse(refused.body),{code:'not_found'},'only the listener answered: '+target);
@@ -58,7 +58,7 @@ test('the member listener serves only the signed protocol and shuts down in orde
     }
     // The tray port still enforces its own rules and does not serve the protocol.
     assert.equal((await reach(new URL(lender.app.origin).port,{host:'127.0.0.1:'+new URL(lender.app.origin).port},{target:'/api/status'})).status,401);
-    assert.equal((await reach(new URL(lender.app.origin).port,{host:'member.example','faravan-proof':proofFor('GET',publicOrigin+path)},{target:path})).status,403);
+    assert.equal((await reach(new URL(lender.app.origin).port,{host:'member.example','sparekin-proof':proofFor('GET',publicOrigin+path)},{target:path})).status,403);
     await lender.app.memberListener.close(); // release the store for the ordered-shutdown round below
   });
 
@@ -115,7 +115,7 @@ test('the member listener serves only the signed protocol and shuts down in orde
     const held=(port,{complete})=>{
       const body=Buffer.from(p.canonicalize(roster));
       const req=request({host:'127.0.0.1',port,path,method:'PUT',headers:{host:'member.example','content-type':'application/json',
-        'content-length':body.length,'faravan-proof':proofFor('PUT',publicOrigin+path,body)}});
+        'content-length':body.length,'sparekin-proof':proofFor('PUT',publicOrigin+path,body)}});
       const response=new Promise((resolve,reject)=>{
         req.on('response',res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);
       });
@@ -135,7 +135,7 @@ test('the member listener serves only the signed protocol and shuts down in orde
     assert.equal(routes.get(route.handle.id).target,target,'the owned route forwards to exactly the listener target');
     const rules=new Map(routes);
     for(const host of ['member.example','127.0.0.1:'+port]) {
-      const viaRoute=await forward(route.handle,{host,'faravan-proof':proofFor('GET',publicOrigin+path)},path);
+      const viaRoute=await forward(route.handle,{host,'sparekin-proof':proofFor('GET',publicOrigin+path)},path);
       assert.equal(viaRoute.status,200,'through the route under Host '+host);
     }
     const viaTray=await forward(route.handle,{host:'127.0.0.1:'+port},'/api/status');
@@ -149,7 +149,7 @@ test('the member listener serves only the signed protocol and shuts down in orde
     assert.equal(closeCalls[0].inFlight,1,'the admitted request was still running when retirement began');
     assert.deepEqual(closeCalls[0].call.handle,route.handle);
     // Fenced: no new work, by refused connection or an explicit refusal.
-    const late=await reach(port,{'faravan-proof':proofFor('GET',publicOrigin+path)},{target:path}).catch(error=>({status:0,error}));
+    const late=await reach(port,{'sparekin-proof':proofFor('GET',publicOrigin+path)},{target:path}).catch(error=>({status:0,error}));
     assert.ok(late.status===0||late.status===503,'new admission is refused: '+late.status);
     assert.equal(one.events.some(event=>event.startsWith('stores-closed')),false,'the store waits for admitted work');
     shortRequest.finish();

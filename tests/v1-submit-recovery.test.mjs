@@ -14,7 +14,7 @@ import {digest,canonicalize,fingerprint,exportPublicKey} from '../lib/protocol/i
 import {makeRepo} from './helpers/git-guest.mjs';
 const parent='sha256:'+'a'.repeat(64),result='sha256:'+'b'.repeat(64);
 for(const boundary of ['intent','index'])test(`follow-up repairs local ancestry after crash at durable ${boundary} write and completed replay`,async t=>{
- const home=await mkdtemp(join(tmpdir(),'faravan-recovery-'));t.after(()=>rm(home,{recursive:true,force:true}));
+ const home=await mkdtemp(join(tmpdir(),'sparekin-recovery-'));t.after(()=>rm(home,{recursive:true,force:true}));
  const repo=await makeRepo({'README.md':'hello\n','.env':'SYNTHETIC_CREDENTIAL_CANARY=one\n','.YARNRC.YML':'SYNTHETIC_CREDENTIAL_CANARY=two\n','.env.example':'EXAMPLE_ONLY=replace-me\n'});t.after(()=>rm(repo.dir,{recursive:true,force:true}));
  const archive=gzipSync(execFileSync('git',['archive','--format=tar','HEAD'],{cwd:repo.dir}));
  const meta=createJobMetaStore(join(home,'v1'));
@@ -56,7 +56,7 @@ for(const boundary of ['intent','index'])test(`follow-up repairs local ancestry 
 });
 
 test('a frozen retry cannot reuse an interrupted unfrozen submission or mismatched stored policy',async t=>{
- const home=await mkdtemp(join(tmpdir(),'faravan-audience-recovery-'));t.after(()=>rm(home,{recursive:true,force:true}));
+ const home=await mkdtemp(join(tmpdir(),'sparekin-audience-recovery-'));t.after(()=>rm(home,{recursive:true,force:true}));
  const {privateKey}=generateKeyPairSync('ed25519'),keyId=fingerprint(exportPublicKey(privateKey));
  const circle='11111111-1111-4111-8111-111111111111',values=new Map(),published=[];let crash=true;
  const store={get:async key=>structuredClone(values.get(key)),set:async(key,value)=>{values.set(key,structuredClone(value));if(crash&&key.startsWith('submit:')){crash=false;throw new Error('synthetic crash');}}};
@@ -76,7 +76,7 @@ test('a frozen retry cannot reuse an interrupted unfrozen submission or mismatch
 });
 
 for(const frozen of [false,true])test('an interrupted legacy '+(frozen?'frozen':'unfrozen')+' intent keeps its original operation after upgrade',async t=>{
- const home=await mkdtemp(join(tmpdir(),'faravan-legacy-audience-'));t.after(()=>rm(home,{recursive:true,force:true}));
+ const home=await mkdtemp(join(tmpdir(),'sparekin-legacy-audience-'));t.after(()=>rm(home,{recursive:true,force:true}));
  const {privateKey}=generateKeyPairSync('ed25519'),keyId=fingerprint(exportPublicKey(privateKey)),circle='11111111-1111-4111-8111-111111111111';
  const values=new Map();let crash=true,time=1792500000;
  const store={get:async key=>structuredClone(values.get(key)),set:async(key,value)=>{values.set(key,structuredClone(value));if(crash&&key.startsWith('submit:')){crash=false;throw new Error('synthetic crash');}}};
@@ -95,7 +95,7 @@ for(const frozen of [false,true])test('an interrupted legacy '+(frozen?'frozen':
 });
 
 test('completed legacy frozen intent permits a new unfrozen send after upgrade',async t=>{
- const home=await mkdtemp(join(tmpdir(),'faravan-completed-audience-'));t.after(()=>rm(home,{recursive:true,force:true}));
+ const home=await mkdtemp(join(tmpdir(),'sparekin-completed-audience-'));t.after(()=>rm(home,{recursive:true,force:true}));
  const {privateKey}=generateKeyPairSync('ed25519'),keyId=fingerprint(exportPublicKey(privateKey)),circle='11111111-1111-4111-8111-111111111111';
  const values=new Map(),published=[];let time=1792500000;
  const store={get:async key=>structuredClone(values.get(key)),set:async(key,value)=>{values.set(key,structuredClone(value));}};

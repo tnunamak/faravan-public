@@ -175,7 +175,7 @@ test('the composer has no words the vocabulary bans, and no shell command except
 const memory = () => { const map = new Map(); return {getItem:k => map.get(k) ?? null, setItem:(k, v) => map.set(k, String(v)), removeItem:k => map.delete(k), map}; };
 
 test('a saved draft records when its text last changed; older drafts without a time keep none', () => {
-  const s = memory(), key = 'faravan-compose-draft:c1', at = () => JSON.parse(s.getItem(key)).editedAt;
+  const s = memory(), key = 'sparekin-compose-draft:c1', at = () => JSON.parse(s.getItem(key)).editedAt;
   const draft = {...loadDraft(s, 'c1'), prompt:'Fix it.'};
   const before = Date.now(); saveDraft(s, 'c1', draft);
   assert.ok(at() >= before, 'a text change is stamped');
@@ -200,8 +200,8 @@ test('a draft is saved per circle on this computer, comes back after a reload wi
   clearDraft(s, 'c1');
   assert.notEqual(loadDraft(s, 'c1').id, first.id);
   assert.equal(loadDraft(null, 'c1').prompt, '', 'no storage still works');
-  s.setItem('faravan-compose-draft:c9', '{not json'); assert.equal(loadDraft(s, 'c9').prompt, '');
-  s.setItem('faravan-compose-draft:c9', JSON.stringify({id:'x y', prompt:'p'})); assert.equal(loadDraft(s, 'c9').prompt, '', 'a draft with a bad id is not trusted');
+  s.setItem('sparekin-compose-draft:c9', '{not json'); assert.equal(loadDraft(s, 'c9').prompt, '');
+  s.setItem('sparekin-compose-draft:c9', JSON.stringify({id:'x y', prompt:'p'})); assert.equal(loadDraft(s, 'c9').prompt, '', 'a draft with a bad id is not trusted');
   assert.notEqual(newDraftId(), newDraftId());
 });
 
@@ -369,10 +369,10 @@ for (const mode of ['quota','ignored','readback']) test('attachment replacement 
   assert.equal(saveDraft(storage,'c1',original),true);
   let fault=true, error='';
   const broken={getItem(key) {
-    if(mode==='readback' && fault && key==='faravan-compose-draft:c1')throw new Error('readback');
+    if(mode==='readback' && fault && key==='sparekin-compose-draft:c1')throw new Error('readback');
     return storage.getItem(key);
   },setItem(key,value) {
-    if(key==='faravan-compose-draft:c1' && fault) {
+    if(key==='sparekin-compose-draft:c1' && fault) {
       if(mode==='quota')throw new Error('quota');
       if(mode==='ignored')return;
     }

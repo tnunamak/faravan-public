@@ -16,18 +16,18 @@ export const LIVE='G2 agent is working on the deterministic change.';
 export const CHANGE='the deterministic G2 change\n';
 export const PHONE_USER_AGENT=devices['iPhone 13'].userAgent;
 export const test=base.extend({automaticEvidence:[false,{option:true}],journey:async({browser,automaticEvidence},use)=>{
-  const root=await mkdtemp(join(tmpdir(),'faravan-g2-'));
-  const cleanupMarker=process.env.FARAVAN_TEST_RUNNER_ROOT?join(process.env.FARAVAN_TEST_RUNNER_ROOT,'pending-cleanup',basename(root)):null;
+  const root=await mkdtemp(join(tmpdir(),'sparekin-g2-'));
+  const cleanupMarker=process.env.SPAREKIN_TEST_RUNNER_ROOT?join(process.env.SPAREKIN_TEST_RUNNER_ROOT,'pending-cleanup',basename(root)):null;
   if(cleanupMarker)await writeFile(cleanupMarker,root+'\n');
   let apps,preserveRoot=false;const contexts=[],pages={};
   // The host computer is the one that lends in these journeys: I45 holds every "ready" to its real admission check.
   const invariants=journeyInvariants(test.info(),{admission:async()=>{const value=await apps?.host?.control('admission');return value===undefined?undefined:value;}});
   const people=[{device:'G2 host computer',person:'Alex Rivera'},{device:'G2 friend computer',person:'Morgan Chen'}];
   try {
-    const host = process.env.FARAVAN_TEST_INSTALLED_HOST;
-    const friend = process.env.FARAVAN_TEST_INSTALLED_FRIEND;
+    const host = process.env.SPAREKIN_TEST_INSTALLED_HOST;
+    const friend = process.env.SPAREKIN_TEST_INSTALLED_FRIEND;
     const installedRoots = host || friend ? {host,friend} : undefined;
-    apps=await twoFreshInstalls({root,automaticEvidence,installedRoots,hostHome:process.env.FARAVAN_TEST_HOST_HOME??process.env.HOME});
+    apps=await twoFreshInstalls({root,automaticEvidence,installedRoots,hostHome:process.env.SPAREKIN_TEST_HOST_HOME??process.env.HOME});
     for(const actor of [apps.host,apps.friend]) {
       const viewport=test.info().project.use.viewport??{width:1280,height:900};
       const phone=viewport.width<=390;
@@ -40,7 +40,7 @@ export const test=base.extend({automaticEvidence:[false,{option:true}],journey:a
       await expect(pages[actor.name].getByRole('heading',{name:'Work with people you trust.',exact:true})).toBeVisible();
       if(phone)expect(await pages[actor.name].evaluate(()=>matchMedia('(pointer: coarse)').matches),'Phone checks must exercise touch CSS').toBe(true);
       expect(actor.reportedPaths).toEqual(actor.paths);
-      for(const path of Object.values(actor.reportedPaths))expect(path).not.toBe(process.env.FARAVAN_TEST_HOST_HOME??process.env.HOME);
+      for(const path of Object.values(actor.reportedPaths))expect(path).not.toBe(process.env.SPAREKIN_TEST_HOST_HOME??process.env.HOME);
       const page=pages[actor.name];
       await invariants.checkpoint(page,'fresh circles');
       await page.goto((await actor.link())+'#/you/profile');
@@ -146,7 +146,7 @@ export async function connect(j,{beforeInvite}={}) {
     // choice through the authenticated app operation before turning lending on.
     const [, , circle] = j.circleHash.split('/');
     const mode = await host.request.post(j.apps.host.origin + '/api/lending/mode', {
-      headers: {'x-faravan-session-token': j.apps.host.token},
+      headers: {'x-sparekin-session-token': j.apps.host.token},
       data: {circle: decodeURIComponent(circle), mode: 'ask'},
     });
     expect(mode.ok(), 'The fixture owner saved Ask mode').toBe(true);

@@ -46,7 +46,7 @@ test('separate owner and friend processes show private readable live and signed 
  await api(friend,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
  await api(friend,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
  await api(friend,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
- const {jobDigest}=await api(owner,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Fix empty parser input',harness:'codex'}});
+ const {jobDigest}=await api(owner,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Fix empty parser input',harness:'codex'}});
  const started=Date.now();
  await waitFor(async()=>{const approvals=await api(friend,'/api/approvals');if(!approvals.length)return false;await api(friend,'/api/approvals/'+approvals[0].id+'/accept',{method:'POST',body:{}});return true;},'friend request',30000);
  for(const [name,app] of [['owner',owner],['friend',friend]]){

@@ -11,7 +11,7 @@ import {createLendingProbe, createLendingReadings} from '../lib/v1/lending-probe
 
 const T = Date.parse('2026-11-03T12:00:00Z');
 const identity = {status:200, account_sha256_16:'1111222233334444', email_sha256_16:'aaaabbbbccccdddd'};
-const response = (status = 200) => ({stdout:JSON.stringify({faravan_probe:1, status, identity,
+const response = (status = 200) => ({stdout:JSON.stringify({sparekin_probe:1, status, identity,
   guest_auth:{loggedIn:true, authMethod:'claude.ai', apiProvider:'firstParty'},
   body:{five_hour:{utilization:20, resets_at:new Date(T + 3 * 3600e3).toISOString()},
     seven_day:{utilization:10, resets_at:new Date(T + 4 * 86400e3).toISOString()}, extra_usage:{is_enabled:false}}})});

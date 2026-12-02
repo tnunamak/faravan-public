@@ -18,7 +18,7 @@ import { systemdShowEnvironment } from './helpers/systemd-environment.mjs';
 const exists = path => access(path).then(() => true, () => false);
 const sink = () => { const chunks = []; return {chunks, text: () => chunks.join(''), write: t => chunks.push(t)}; };
 // The launcher the installer writes for a root: it runs the runtime that lives under that same root.
-const launcher = root => `#!/bin/sh\nexec "${root}/lib/faravan/runtime/bin/node" "${root}/lib/faravan/bin/faravan" "$@"\n`;
+const launcher = root => `#!/bin/sh\nexec "${root}/lib/sparekin/runtime/bin/node" "${root}/lib/sparekin/bin/sparekin" "$@"\n`;
 const launchAgentPlist = label => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${label}</string></dict></plist>\n`;
 
 // What a clean machine answers. A stop succeeds, and every read-back says "stopped" in the words the system uses for it:
@@ -49,7 +49,7 @@ const answering = (answer = () => undefined, record = () => {}) => async (comman
 const ownUnits = userHome => (command, args) => {
   if (command !== 'systemctl') return undefined;
   if (args.includes('show')) return {code: 0, stdout: 'loaded\n', stderr: ''};
-  if (args.includes('cat')) return {code: 0, stdout: `[Service]\nExecStart=${join(userHome, '.local/lib/faravan/runtime/bin/node')} ${join(userHome, '.local/lib/faravan/lib/v1/resident.mjs')}\n`, stderr: ''};
+  if (args.includes('cat')) return {code: 0, stdout: `[Service]\nExecStart=${join(userHome, '.local/lib/sparekin/runtime/bin/node')} ${join(userHome, '.local/lib/sparekin/lib/v1/resident.mjs')}\n`, stderr: ''};
   return undefined;
 };
 // Windows answers by script text. The resident task's definition names this install's root; a tray read-back and the stop differ by Stop-Process.
@@ -57,12 +57,12 @@ const windowsAnswer = (m, {task = true, tray} = {}) => (command, args) => {
   if (command !== 'powershell.exe') return undefined;
   const script = args.at(-1);
   if (script.includes('exit 3')) return task ? {code: 0, stdout: 'powershell.exe -EncodedCommand ' + m.files.tree + '\n', stderr: ''} : {code: 3, stdout: '', stderr: ''};
-  if (script.includes('faravan-tray') && !script.includes('Stop-Process') && tray) return tray;
+  if (script.includes('sparekin-tray') && !script.includes('Stop-Process') && tray) return tray;
   return undefined;
 };
 const withWindows = (m, options) => (command, args) => windowsAnswer(m, options)(command, args);
 const withUnits = (userHome, answer) => (command, args) => answer(command, args) ?? ownUnits(userHome)(command, args);
-const trayRegex = userHome => '^' + join(userHome, '.local/lib/faravan/faravan-tray').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)';
+const trayRegex = userHome => '^' + join(userHome, '.local/lib/sparekin/sparekin-tray').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)';
 
 // A temporary home with what a portable Linux install leaves behind. Nothing here is real.
 const SYNTHETIC_DEVICE_STATE = '{"version":1,"circles":[],"activeCircle":null}\n';
@@ -71,17 +71,17 @@ async function machine(t, {platform = 'linux', dataDirectory = 'Faravan Preview 
   t.after(() => rm(userHome, {recursive: true, force: true}));
   const home = join(userHome, '.local/share', dataDirectory);
   const files = {
-    autostart: join(userHome, '.config/autostart/faravan-tray.desktop'),
-    handler: join(userHome, '.local/share/applications/faravan-open-link.desktop'),
-    command: join(userHome, '.local/bin/faravan'),
-    tree: join(userHome, '.local/lib/faravan'),
-    marker: join(userHome, '.local/lib/faravan/.installed-via'),
+    autostart: join(userHome, '.config/autostart/sparekin-tray.desktop'),
+    handler: join(userHome, '.local/share/applications/sparekin-open-link.desktop'),
+    command: join(userHome, '.local/bin/sparekin'),
+    tree: join(userHome, '.local/lib/sparekin'),
+    marker: join(userHome, '.local/lib/sparekin/.installed-via'),
   };
   for (const file of [files.autostart, files.handler, files.command, files.marker, join(home, 'v1/state.json'), join(home, 'v1/device.pem')]) {
     await mkdir(join(file, '..'), {recursive: true});
     await writeFile(file, basename(file) === 'state.json' ? SYNTHETIC_DEVICE_STATE : file.endsWith('.installed-via') ? 'tarball\n' : file === files.command ? launcher(join(userHome, '.local'))
-      : file === files.autostart ? `[Desktop Entry]\nExec=${join(userHome, '.local/lib/faravan/faravan-tray')}\n`
-      : file === files.handler ? `[Desktop Entry]\nExec=${join(userHome, '.local/bin/faravan')} open-link %u\n` : 'x\n');
+      : file === files.autostart ? `[Desktop Entry]\nExec=${join(userHome, '.local/lib/sparekin/sparekin-tray')}\n`
+      : file === files.handler ? `[Desktop Entry]\nExec=${join(userHome, '.local/bin/sparekin')} open-link %u\n` : 'x\n');
   }
   const events = [];
   const device = (circles, leaveRequested = true) => ({
@@ -121,15 +121,15 @@ test('uninstall leaves circles first, then removes autostart, the command and th
   assert.match(result.out, /Asked the owner of Friends, Work to remove this computer/);
   assert.match(result.out, /Faravan is uninstalled\./);
   assert.deepEqual(m.events.filter(e => e.startsWith('run:')), [
-    ...['faravan-app.service', 'faravan-coordinator.service', 'faravan-tray.service'].flatMap(unit => [
+    ...['sparekin-app.service', 'sparekin-coordinator.service', 'sparekin-tray.service'].flatMap(unit => [
       'run:systemctl --user show -p LoadState --value ' + unit, 'run:systemctl --user cat ' + unit]),
-    'run:systemctl --user stop faravan-app.service faravan-coordinator.service faravan-tray.service', 'run:pkill -f ' + trayRegex(m.userHome),
-    'run:systemctl --user is-active --quiet faravan-app.service', 'run:systemctl --user is-active --quiet faravan-coordinator.service',
-    'run:systemctl --user is-active --quiet faravan-tray.service',
+    'run:systemctl --user stop sparekin-app.service sparekin-coordinator.service sparekin-tray.service', 'run:pkill -f ' + trayRegex(m.userHome),
+    'run:systemctl --user is-active --quiet sparekin-app.service', 'run:systemctl --user is-active --quiet sparekin-coordinator.service',
+    'run:systemctl --user is-active --quiet sparekin-tray.service',
     'run:pgrep -f ' + trayRegex(m.userHome),
     // The sandbox services are their own units, found by the channel's description after cleanup; none runs here.
     'run:systemctl --user list-units --all --plain --no-legend --type=service faravan-sbxd-*',
-    'run:systemctl --user disable faravan-app.service faravan-coordinator.service faravan-tray.service']);
+    'run:systemctl --user disable sparekin-app.service sparekin-coordinator.service sparekin-tray.service']);
 });
 
 // Two sandbox services run: this channel's (any sbx HOME it reached) and another channel's.
@@ -287,7 +287,7 @@ test('interactive uninstall decline keeps the exact data directory untouched', a
     assert.ok(result.out.includes('Type "yes" to continue: '));
     assert.ok(result.out.includes('Nothing changed.'));
     assert.match(result.out,/Faravan asks jobs running on this computer to stop before it removes the app/);
-    const dataRemoval = 'removes the data directory ' + JSON.stringify(m.home) + ' and all its contents, including the archive of your earlier version.';
+    const dataRemoval = 'removes the data directory ' + JSON.stringify(m.home) + ' and all its contents.';
     if (keepData) {
       assert.ok(!result.out.includes(m.home));
       assert.ok(!result.out.includes('all its contents'));
@@ -307,7 +307,7 @@ test('interactive uninstall decline quotes a selected path containing a quotatio
     device: {listCircles: noEffects}, inspectSandboxes: noEffects});
   assert.equal(result.code, 1);
   const [line] = result.out.split('\n');
-  assert.ok(line.includes('removes the data directory ' + JSON.stringify(m.home) + ' and all its contents, including the archive of your earlier version.'));
+  assert.ok(line.includes('removes the data directory ' + JSON.stringify(m.home) + ' and all its contents.'));
   assert.match(line, /Type "yes" to continue:/);
   assert.ok(!result.out.includes(m.home));
   assert.equal(await readFile(join(m.home, 'v1/state.json'), 'utf8'), SYNTHETIC_DEVICE_STATE);
@@ -483,9 +483,9 @@ test('a running app that refuses to leave a circle blocks uninstall', async t =>
 test('a package install is not touched: uninstall says how to remove it', async t => {
   const m = await machine(t);
   await rm(m.files.marker);
-  const result = await m.go(['--yes'], {device: m.device([]), installDir: '/usr/lib/faravan'});
+  const result = await m.go(['--yes'], {device: m.device([]), installDir: '/usr/lib/sparekin'});
   assert.equal(result.code, 0, result.err);
-  assert.match(result.out, /sudo apt remove faravan/);
+  assert.match(result.out, /sudo apt remove faravan sparekin/);
   assert.equal(await exists(m.files.command), true, 'a package manager owns /usr, and a stray user link is not ours');
 });
 
@@ -535,34 +535,35 @@ test('uninstall distinguishes a committed coordinator from a linked profile reco
   assert.equal(await dataDirectoryProblem(home, m.userHome), null);
 });
 
-test('macOS: a label-only login agent stays until its ownership can be verified', async t => {
+test('macOS: launch agents are unloaded and deleted, the login item is removed', async t => {
   const m = await machine(t, {platform: 'darwin'});
   const agents = join(m.userHome, 'Library/LaunchAgents');
   await mkdir(agents, {recursive: true});
-  for (const [name, label] of [['homebrew.mxcl.faravan.plist', 'homebrew.mxcl.faravan'], ['com.faravan.agent.plist', 'com.faravan.agent'], ['com.example.other.plist', 'com.example.other']]) {
+  for (const [name, label] of [['homebrew.mxcl.sparekin.plist', 'homebrew.mxcl.sparekin'], ['com.sparekin.agent.plist', 'com.sparekin.agent'], ['com.example.other.plist', 'com.example.other']]) {
     await writeFile(join(agents, name), launchAgentPlist(label));
   }
   const commands = [];
   const result = await m.go(['--yes', '--keep-data'], {device: m.device([]), run: answering(undefined, (c, a) => commands.push([c, ...a].join(' ')))});
-  assert.equal(result.code, 1, result.out);
-  assert.match(result.err, /ownership/);
-  assert.equal(await exists(join(agents, 'homebrew.mxcl.faravan.plist')), true, 'the Homebrew agent has a label this uninstall does not own');
-  assert.equal(await exists(join(agents, 'com.faravan.agent.plist')), true);
+  assert.equal(result.code, 0, result.err);
+  assert.equal(await exists(join(agents, 'homebrew.mxcl.sparekin.plist')), true, 'the Homebrew agent has a label this uninstall does not own');
+  assert.equal(await exists(join(agents, 'com.sparekin.agent.plist')), false);
   assert.equal(await exists(join(agents, 'com.example.other.plist')), true, 'someone else\'s agent stays');
-  assert.ok(!commands.includes('launchctl bootout gui/1000/com.faravan.agent'));
+  assert.ok(commands.includes('launchctl bootout gui/1000/com.sparekin.agent'));
+  assert.ok(commands.some(c => c.includes('delete login item "Sparekin"')));
+  assert.match(result.out, /brew uninstall --cask sparekin/);
 });
 
 test('Windows: the Run entry, the toast identity and the link handler are deleted from HKCU only', () => {
-  const owned = {units: [], tray: 'C:\\Faravan\\faravan-tray.exe', task: true, winRun: true, files: ['C:\\Startup\\Faravan.lnk'], kept: []};
+  const owned = {units: [], tray: 'C:\\Faravan\\sparekin-tray.exe', task: true, winRun: true, files: ['C:\\Startup\\Sparekin.lnk'], kept: []};
   const t = platformTargets({platform: 'win32', userHome: 'C:\\Users\\Rowan', env: {APPDATA: 'C:\\Users\\Rowan\\AppData\\Roaming'}, owned});
   const keys = t.unregisterCommands.filter(([c]) => c === 'reg').map(([, a]) => a[1]);
-  assert.deepEqual(keys, ['HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'HKCU\\Software\\Classes\\AppUserModelId\\Faravan.Desktop', 'HKCU\\Software\\Classes\\faravan', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce']);
+  assert.deepEqual(keys, ['HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'HKCU\\Software\\Classes\\AppUserModelId\\Sparekin.Desktop', 'HKCU\\Software\\Classes\\sparekin', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce']);
   assert.ok(keys.every(k => k.startsWith('HKCU\\')), 'never the machine hive');
   assert.match(t.files[0], /Startup/);
-  assert.ok(t.commands.some(([c, a]) => c === 'powershell.exe' && a.at(-1).includes("$_.Path -eq 'C:\\Faravan\\faravan-tray.exe'")), 'the tray is stopped by its own path, never by image name');
+  assert.ok(t.commands.some(([c, a]) => c === 'powershell.exe' && a.at(-1).includes("$_.Path -eq 'C:\\Faravan\\sparekin-tray.exe'")), 'the tray is stopped by its own path, never by image name');
   assert.ok(!t.commands.some(([c]) => c === 'taskkill'));
   const none = platformTargets({platform: 'win32', userHome: 'C:\\Users\\Rowan', env: {APPDATA: 'C:\\Users\\Rowan\\AppData\\Roaming'}});
-  assert.deepEqual([none.commands, none.files, none.unregisterCommands.filter(([c, a]) => c === 'schtasks' || a.includes('/v') && a.includes('Faravan'))], [[], [], []], 'with nothing proven to be this install\'s, no task, tray, login entry or shortcut is touched');
+  assert.deepEqual([none.commands, none.files, none.unregisterCommands.filter(([c, a]) => c === 'schtasks' || a.includes('/v') && a.includes('Sparekin'))], [[], [], []], 'with nothing proven to be this install\'s, no task, tray, login entry or shortcut is touched');
 });
 
 test('Windows: a failed stop is not proof; a tray that is still running at its own path blocks deletion', async t => {
@@ -594,9 +595,9 @@ test('Windows: once the tray reads back stopped, uninstall removes the program a
 test('tarball and checkout installs are told apart', async t => {
   const m = await machine(t);
   assert.equal((await installKind({installDir: m.files.tree})).kind, 'tarball');
-  assert.equal((await installKind({installDir: '/usr/lib/faravan'})).kind, 'apt');
-  assert.equal((await installKind({installDir: '/opt/homebrew/Cellar/faravan/0.1/libexec'})).kind, 'brew');
-  assert.equal((await installKind({installDir: '/home/dev/faravan'})).kind, 'checkout');
+  assert.equal((await installKind({installDir: '/usr/lib/sparekin'})).kind, 'apt');
+  assert.equal((await installKind({installDir: '/opt/homebrew/Cellar/sparekin/0.1/libexec'})).kind, 'brew');
+  assert.equal((await installKind({installDir: '/home/dev/federation'})).kind, 'checkout');
 });
 
 test('uninstall has help', () => {
@@ -666,7 +667,7 @@ test('--dry-run in words says what blocks it and still returns 0', async t => {
   assert.equal(result.code, 0, result.err);
   assert.match(result.out, /Dry run: nothing was changed\./);
   assert.match(result.out, /Blocked: This computer hosts Family/);
-  assert.match(result.out, /Would remove .*faravan-tray\.desktop/);
+  assert.match(result.out, /Would remove .*sparekin-tray\.desktop/);
   assert.deepEqual(m.events, []);
   assert.match(helpFor(['uninstall']), /--dry-run/);
 });
@@ -683,7 +684,7 @@ for (const platform of ['linux', 'darwin', 'win32']) {
         if (command === 'pgrep') return {code: 0};
       }, (command, args) => commands.push([command, ...args].join(' ')));
       const result = await m.go(['--yes'], {
-        device: m.device([]), run, channel: STABLE_CHANNEL, installDir: platform === 'darwin' ? join(m.userHome, 'Faravan.app/Contents/Resources/faravan') : m.files.tree,
+        device: m.device([]), run, channel: STABLE_CHANNEL, installDir: platform === 'darwin' ? join(m.userHome, 'Faravan.app/Contents/Resources/sparekin') : m.files.tree,
         hostedCoordinatorRecord: async () => null,
         stopV1Host: async () => { if (gate === 'coordinator') throw new Error('coordinator still running'); },
         cleanupBackend: {reapCleanup: async () => {}, cleanupStatus: () => ({state: gate === 'cleanup' ? 'pending' : 'clear'})},
@@ -722,7 +723,7 @@ test('a service still running after its stop blocks uninstall, so no file is del
   const run = answering(withUnits(m.userHome, (command, args) => args.includes('is-active') ? {code: 0} : command === 'systemctl' && args.includes('stop') ? {code: 1} : undefined));
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 1);
-  assert.match(result.err, /faravan-app\.service is still running/);
+  assert.match(result.err, /sparekin-app\.service is still running/);
   assert.match(result.err, /Nothing else was removed/);
   for (const path of [m.files.autostart, m.files.handler, m.files.command, m.files.tree, m.home]) assert.equal(await exists(path), true, path);
 });
@@ -732,7 +733,7 @@ test('a service whose state cannot be read blocks uninstall: no user bus is not 
   const run = answering(withUnits(m.userHome, (command, args) => args.includes('is-active') ? {code: 1} : undefined));
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 1);
-  assert.match(result.err, /faravan-coordinator\.service could not be checked/);
+  assert.match(result.err, /sparekin-coordinator\.service could not be checked/);
   assert.equal(await exists(m.home), true);
   assert.equal(await exists(m.files.command), true);
 });
@@ -746,7 +747,7 @@ test('a missing systemctl executable proves no ownership: the services are kept,
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 0, result.err);
   assert.deepEqual(seen.filter(line => /systemctl --user (stop|disable|is-active)/.test(line)), [], 'no service is stopped, disabled or read back');
-  assert.match(result.out, /Left in place: The service faravan-app\.service could not be read, so its owner is unknown/);
+  assert.match(result.out, /Left in place: The service sparekin-app\.service could not be read, so its owner is unknown/);
   assert.equal(await exists(m.home), false);
 });
 
@@ -792,12 +793,12 @@ test('macOS: a launch agent still loaded after bootout blocks uninstall', async 
   const m = await machine(t, {platform: 'darwin'});
   const agents = join(m.userHome, 'Library/LaunchAgents');
   await mkdir(agents, {recursive: true});
-  await writeFile(join(agents, 'com.faravan.agent.plist'), launchAgentPlist('com.faravan.agent'));
+  await writeFile(join(agents, 'com.sparekin.agent.plist'), launchAgentPlist('com.sparekin.agent'));
   const run = answering((command, args) => command === 'launchctl' && args.includes('bootout') ? {code: 5} : command === 'launchctl' ? {code: 0} : undefined);
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 1);
-  assert.match(result.err, /ownership|could not read.*Label|launch-agent Label/i);
-  assert.equal(await exists(join(agents, 'com.faravan.agent.plist')), true);
+  assert.match(result.err, /com\.sparekin\.agent is still loaded/);
+  assert.equal(await exists(join(agents, 'com.sparekin.agent.plist')), true);
   assert.equal(await exists(m.home), true);
 });
 
@@ -805,7 +806,7 @@ test('macOS: a failed bootout and a launchctl print that cannot answer still blo
   const m = await machine(t, {platform: 'darwin'});
   const agents = join(m.userHome, 'Library/LaunchAgents');
   await mkdir(agents, {recursive: true});
-  await writeFile(join(agents, 'com.faravan.agent.plist'), launchAgentPlist('com.faravan.agent'));
+  await writeFile(join(agents, 'com.sparekin.agent.plist'), launchAgentPlist('com.sparekin.agent'));
   const run = answering((command, args) => {
     if (command === 'launchctl' && args.includes('bootout')) return {code: 5, stdout: '', stderr: 'Boot-out failed: 5: Input/output error'};
     if (command === 'launchctl' && args.includes('print')) return {code: 5, stdout: '', stderr: 'Input/output error'};
@@ -813,51 +814,51 @@ test('macOS: a failed bootout and a launchctl print that cannot answer still blo
   });
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 1, result.out);
-  assert.match(result.err, /ownership|could not read.*Label|launch-agent Label/i);
-  assert.equal(await exists(join(agents, 'com.faravan.agent.plist')), true);
+  assert.match(result.err, /com\.sparekin\.agent could not be checked/);
+  assert.equal(await exists(join(agents, 'com.sparekin.agent.plist')), true);
   assert.equal(await exists(m.home), true, 'the data stays when the agent state is unknown');
 });
 
-test('macOS: a foreign launch-agent label is preserved even when its filename contains faravan', async t => {
+test('macOS: a foreign launch-agent label is preserved even when its filename contains sparekin', async t => {
   const m = await machine(t, {platform: 'darwin'});
   const agents = join(m.userHome, 'Library/LaunchAgents');
   await mkdir(agents, {recursive: true});
-  await writeFile(join(agents, 'com.faravan.wrapper.plist'), launchAgentPlist('com.faravan.actual'));
+  await writeFile(join(agents, 'com.sparekin.wrapper.plist'), launchAgentPlist('com.sparekin.actual'));
   const commands = [];
   const run = answering((command, args) => {
     if (command !== 'launchctl') return undefined;
     commands.push([command, ...args].join(' '));
     if (args[0] === 'bootout') return {code: 5, stdout: '', stderr: 'Boot-out failed'};
-    if (args[0] === 'print' && args[1] === 'gui/1000/com.faravan.actual') return {code: 0, stdout: 'service = com.faravan.actual', stderr: ''};
-    if (args[0] === 'print' && args[1] === 'gui/1000/com.faravan.wrapper') return {code: 113, stdout: '', stderr: 'Could not find service'};
+    if (args[0] === 'print' && args[1] === 'gui/1000/com.sparekin.actual') return {code: 0, stdout: 'service = com.sparekin.actual', stderr: ''};
+    if (args[0] === 'print' && args[1] === 'gui/1000/com.sparekin.wrapper') return {code: 113, stdout: '', stderr: 'Could not find service'};
     return undefined;
   });
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 0, result.err);
-  assert.equal(commands.some(command => command.includes('com.faravan.actual')), false);
-  assert.equal(await exists(join(agents, 'com.faravan.wrapper.plist')), true);
+  assert.equal(commands.some(command => command.includes('com.sparekin.actual')), false);
+  assert.equal(await exists(join(agents, 'com.sparekin.wrapper.plist')), true);
   assert.equal(await exists(m.files.tree), false);
 });
 
 test('macOS: a missing app plist does not hide its still-loaded known launch agent', async t => {
   const m = await machine(t, {platform: 'darwin'});
-  const plist = join(m.userHome, 'Library/LaunchAgents/com.faravan.agent.plist');
+  const plist = join(m.userHome, 'Library/LaunchAgents/com.sparekin.agent.plist');
   await mkdir(join(m.userHome, 'Library/LaunchAgents'), {recursive: true});
-  await writeFile(plist, launchAgentPlist('com.faravan.agent'));
+  await writeFile(plist, launchAgentPlist('com.sparekin.agent'));
   await rm(plist);
   const commands = [];
   const run = answering((command, args) => {
     if (command !== 'launchctl') return undefined;
     commands.push([command, ...args].join(' '));
     if (args[0] === 'bootout') return {code: 5, stdout: '', stderr: 'Service is still loaded'};
-    if (args[0] === 'print' && args[1] === 'gui/1000/com.faravan.agent') return {code: 0, stdout: 'service = com.faravan.agent', stderr: ''};
+    if (args[0] === 'print' && args[1] === 'gui/1000/com.sparekin.agent') return {code: 0, stdout: 'service = com.sparekin.agent', stderr: ''};
     return undefined;
   });
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 1, result.out);
-  assert.match(result.err, /ownership|could not read.*Label|launch-agent Label/i);
-  assert.ok(!commands.includes('launchctl bootout gui/1000/com.faravan.agent'));
-  assert.ok(commands.includes('launchctl print gui/1000/com.faravan.agent'));
+  assert.match(result.err, /com\.sparekin\.agent is still loaded/);
+  assert.ok(commands.includes('launchctl bootout gui/1000/com.sparekin.agent'));
+  assert.ok(commands.includes('launchctl print gui/1000/com.sparekin.agent'));
   assert.equal(await exists(plist), false, 'the fixture is absent before uninstall');
   assert.equal(await exists(m.files.tree), true, 'the runtime stays while the known agent is loaded');
   assert.equal(await exists(m.home), true, 'the data stays while the known agent is loaded');
@@ -867,7 +868,7 @@ test('macOS: an unreadable launch-agent Label makes the state unknown and blocks
   const m = await machine(t, {platform: 'darwin'});
   const agents = join(m.userHome, 'Library/LaunchAgents');
   await mkdir(agents, {recursive: true});
-  await writeFile(join(agents, 'com.faravan.agent.plist'), '<plist><dict><key>KeepAlive</key><true/></dict></plist>');
+  await writeFile(join(agents, 'com.sparekin.agent.plist'), '<plist><dict><key>KeepAlive</key><true/></dict></plist>');
   const commands = [];
   const run = answering((command, args) => {
     commands.push([command, ...args].join(' '));
@@ -876,7 +877,7 @@ test('macOS: an unreadable launch-agent Label makes the state unknown and blocks
   });
   const result = await m.go(['--yes'], {device: m.device([]), run});
   assert.equal(result.code, 1, result.out);
-  assert.match(result.err, /ownership|could not read.*Label|launch-agent Label/i);
+  assert.match(result.err, /could not read.*Label|launch-agent Label/i);
   assert.equal(commands.some(command => command.startsWith('launchctl ')), false, 'unknown Label prevents an unsafe stop attempt');
   assert.equal(await exists(m.files.tree), true);
   assert.equal(await exists(m.home), true);
@@ -884,19 +885,19 @@ test('macOS: an unreadable launch-agent Label makes the state unknown and blocks
 
 test('a tarball install is removed from the root it runs in, never from a default root under ~/.local', async t => {
   const m = await machine(t);
-  const custom = join(m.userHome, 'custom'), tree = join(custom, 'lib', 'faravan');
+  const custom = join(m.userHome, 'custom'), tree = join(custom, 'lib', 'sparekin');
   await mkdir(join(tree, 'runtime', 'bin'), {recursive: true});
   await mkdir(join(custom, 'bin'), {recursive: true});
   await writeFile(join(tree, '.installed-via'), 'tarball\n');
-  await writeFile(join(custom, 'bin', 'faravan'), launcher(custom));
-  await writeFile(join(custom, 'bin', 'faravan'), `#!/bin/sh\n# faravan-tarball-shim: ${custom}\nexec "${custom}/bin/faravan" "$@"\n`);
+  await writeFile(join(custom, 'bin', 'sparekin'), launcher(custom));
+  await writeFile(join(custom, 'bin', 'faravan'), `#!/bin/sh\n# faravan-tarball-shim: ${custom}\nexec "${custom}/bin/sparekin" "$@"\n`);
   const result = await m.go(['--yes'], {device: m.device([]), installDir: tree});
   assert.equal(result.code, 0, result.err);
-  for (const path of [tree, join(custom, 'bin', 'faravan'), join(custom, 'bin', 'faravan')]) assert.equal(await exists(path), false, path);
+  for (const path of [tree, join(custom, 'bin', 'sparekin'), join(custom, 'bin', 'faravan')]) assert.equal(await exists(path), false, path);
   for (const path of [m.files.command, m.files.tree]) assert.equal(await exists(path), true, 'a different install is not ours to remove: ' + path);
 });
 
-test('a tarball root comes from the install directory, and a directory outside lib/faravan has no root to remove', async t => {
+test('a tarball root comes from the install directory, and a directory outside lib/sparekin has no root to remove', async t => {
   const m = await machine(t);
   assert.deepEqual(await installKind({installDir: m.files.tree}), {kind: 'tarball', root: join(m.userHome, '.local')});
   const loose = join(m.userHome, 'loose');
@@ -925,42 +926,42 @@ test('apt uninstall removes owned portable leftovers and preserves app-style pro
   const customLine = `case ":$PATH:" in *":${custom}/bin:"*) ;; *) export PATH="${custom}/bin:$PATH" ;; esac`;
   const localLine = 'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac';
   for (const root of roots) {
-    await mkdir(join(root, 'lib', 'faravan', 'runtime', 'bin'), {recursive: true});
+    await mkdir(join(root, 'lib', 'sparekin', 'runtime', 'bin'), {recursive: true});
     await mkdir(join(root, 'bin'), {recursive: true});
-    await writeFile(join(root, 'lib', 'faravan', '.installed-via'), 'tarball\n');
-    await writeFile(join(root, 'bin', 'faravan'), launcher(root));
-    await writeFile(join(root, 'bin', 'faravan'), `#!/bin/sh\n# faravan-tarball-shim: ${root}\nexec "${root}/bin/faravan" "$@"\n`);
+    await writeFile(join(root, 'lib', 'sparekin', '.installed-via'), 'tarball\n');
+    await writeFile(join(root, 'bin', 'sparekin'), launcher(root));
+    await writeFile(join(root, 'bin', 'faravan'), `#!/bin/sh\n# faravan-tarball-shim: ${root}\nexec "${root}/bin/sparekin" "$@"\n`);
   }
   await writeFile(join(m.userHome, '.profile'), `before\n# Faravan command path\n${customLine}\nafter custom\n# Faravan command path\n${localLine}\nafter local\n`);
 
   const result = await m.go(['--yes'], {
-    device: m.device([]), installDir: '/usr/lib/faravan',
-    env: {FARAVAN_INSTALL_ROOT: custom},
+    device: m.device([]), installDir: '/usr/lib/sparekin',
+    env: {SPAREKIN_INSTALL_ROOT: custom},
   });
   assert.equal(result.code, 0, result.err);
   for (const root of roots) {
-    for (const path of [join(root, 'bin', 'faravan'), join(root, 'bin', 'faravan'), join(root, 'lib', 'faravan')])
+    for (const path of [join(root, 'bin', 'sparekin'), join(root, 'bin', 'faravan'), join(root, 'lib', 'sparekin')])
       assert.equal(await exists(path), false, path);
   }
   assert.equal(await readFile(join(m.userHome, '.profile'), 'utf8'), 'before\nafter custom\nafter local\n');
-  assert.match(result.out, /sudo apt remove faravan/);
+  assert.match(result.out, /sudo apt remove faravan sparekin/);
   assert.match(result.out, /apt repository files remain/);
-  assert.match(result.out, /faravan\.sources/);
-  assert.match(result.out, /faravan-archive-keyring\.gpg/);
+  assert.match(result.out, /sparekin\.sources/);
+  assert.match(result.out, /sparekin-archive-keyring\.gpg/);
 });
 
-test('uninstall finds an owned custom install from its PATH block when FARAVAN_INSTALL_ROOT is unset', async t => {
+test('uninstall finds an owned custom install from its PATH block when SPAREKIN_INSTALL_ROOT is unset', async t => {
   const m = await machine(t);
-  const custom = join(m.userHome, 'custom-install'), tree = join(custom, 'lib', 'faravan');
+  const custom = join(m.userHome, 'custom-install'), tree = join(custom, 'lib', 'sparekin');
   await mkdir(join(tree, 'runtime', 'bin'), {recursive: true});
   await mkdir(join(custom, 'bin'), {recursive: true});
   await writeFile(join(tree, '.installed-via'), 'tarball\n');
-  await writeFile(join(custom, 'bin', 'faravan'), launcher(custom));
-  await writeFile(join(custom, 'bin', 'faravan'), `#!/bin/sh\n# faravan-tarball-shim: ${custom}\nexec "${custom}/bin/faravan" "$@"\n`);
+  await writeFile(join(custom, 'bin', 'sparekin'), launcher(custom));
+  await writeFile(join(custom, 'bin', 'faravan'), `#!/bin/sh\n# faravan-tarball-shim: ${custom}\nexec "${custom}/bin/sparekin" "$@"\n`);
   await writeFile(join(m.userHome, '.profile'), `# Faravan command path\n# keep this note\ncase ":$PATH:" in *":${custom}/bin:"*) ;; *) export PATH="${custom}/bin:$PATH" ;; esac\n`);
-  const result = await m.go(['--yes'], {device: m.device([]), installDir: '/usr/lib/faravan', env: {}});
+  const result = await m.go(['--yes'], {device: m.device([]), installDir: '/usr/lib/sparekin', env: {}});
   assert.equal(result.code, 0, result.err);
-  for (const path of [tree, join(custom, 'bin', 'faravan'), join(custom, 'bin', 'faravan')]) assert.equal(await exists(path), false, path);
+  for (const path of [tree, join(custom, 'bin', 'sparekin'), join(custom, 'bin', 'faravan')]) assert.equal(await exists(path), false, path);
   assert.equal(await readFile(join(m.userHome, '.profile'), 'utf8'), '# keep this note\n');
 });
 
@@ -998,7 +999,7 @@ test('profile updates stage in the resolved target directory and rename over the
 
 test('dry-run lists the actual .new runtime staging path', async t => {
   const m = await machine(t);
-  const staged = join(m.userHome, '.local', 'lib', 'faravan.new');
+  const staged = join(m.userHome, '.local', 'lib', 'sparekin.new');
   await mkdir(staged);
   const plan = await uninstallPlan({home: m.home, userHome: m.userHome, installDir: m.files.tree, device: m.device([])});
   assert.ok(plan.install.remove.includes(staged));
@@ -1006,14 +1007,14 @@ test('dry-run lists the actual .new runtime staging path', async t => {
 
 async function previewLogin(t) {
   const m = await machine(t, {platform: 'darwin'});
-  const installDir = join(m.userHome, 'Preview.app/Contents/Resources/faravan');
+  const installDir = join(m.userHome, 'Preview.app/Contents/Resources/sparekin');
   await mkdir(join(installDir, 'lib'), {recursive: true});
   await writeFile(join(installDir, 'channel.json'), JSON.stringify({...STABLE_CHANNEL,
-    id: 'faravan', name: 'Faravan', dataFolder: 'Faravan',
-    bundleId: 'com.faravan.app', helperBundleId: 'com.faravan.app.notify',
-    launchAgentLabel: 'com.faravan.agent', linuxPrefix: 'faravan'}));
+    id: 'preview-test', name: 'Faravan Preview', dataFolder: '.faravan-preview-test',
+    bundleId: 'com.faravan.preview-test', helperBundleId: 'com.faravan.preview-test.notify',
+    launchAgentLabel: 'com.faravan.preview-test.agent', linuxPrefix: 'faravan-preview-test'}));
   const channel = channelIdentity(join(installDir, 'lib/channel-identity.mjs'));
-  const launcher = join(m.userHome, 'Preview.app/Contents/MacOS/faravan-launch');
+  const launcher = join(m.userHome, 'Preview.app/Contents/MacOS/sparekin-launch');
   const env = {FARAVAN_HOME: m.home};
   const agents = join(m.userHome, 'Library/LaunchAgents');
   await mkdir(agents, {recursive: true});
@@ -1032,7 +1033,7 @@ async function previewLogin(t) {
 
 test('macOS preview uninstall plans and cleans only the stopped exact current login label with read-back', async t => {
   const m = await previewLogin(t);
-  const foreign = ['com.other.agent', 'com.faravan.other-preview.agent'];
+  const foreign = ['com.sparekin.agent', 'com.faravan.other-preview.agent'];
   for (const label of foreign) await writeFile(join(m.agents, label + '.plist'), launchAgentPlist(label));
   const plan = await uninstallPlan({...m.options, keepData: true});
   assert.equal(plan.blocked, null);
@@ -1086,7 +1087,7 @@ test('macOS preview loaded login running this install\'s command and profile is 
   assert.equal(await exists(m.plist), false);
 });
 
-for (const [what, stdout] of [['another copy\'s launcher', m => printedJob(join(m.userHome, 'Other.app/Contents/MacOS/faravan-launch'), m.home)],
+for (const [what, stdout] of [['another copy\'s launcher', m => printedJob(join(m.userHome, 'Other.app/Contents/MacOS/sparekin-launch'), m.home)],
   ['another profile', m => printedJob(m.launcher, join(m.userHome, 'other-profile'))], ['an unparsable print', () => 'state = running']]) {
   test('macOS preview refuses to boot out a loaded login job with ' + what + ' even when the plist on disk is this install\'s', async t => {
     const m = await previewLogin(t);
@@ -1114,12 +1115,12 @@ test('a checkout uninstaller cannot unload the bundled app login agent after the
 test('macOS preview uninstall ignores a running stable tray and checks only its own bundle tray', async t => {
   const m = await previewLogin(t);
   const job = loadedLogin(m, printedJob(m.launcher, m.home), (command, args) =>
-    command === 'pgrep' && args[0] === '-x' && args[1] === 'faravan-tray' ? {code: 0, stdout: '1\n', stderr: ''} : undefined);
+    command === 'pgrep' && args[0] === '-x' && args[1] === 'sparekin-tray' ? {code: 0, stdout: '1\n', stderr: ''} : undefined);
   const result = await m.go({run: job.run});
   assert.equal(result.code, 0, result.err);
   const pgreps = job.commands.filter(command => command.startsWith('pgrep '));
   assert.ok(pgreps.length > 0);
-  assert.ok(pgreps.every(command => command.startsWith('pgrep -f ^') && command.includes('Preview\\.app/Contents/MacOS/faravan-tray')), pgreps.join('\n'));
+  assert.ok(pgreps.every(command => command.startsWith('pgrep -f ^') && command.includes('Preview\\.app/Contents/MacOS/sparekin-tray')), pgreps.join('\n'));
 });
 
 test('macOS preview uninstall still waits for its own bundle tray', async t => {
@@ -1147,7 +1148,7 @@ for (const mismatch of ['launcher', 'profile']) {
   test('macOS preview login refuses a different ' + mismatch + ' before cleanup', async t => {
     const m = await previewLogin(t);
     await writeFile(m.plist, generatedLaunchAgentPlist(
-      mismatch === 'launcher' ? join(m.userHome, 'Other.app/Contents/MacOS/faravan-launch') : m.launcher,
+      mismatch === 'launcher' ? join(m.userHome, 'Other.app/Contents/MacOS/sparekin-launch') : m.launcher,
       m.channel.launchAgentLabel,
       {FARAVAN_HOME: mismatch === 'profile' ? join(m.userHome, 'other-profile') : m.home}));
     const plan = await uninstallPlan({...m.options, keepData: true});
@@ -1372,23 +1373,23 @@ test('unreadable host configuration refuses uninstall before leaving circles', a
 async function twoCopies(t, uninstalling) {
   const m = await machine(t);
   const stableRoot = join(m.userHome, '.local'), previewRoot = join(m.userHome, '.preview');
-  await mkdir(join(previewRoot, 'lib/faravan'), {recursive: true});
-  await writeFile(join(previewRoot, 'lib/faravan/.installed-via'), 'tarball\n');
+  await mkdir(join(previewRoot, 'lib/sparekin'), {recursive: true});
+  await writeFile(join(previewRoot, 'lib/sparekin/.installed-via'), 'tarball\n');
   const own = uninstalling === 'stable' ? stableRoot : previewRoot, other = uninstalling === 'stable' ? previewRoot : stableRoot;
-  const wants = [join(m.userHome, '.config/systemd/user/default.target.wants/faravan-app.service'),
-    join(m.userHome, '.config/systemd/user/graphical-session.target.wants/faravan-tray.service')];
+  const wants = [join(m.userHome, '.config/systemd/user/default.target.wants/sparekin-app.service'),
+    join(m.userHome, '.config/systemd/user/graphical-session.target.wants/sparekin-tray.service')];
   for (const file of wants) { await mkdir(join(file, '..'), {recursive: true}); await writeFile(file, 'link\n'); }
-  await writeFile(m.files.autostart, `[Desktop Entry]\nExec=${join(other, 'lib/faravan/faravan-tray')}\n`);
-  await writeFile(m.files.handler, `[Desktop Entry]\nExec=${join(other, 'bin/faravan')} open-link %u\n`);
+  await writeFile(m.files.autostart, `[Desktop Entry]\nExec=${join(other, 'lib/sparekin/sparekin-tray')}\n`);
+  await writeFile(m.files.handler, `[Desktop Entry]\nExec=${join(other, 'bin/sparekin')} open-link %u\n`);
   const commands = [];
   const foreignUnits = (command, args) => {
     if (command !== 'systemctl') return undefined;
     if (args.includes('show')) return {code: 0, stdout: 'loaded\n', stderr: ''};
-    if (args.includes('cat')) return {code: 0, stdout: `[Service]\nExecStart=${join(other, 'lib/faravan/runtime/bin/node')} ${join(other, 'lib/faravan/lib/v1/resident.mjs')}\n`, stderr: ''};
+    if (args.includes('cat')) return {code: 0, stdout: `[Service]\nExecStart=${join(other, 'lib/sparekin/runtime/bin/node')} ${join(other, 'lib/sparekin/lib/v1/resident.mjs')}\n`, stderr: ''};
     return undefined;
   };
   const run = answering(foreignUnits, (command, args) => commands.push([command, ...args].join(' ')));
-  return {m, own, other, wants, commands, run, installDir: join(own, 'lib/faravan'), ownTray: join(own, 'lib/faravan/faravan-tray')};
+  return {m, own, other, wants, commands, run, installDir: join(own, 'lib/sparekin'), ownTray: join(own, 'lib/sparekin/sparekin-tray')};
 }
 
 for (const uninstalling of ['stable', 'preview']) {
@@ -1401,8 +1402,8 @@ for (const uninstalling of ['stable', 'preview']) {
       assert.ok(line.includes(c.ownTray.replace(/\./g, '\\.')), 'the tray is matched by this copy\'s own path only: ' + line);
     assert.ok(!c.commands.some(line => /^(pkill|pgrep) -x /.test(line)), 'never a tray matched by name');
     for (const file of [c.m.files.autostart, c.m.files.handler, ...c.wants]) assert.equal(await exists(file), true, file + ' belongs to the other copy');
-    assert.match(result.out, /Left in place: The service faravan-app\.service starts a program that is not part of this install/);
-    assert.match(result.out, /Left in place: .*faravan-tray\.desktop starts .*which is not part of this install/);
+    assert.match(result.out, /Left in place: The service sparekin-app\.service starts a program that is not part of this install/);
+    assert.match(result.out, /Left in place: .*sparekin-tray\.desktop starts .*which is not part of this install/);
   });
 }
 
@@ -1417,22 +1418,22 @@ test('services and autostart entries whose owner cannot be read are kept and rep
   assert.equal(result.code, 0, result.err);
   assert.deepEqual(commands.filter(line => /systemctl --user (stop|disable|is-active)/.test(line)), []);
   assert.equal(await exists(m.files.autostart), true, 'an unreadable autostart entry stays');
-  assert.match(result.out, /Left in place: The service faravan-tray\.service could not be read, so its owner is unknown/);
-  assert.match(result.out, /Left in place: .*faravan-tray\.desktop could not be read, so its owner is unknown/);
+  assert.match(result.out, /Left in place: The service sparekin-tray\.service could not be read, so its owner is unknown/);
+  assert.match(result.out, /Left in place: .*sparekin-tray\.desktop could not be read, so its owner is unknown/);
 });
 
 test('Windows: a resident task, login entry and shortcut of another copy are never ended, deleted or removed', async t => {
   const m = await machine(t, {platform: 'win32'});
-  const shortcut = join(m.userHome, 'AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/Faravan.lnk');
+  const shortcut = join(m.userHome, 'AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/Sparekin.lnk');
   await mkdir(join(shortcut, '..'), {recursive: true}); await writeFile(shortcut, 'lnk');
   const commands = [];
   const other = 'D:\\Other\\Faravan';
   const run = answering((command, args) => {
-    if (command === 'reg' && args[0] === 'query') return {code: 0, stdout: `    Faravan    REG_SZ    "${other}\\faravan-tray.exe"\n`, stderr: ''};
+    if (command === 'reg' && args[0] === 'query') return {code: 0, stdout: `    Sparekin    REG_SZ    "${other}\\sparekin-tray.exe"\n`, stderr: ''};
     if (command !== 'powershell.exe') return undefined;
     const script = args.at(-1);
     if (script.includes('exit 3')) return {code: 0, stdout: `powershell.exe -EncodedCommand ${Buffer.from("$layout = '" + other + "'", 'utf16le').toString('base64')}\n`, stderr: ''};
-    if (script.includes('CreateShortcut')) return {code: 0, stdout: other + '\\faravan-tray.exe\n', stderr: ''};
+    if (script.includes('CreateShortcut')) return {code: 0, stdout: other + '\\sparekin-tray.exe\n', stderr: ''};
     return undefined;
   }, (command, args) => commands.push([command, ...args].join(' ')));
   const result = await m.go(['--yes'], {device: m.device([]), run, env: {APPDATA: join(m.userHome, 'AppData/Roaming')}});
@@ -1441,7 +1442,7 @@ test('Windows: a resident task, login entry and shortcut of another copy are nev
   assert.equal(await exists(shortcut), true, 'the shortcut to the other copy stays');
   assert.ok(!commands.some(line => /^taskkill/.test(line)), 'no tray is ended by image name');
   assert.match(result.out, /Left in place: The Faravan-resident task runs a different install/);
-  assert.match(result.out, /Left in place: The Faravan login entry starts .*which is not part of this install/);
+  assert.match(result.out, /Left in place: The Sparekin login entry starts .*which is not part of this install/);
 });
 
 test('Windows: a task whose definition cannot be read is kept and never ended', async t => {

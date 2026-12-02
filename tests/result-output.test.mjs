@@ -12,13 +12,13 @@ async function archive(t,files){
  return execFileSync('tar',['-czf','-','.'],{cwd:dir});
 }
 test('report result returns Markdown, bounded file previews and URLs only from output directory',async t=>{
- const bytes=await archive(t,{'faravan-output/report.md':'# Rain gardens\n\nSources and limits.','faravan-output/data.csv':'a,b\n1,2'});
+ const bytes=await archive(t,{'sparekin-output/report.md':'# Rain gardens\n\nSources and limits.','sparekin-output/data.csv':'a,b\n1,2'});
  const view=resultOutputView({bytes,output:{kind:'message'},transcript:JSON.stringify({type:'result',result:'# Rain gardens\n\nSources and limits.'}),digest:'test',circle:'c'});
  assert.equal(view.format,'message');assert.equal(view.message.markdown,'# Rain gardens\n\nSources and limits.');
- assert.deepEqual(view.files.map(x=>x.path),['faravan-output/data.csv','faravan-output/report.md']);
+ assert.deepEqual(view.files.map(x=>x.path),['sparekin-output/data.csv','sparekin-output/report.md']);
  assert.equal(view.files[0].text,'a,b\n1,2');assert.match(view.files[0].url,/\/file\?/);
  assert.equal(readOutputFile(bytes,'scratch.txt'),null);assert.equal(readOutputFile(bytes,'../report.md'),null);
- assert.equal(readOutputFile(bytes,'faravan-output/data.csv').bytes.toString(),'a,b\n1,2');
+ assert.equal(readOutputFile(bytes,'sparekin-output/data.csv').bytes.toString(),'a,b\n1,2');
 });
 test('an answer needs no report file or attachment; missing final text is explicit',async t=>{
  const bytes=await archive(t,{});
@@ -37,7 +37,7 @@ test('final text excludes tool output and uses the last assistant result',()=>{
 });
 
 test('invalid UTF-8 is treated as a file, not expanded into text previews',async t=>{
- const bytes=await archive(t,{'faravan-output/data.bin':Buffer.alloc(100000,255)});
+ const bytes=await archive(t,{'sparekin-output/data.bin':Buffer.alloc(100000,255)});
  const view=resultOutputView({bytes,output:{kind:'files'}});
  assert.equal(view.files[0].text,undefined);
 });
@@ -48,12 +48,12 @@ test('failed result envelopes and interim Codex phases cannot replace a final as
 });
 
 test('a compressible file above the preview size cap cannot hide the final message',async t=>{
- const bytes=await archive(t,{'faravan-output/large.csv':Buffer.alloc(20*1024*1024,65)});
+ const bytes=await archive(t,{'sparekin-output/large.csv':Buffer.alloc(20*1024*1024,65)});
  const view=resultOutputView({bytes,output:{kind:'message'},transcript:JSON.stringify({type:'result',result:'# Final answer'})});
  assert.equal(view.message.markdown,'# Final answer');assert.equal(view.files[0].download_only,true);assert.equal(view.files[0].text,undefined);
 });
 test('preview entry-count limits preserve the answer and offer the original files for download',async t=>{
- const files=Object.fromEntries(Array.from({length:2001},(_,i)=>['faravan-output/file-'+i+'.txt','a']));
+ const files=Object.fromEntries(Array.from({length:2001},(_,i)=>['sparekin-output/file-'+i+'.txt','a']));
  const bytes=await archive(t,files);
  const view=resultOutputView({bytes,output:{kind:'message'},transcript:JSON.stringify({type:'result',result:'Still here'})});
  assert.equal(view.message.markdown,'Still here');assert.equal(view.download_only,true);assert.match(view.warning,/preview|download/i);
@@ -61,27 +61,27 @@ test('preview entry-count limits preserve the answer and offer the original file
 
 test('typed whole-result downloads reject files outside the output folder',async t=>{
  const {prepareResultDownload}=await import('../lib/v1/result-download.mjs');
- const bytes=await archive(t,{'faravan-output/visible.txt':'ok','unexpected.js':'bad'});
- await assert.rejects(prepareResultDownload(bytes,{mediaType:'application/gzip',requiredRoot:'faravan-output'}),{code:'path_traversal'});
+ const bytes=await archive(t,{'sparekin-output/visible.txt':'ok','unexpected.js':'bad'});
+ await assert.rejects(prepareResultDownload(bytes,{mediaType:'application/gzip',requiredRoot:'sparekin-output'}),{code:'path_traversal'});
 });
 test('a typed result exceeding ZIP file-count limits downloads its validated original archive',async t=>{
  const {prepareResultDownload}=await import('../lib/v1/result-download.mjs');
- const bytes=await archive(t,{'faravan-output/a.txt':'a','faravan-output/b.txt':'b'});
- const download=await prepareResultDownload(bytes,{mediaType:'application/gzip',requiredRoot:'faravan-output',maxFiles:1});
+ const bytes=await archive(t,{'sparekin-output/a.txt':'a','sparekin-output/b.txt':'b'});
+ const download=await prepareResultDownload(bytes,{mediaType:'application/gzip',requiredRoot:'sparekin-output',maxFiles:1});
  assert.equal(download.contentType,'application/gzip');assert.match(download.filename,/\.tar\.gz$/);assert.deepEqual(download.bytes,bytes);
 });
 
 test('typed output previews reject hidden root entries rather than hiding them',async t=>{
- const bytes=await archive(t,{'faravan-output/visible.txt':'ok','hidden.js':'bad'});
+ const bytes=await archive(t,{'sparekin-output/visible.txt':'ok','hidden.js':'bad'});
  assert.throws(()=>resultOutputView({bytes,output:{kind:'message'}}),{code:'path_traversal'});
 });
 
 test('a typed result never advertises or serves a raster beyond the decoded pixel budget',async t=>{
  const {pngOf}=await import('./helpers/raster-fixtures.mjs');
- const bytes=await archive(t,{'faravan-output/bomb.png':pngOf(12000,12000),'faravan-output/ok.png':pngOf(32,32)});
+ const bytes=await archive(t,{'sparekin-output/bomb.png':pngOf(12000,12000),'sparekin-output/ok.png':pngOf(32,32)});
  const view=resultOutputView({bytes,output:{kind:'message'}});
  assert.equal(view.files.find(f=>f.path.endsWith('bomb.png')).preview,undefined);
- assert.equal(readOutputFile(bytes,'faravan-output/bomb.png').media_type,undefined);
+ assert.equal(readOutputFile(bytes,'sparekin-output/bomb.png').media_type,undefined);
  assert.deepEqual(view.files.find(f=>f.path.endsWith('ok.png')).preview.width,32);
 });
 
@@ -131,7 +131,7 @@ test('last valid final survives malformed records, tools, users, commentary and 
  assert.equal(finalMessage(jsonLines(excluded)),'');
 });
 
-for(const root of ['faravan-output','faravan-output']) {
+for(const root of ['faravan-output','sparekin-output']) {
  test('mixed transcript preserves typed preview and download boundaries for '+root,async t=>{
   const path=root+'/answer.md',bytes=await archive(t,{[path]:'# File answer'});
   const transcript=jsonLines([...malformedFinalRecords,

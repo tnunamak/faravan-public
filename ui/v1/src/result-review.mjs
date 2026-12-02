@@ -27,8 +27,8 @@ export function reviewNotePrompt(notes) {
   return 'Please make these changes:\n\n'+notes.map(note=>`- ${note.path} (${note.side} line ${note.line}): ${note.text.trim().slice(0,2000)}`).join('\n');
 }
 // Local review preferences may be unavailable in private browsing. Reading code must still work.
-export function readReview(storage,key) {try {const data=JSON.parse(storage?.getItem('faravan.review.'+key)??'{}');return {viewed:data.viewed===true,notes:Array.isArray(data.notes)?data.notes.filter(n=>n&&typeof n.text==='string'&&n.text.length<=2000&&Number.isInteger(n.line)&&n.line>0&&['old','new'].includes(n.side)).slice(0,50):[]};}catch{return {viewed:false,notes:[]};}}
-export function writeReview(storage,key,value) {try{if(!storage)return false;storage.setItem('faravan.review.'+key,JSON.stringify(value));return true;}catch{return false;}}
+export function readReview(storage,key) {try {const data=JSON.parse(storage?.getItem('sparekin.review.'+key)??'{}');return {viewed:data.viewed===true,notes:Array.isArray(data.notes)?data.notes.filter(n=>n&&typeof n.text==='string'&&n.text.length<=2000&&Number.isInteger(n.line)&&n.line>0&&['old','new'].includes(n.side)).slice(0,50):[]};}catch{return {viewed:false,notes:[]};}}
+export function writeReview(storage,key,value) {try{if(!storage)return false;storage.setItem('sparekin.review.'+key,JSON.stringify(value));return true;}catch{return false;}}
 
 export function splitRows(rows) {
   const pairs=[];

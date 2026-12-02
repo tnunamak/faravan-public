@@ -9,7 +9,7 @@ import {createSyntheticPace50Source} from './pace50-synthetic-source.mjs';
 import {isGitCandidateScript} from '../../lib/git-candidate.mjs';
 const {home,root,name}=JSON.parse(process.argv[2]);
 const isolatedHome=join(root,name+'-process-home');
-for(const [key,value] of Object.entries({HOME:isolatedHome,FARAVAN_HOME:home,CODEX_HOME:join(isolatedHome,'.codex'),CLAUDE_CONFIG_DIR:join(isolatedHome,'.claude')}))assert.equal(process.env[key],value,key+' must be synthetic');
+for(const [key,value] of Object.entries({HOME:isolatedHome,SPAREKIN_HOME:home,CODEX_HOME:join(isolatedHome,'.codex'),CLAUDE_CONFIG_DIR:join(isolatedHome,'.claude')}))assert.equal(process.env[key],value,key+' must be synthetic');
 const backend=syntheticBackend(root),start=backend.start;
 backend.start=async(handle,opts={})=>{
  if(handle._sourcePreparation||isGitCandidateScript(handle._entrypoint)||handle._entrypoint==='codex login status')return start(handle,opts);

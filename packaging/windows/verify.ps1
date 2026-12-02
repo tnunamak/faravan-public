@@ -205,7 +205,7 @@ function Assert-Payload($Build) {
     try {
         foreach ($entry in $archive.Entries) {
             $entryName = $entry.FullName.Replace('\', '/')
-            if ($entryName -notmatch '^(app/|faravan-tray\.exe$|faravan\.exe$|faravan\.cmd$|faravan\.cmd$)' -or $entryName.EndsWith('/')) { continue }
+            if ($entryName -notmatch '^(app/|sparekin-tray\.exe$|faravan\.exe$|faravan\.cmd$|sparekin\.cmd$)' -or $entryName.EndsWith('/')) { continue }
             $target = [IO.Path]::GetFullPath((Join-Path $package.InstallLocation $entryName))
             if (-not $target.StartsWith($package.InstallLocation.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'MSIX payload path escapes package.' }
             $stream = $entry.Open()
@@ -334,10 +334,10 @@ try {
     if ($Phase -eq 'Baseline') {
         Invoke-Check 'WIN-01' {
             if (@(Get-AppxPackage -Name $config.packageName).Count) { throw 'Baseline requires no previous Faravan package.' }
-            foreach ($name in @('FARAVAN_HOME','FARAVAN_HOME','FARAVAN_COORDINATOR_HOME','FARAVAN_COORDINATOR_HOME','FARAVAN_SBX_BIN')) {
+            foreach ($name in @('FARAVAN_HOME','SPAREKIN_HOME','FARAVAN_COORDINATOR_HOME','SPAREKIN_COORDINATOR_HOME','SPAREKIN_SBX_BIN')) {
                 if ([Environment]::GetEnvironmentVariable($name)) { throw "Baseline must not override $name" }
             }
-            foreach ($path in @('.faravan','.faravan','.faravan-preview','.waspflow\faravan')) {
+            foreach ($path in @('.faravan','.sparekin','.faravan-preview','.waspflow\federation')) {
                 if (Test-Path -LiteralPath (Join-Path $env:USERPROFILE $path)) { throw "Baseline has existing state: $path" }
             }
             $state.windows | ConvertTo-Json
@@ -442,14 +442,14 @@ try {
             # Use saved absolute paths only; the app and runtime have now been removed.
             Assert-RetainedInventory -Inventory $state.uninstallRetainedInventory
             if (@(Get-AppxPackage -Name $config.packageName).Count) { throw 'Package remains registered.' }
-            foreach ($key in @('HKCU:\Software\Classes\faravan','HKCU:\Software\Classes\faravan','HKCU:\Software\Classes\AppUserModelId\Faravan.Desktop')) {
+            foreach ($key in @('HKCU:\Software\Classes\faravan','HKCU:\Software\Classes\sparekin','HKCU:\Software\Classes\AppUserModelId\Sparekin.Desktop')) {
                 if (Test-Path $key) { throw "Leftover registration: $key" }
             }
-            foreach ($entry in @(@('Run','Faravan'), @('RunOnce','FaravanSetup'))) {
+            foreach ($entry in @(@('Run','Sparekin'), @('RunOnce','SparekinSetup'))) {
                 $key = Get-ItemProperty ('HKCU:\Software\Microsoft\Windows\CurrentVersion\' + $entry[0]) -ErrorAction SilentlyContinue
                 if ($key -and $key.PSObject.Properties[$entry[1]]) { throw 'Leftover startup registry value.' }
             }
-            $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Faravan.lnk'
+            $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Sparekin.lnk'
             if (Test-Path -LiteralPath $startup) { throw 'Startup shortcut remains.' }
             $running = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($package.InstallLocation.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) })
             if ($running.Count) { throw 'Installed processes remain after uninstall.' }

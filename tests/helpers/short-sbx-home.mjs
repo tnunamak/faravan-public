@@ -5,7 +5,7 @@ import {mkdtempSync} from 'node:fs';
 import {join} from 'node:path';
 import {removeFixtureHome, trustedShortBase} from './test-home-directory.mjs';
 
-if (!process.env.FARAVAN_SBX_HOME && !process.env.FARAVAN_SBX_HOME) {
+if (!process.env.FARAVAN_SBX_HOME && !process.env.SPAREKIN_SBX_HOME) {
   const base = process.env.FARAVAN_SBX_SHORT_HOME_BASE;
   const home = mkdtempSync(trustedShortBase(base) ? join(base, 's') : '/tmp/sx-');
   process.env.FARAVAN_SBX_HOME = home;

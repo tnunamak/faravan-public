@@ -39,13 +39,13 @@ func TestRuntimeLocksArePerHome(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			privateRuntimeDir(t, t.TempDir())
 			first, second := t.TempDir(), t.TempDir()
-			t.Setenv("FARAVAN_HOME", first)
+			t.Setenv("SPAREKIN_HOME", first)
 			acquireHomeRuntimeLock(t, name)
 			requireHomeRuntimeLockHeld(t, name)
-			t.Setenv("FARAVAN_HOME", second)
+			t.Setenv("SPAREKIN_HOME", second)
 			acquireHomeRuntimeLock(t, name)
 			requireHomeRuntimeLockHeld(t, name)
-			t.Setenv("FARAVAN_HOME", first)
+			t.Setenv("SPAREKIN_HOME", first)
 			requireHomeRuntimeLockHeld(t, name)
 		})
 	}
@@ -64,10 +64,10 @@ func TestRuntimeLocksCanonicalizeHome(t *testing.T) {
 	for _, name := range []string{"tray.lock", "app-launch.lock"} {
 		t.Run(name, func(t *testing.T) {
 			privateRuntimeDir(t, t.TempDir())
-			t.Setenv("FARAVAN_HOME", home)
+			t.Setenv("SPAREKIN_HOME", home)
 			acquireHomeRuntimeLock(t, name)
 			for _, equivalent := range []string{relative, home + "/", home + "/child/..", "./" + relative} {
-				t.Setenv("FARAVAN_HOME", equivalent)
+				t.Setenv("SPAREKIN_HOME", equivalent)
 				requireHomeRuntimeLockHeld(t, name)
 			}
 		})
@@ -76,7 +76,7 @@ func TestRuntimeLocksCanonicalizeHome(t *testing.T) {
 
 func TestRuntimeLocksDefaultHomeIsSingleton(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("FARAVAN_HOME", "")
+	t.Setenv("SPAREKIN_HOME", "")
 	privateRuntimeDir(t, t.TempDir())
 	for _, name := range []string{"tray.lock", "app-launch.lock"} {
 		acquireHomeRuntimeLock(t, name)
@@ -86,7 +86,7 @@ func TestRuntimeLocksDefaultHomeIsSingleton(t *testing.T) {
 
 func TestAppLaunchWaitUsesHomeLock(t *testing.T) {
 	privateRuntimeDir(t, t.TempDir())
-	t.Setenv("FARAVAN_HOME", t.TempDir())
+	t.Setenv("SPAREKIN_HOME", t.TempDir())
 	acquireHomeRuntimeLock(t, "app-launch.lock")
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
@@ -96,7 +96,7 @@ func TestAppLaunchWaitUsesHomeLock(t *testing.T) {
 		}
 		t.Fatalf("same home launch must wait: %v", err)
 	}
-	t.Setenv("FARAVAN_HOME", t.TempDir())
+	t.Setenv("SPAREKIN_HOME", t.TempDir())
 	otherCtx, otherCancel := context.WithTimeout(context.Background(), time.Second)
 	defer otherCancel()
 	unlock, err := waitAppLaunchLock(otherCtx)
@@ -109,11 +109,11 @@ func TestAppLaunchWaitUsesHomeLock(t *testing.T) {
 func TestRuntimeLockReleaseKeepsStablePrivateFile(t *testing.T) {
 	dir, home := t.TempDir(), t.TempDir()
 	privateRuntimeDir(t, dir)
-	t.Setenv("FARAVAN_HOME", home)
+	t.Setenv("SPAREKIN_HOME", home)
 	for _, name := range []string{"tray.lock", "app-launch.lock"} {
 		unlock := acquireHomeRuntimeLock(t, name)
 		key := sha256.Sum256([]byte(home))
-		path := filepath.Join(dir, fmt.Sprintf("faravan-%s-%x", name, key[:8]))
+		path := filepath.Join(dir, fmt.Sprintf("sparekin-%s-%x", name, key[:8]))
 		before, err := os.Lstat(path)
 		if err != nil {
 			t.Fatal(err)

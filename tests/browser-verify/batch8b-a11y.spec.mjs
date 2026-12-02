@@ -9,7 +9,7 @@ test.beforeAll(async () => { harness = await startHarness(); });
 test.afterAll(async () => { await harness?.stop(); });
 
 async function open(page, hash) {
-  await page.addInitScript(circleId => { localStorage.setItem('faravan-compose-circle', circleId); }, circle.id);
+  await page.addInitScript(circleId => { localStorage.setItem('sparekin-compose-circle', circleId); }, circle.id);
   await page.route('**/api/circles', r => r.fulfill({json: [circle]}));
   await page.route('**/api/circles/*/compose', r => r.fulfill({json: {networked: true, host: {label: 'Ana’s MacBook', reachable: true}, lenders: []}}));
   await page.goto((await harness.link('owner')) + hash);

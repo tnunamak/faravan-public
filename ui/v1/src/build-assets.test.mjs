@@ -15,7 +15,7 @@ test('recovery phone overrides follow base layout without duplicate cards', asyn
 
 // App code and fonts stay bundled under a strict CSP; public icons are copied as static files.
 test('fonts and the icon sprite are inlined into app.css and app.mjs', async (t) => {
-  const outDir = await mkdtemp(join(tmpdir(), 'faravan-ui-assets-'));
+  const outDir = await mkdtemp(join(tmpdir(), 'sparekin-ui-assets-'));
   t.after(() => rm(outDir, {recursive: true, force: true}));
   await build(mergeConfig(config, {
     logLevel: 'silent', configFile: false,

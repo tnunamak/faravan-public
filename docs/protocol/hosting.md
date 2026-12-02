@@ -1,6 +1,6 @@
 # Hosting a v1 circle
 
-Run `faravan host` (or `node bin/faravan host` from a checkout).
+Run `faravan host` (or `node bin/sparekin host` from a checkout).
 Hosting uses v1; the preview shared-token runtime has been retired.
 
 ## Local owner and server
@@ -39,7 +39,7 @@ loopback listener. They do not provide device-key pinning through the provider.
 
 ## Re-running and recovery
 
-Re-run `faravan host` to retain the circle id, owner/root keys, local
+Re-run `sparekin host` to retain the circle id, owner/root keys, local
 database, roster history, jobs and approvals, and get a new invitation.
 A running managed server is reused; a stopped one is started. Local
 provisioning reopens and checks an existing database instead of replacing
@@ -59,9 +59,9 @@ actions. Retain the saved state if cleanup remains unconfirmed. Legacy exposure
 records require review before migration. Faravan keeps the records and credentials
 in place when it cannot establish ownership through Gozar.
 
-Coordinator state defaults to `~/.faravan/coordinator`; owner state
-defaults to `~/.faravan/v1`. Keep both private and back up the root key
-securely. `FARAVAN_COORDINATOR_HOME` and `FARAVAN_HOME` allow separate
+Coordinator state defaults to `~/.sparekin/coordinator`; owner state
+defaults to `~/.sparekin/v1`. Keep both private and back up the root key
+securely. `SPAREKIN_COORDINATOR_HOME` and `SPAREKIN_HOME` allow separate
 local instances. A v0 host directory is never converted in place; preserve
 it and choose a new coordinator home for v1.
 
@@ -74,8 +74,8 @@ Inviting does not turn on lending. Approve enrollment with
 
 `faravan circle create https://queue.example --name Friends` creates
 locally and prints the provisioning step when the server is unreachable.
-On the server, run `faravan-coordinator --v1-provision FILE`, then start
-with the matching `FARAVAN_COORDINATOR_V1_ORIGIN`.
+On the server, run `sparekin-coordinator --v1-provision FILE`, then start
+with the matching `SPAREKIN_COORDINATOR_V1_ORIGIN`.
 The server accepts only the v1 protocol.
 Old shared-token and unsigned roster settings do not enable preview routes.
 
@@ -99,7 +99,7 @@ never imports an old roster, signs a new envelope or executes a job.
 Back up the old host and member directories, including keys, jobs and results.
 The app leaves old member configuration unchanged. Hosting refuses an old
 host configuration instead of interpreting its keys or queue as v1.
-Choose a separate private directory with `FARAVAN_COORDINATOR_HOME`, then
+Choose a separate private directory with `SPAREKIN_COORDINATOR_HOME`, then
 run `faravan host` to create a new circle and send new invitations.
 Members join and approve devices through the v1 flow; no old membership or
 job is imported. Keep outstanding recovery bound to the original circle.
@@ -114,7 +114,7 @@ lender and security references.
 ## Many circles on one coordinator (R1)
 
 One coordinator process can serve several circles on one origin. Add each circle with
-`faravan-coordinator --v1-provision-circle <provision.json>`; it is stored in
+`sparekin-coordinator --v1-provision-circle <provision.json>`; it is stored in
 `<coordinator home>/v1/circles/<circle id>/` with its own `coordinator.sqlite` and `blobs/`. The
 provision file may carry `quotas` (the store's limit names, for example `circleBytes`), fixed when the
 circle is added. The coordinator picks a circle by the id in `/v1/circles/<id>/...`; an unknown id answers

@@ -1,6 +1,6 @@
 import './helpers/no-browser.mjs';
 // Proves the two credential/state hygiene claims required by the 2026-07-20
-// decision note ("Personal credentials must never cross into faravan",
+// decision note ("Personal credentials must never cross into federation",
 // and independent Waspflow sbx state/profile separation, §1 and §3).
 //
 // This file imports lib/docker-backend.mjs, owned by a parallel
@@ -77,20 +77,20 @@ test('sanitizedEnv strips *_API_KEY/*_TOKEN patterns generically, not just the n
   assert.equal(Object.hasOwn(cleaned, 'SOME_RANDOM_TOKEN'), false);
 });
 
-test('_internal.sbxHome() honors FARAVAN_SBX_HOME and differs from the real HOME by default', skip, () => {
+test('_internal.sbxHome() honors SPAREKIN_SBX_HOME and differs from the real HOME by default', skip, () => {
   assert.equal(typeof backend._internal?.sbxHome, 'function', 'expected an exported _internal.sbxHome() function');
 
   const defaultHome = backend._internal.sbxHome();
   assert.notEqual(defaultHome, homedir(), 'even the default Waspflow sbx home must not equal the real user HOME');
 
-  const wfSbxHome = join(tmpdir(), 'faravan-sbx-home-hygiene-test');
-  const previous = process.env.FARAVAN_SBX_HOME;
-  process.env.FARAVAN_SBX_HOME = wfSbxHome;
+  const wfSbxHome = join(tmpdir(), 'sparekin-sbx-home-hygiene-test');
+  const previous = process.env.SPAREKIN_SBX_HOME;
+  process.env.SPAREKIN_SBX_HOME = wfSbxHome;
   try {
     assert.equal(backend._internal.sbxHome(), wfSbxHome, '_internal.sbxHome() must honor the override env var');
   } finally {
-    if (previous === undefined) delete process.env.FARAVAN_SBX_HOME;
-    else process.env.FARAVAN_SBX_HOME = previous;
+    if (previous === undefined) delete process.env.SPAREKIN_SBX_HOME;
+    else process.env.SPAREKIN_SBX_HOME = previous;
   }
 });
 
@@ -115,10 +115,10 @@ esac
   await chmod(stubPath, 0o755);
 
   const wfSbxHome = '/tmp/wf-sbx-hygiene-test';
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  const previousHome = process.env.FARAVAN_SBX_HOME;
-  process.env.FARAVAN_SBX_BIN = stubPath;
-  process.env.FARAVAN_SBX_HOME = wfSbxHome;
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  const previousHome = process.env.SPAREKIN_SBX_HOME;
+  process.env.SPAREKIN_SBX_BIN = stubPath;
+  process.env.SPAREKIN_SBX_HOME = wfSbxHome;
   try {
     const backendInstance = new backend.DockerSbxBackend();
     const report = await backendInstance.probeCapabilities({ platformName: 'darwin', sbxHomePath: wfSbxHome, userHome: homedir(), realpathPath: path => path === `${wfSbxHome}/Library/Keychains` || path === `${homedir()}/Library/Keychains` ? `${homedir()}/Library/Keychains` : null });
@@ -126,10 +126,10 @@ esac
     assert.match(report.version, new RegExp(`HOME=${wfSbxHome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), 'the child process must see the Waspflow-owned sbx home, not the real HOME, and it must differ from the real user HOME');
     assert.doesNotMatch(report.version, new RegExp(`HOME=${homedir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
-    if (previousHome === undefined) delete process.env.FARAVAN_SBX_HOME;
-    else process.env.FARAVAN_SBX_HOME = previousHome;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
+    if (previousHome === undefined) delete process.env.SPAREKIN_SBX_HOME;
+    else process.env.SPAREKIN_SBX_HOME = previousHome;
     await rm(stubDir, { recursive: true, force: true });
   }
 });
@@ -138,8 +138,8 @@ test('sbx child env interposes a no-op xdg-open so login flows cannot pop the de
   // Live finding 2026-07-22: `sbx login` device flows auto-launched Chrome on
   // the host every time a flow started; auth URLs belong in the Faravan UI.
   const wfSbxHome = await mkdtemp(join(tmpdir(), 'wf-sbx-nobrowser-'));
-  const previous = process.env.FARAVAN_SBX_HOME;
-  process.env.FARAVAN_SBX_HOME = wfSbxHome;
+  const previous = process.env.SPAREKIN_SBX_HOME;
+  process.env.SPAREKIN_SBX_HOME = wfSbxHome;
   try {
     const env = backend.sbxChildEnv();
     assert.equal(env.BROWSER, 'true', 'BROWSER must point at a no-op for CLIs that honor it');
@@ -149,8 +149,8 @@ test('sbx child env interposes a no-op xdg-open so login flows cannot pop the de
     assert.equal(result.status, 0, 'the xdg-open shim must exist, be executable, and succeed silently');
     assert.equal((result.stdout || '').trim(), '', 'the shim must not write to stdout');
   } finally {
-    if (previous === undefined) delete process.env.FARAVAN_SBX_HOME;
-    else process.env.FARAVAN_SBX_HOME = previous;
+    if (previous === undefined) delete process.env.SPAREKIN_SBX_HOME;
+    else process.env.SPAREKIN_SBX_HOME = previous;
     await rm(wfSbxHome, { recursive: true, force: true });
   }
 });

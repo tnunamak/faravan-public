@@ -147,8 +147,8 @@ test('a phone pairs through the app, stays paired across a restart, and never re
 
   // A phone cookie is not a local session, on either name.
   const value = phone.split('=')[1];
-  const instance = phone.split('=')[0].replace('faravan_phone_', '');
-  for (const cookie of [phone, 'faravan_local_session_' + instance + '=' + value])
+  const instance = phone.split('=')[0].replace('sparekin_phone_', '');
+  for (const cookie of [phone, 'sparekin_local_session_' + instance + '=' + value])
     await api(app, '/api/status', {token: null, headers: {cookie}, status: 401});
 
   await app.close();
@@ -170,7 +170,7 @@ test('over HTTPS a paired phone sees a real review card and declines it for this
   const dir = await f.home('lender');
   const key = join(dir, 'phone-key.pem'), cert = join(dir, 'phone-cert.pem');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-    '-subj', '/CN=faravan.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
+    '-subj', '/CN=sparekin.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
   const here = {cookie: await browserCookie(app), origin: new URL(app.origin).origin};
   const on = await api(app, '/api/phone/settings', {method: 'POST', token: null, headers: here, body: {enabled: true, address: '127.0.0.1', certFile: cert, keyFile: key}});
   assert.equal(on.reach.state, 'https', JSON.stringify(on.reach));
@@ -218,7 +218,7 @@ test('a phone paired for the full app uses the local app through its own listene
 
   const key = join(dir, 'phone-key.pem'), cert = join(dir, 'phone-cert.pem');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-    '-subj', '/CN=faravan.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
+    '-subj', '/CN=sparekin.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
   const on = await api(app, '/api/phone/settings', {method: 'POST', token: null, headers: here, body: {enabled: true, address: '127.0.0.1', certFile: cert, keyFile: key}});
   assert.equal(on.reach.state, 'https');
   assert.equal(on.fullAvailable, true);
@@ -326,7 +326,7 @@ test('a phone paired for the full app uses the local app through its own listene
   const handoffCode = new URL((await api(app, '/api/handoff', {method: 'POST', body: {}})).url).search;
   const redeem = await call(phoneOrigin, '/auth/handoff' + handoffCode, {cookie: full});
   assert.equal(redeem.status, 403, redeem.text);
-  assert.ok(!String(redeem.headers['set-cookie'] ?? '').includes('faravan_local_session_'), 'no local session cookie reaches a phone');
+  assert.ok(!String(redeem.headers['set-cookie'] ?? '').includes('sparekin_local_session_'), 'no local session cookie reaches a phone');
   // Even with a local session cookie copied from this computer, a phone request is never a browser session.
   const pending = await api(app, '/api/phone/pairing', {method: 'POST', body: {}});
   const stolen = await call(phoneOrigin, '/api/phone/settings', {method: 'POST', cookie: full + '; ' + here.cookie, body: {enabled: true, address: '127.0.0.1'}});
@@ -432,9 +432,9 @@ test('Tailscale HTTPS: tailscale serve forwards to a loopback listener; the phon
 
 test('a full phone signs in to Codex: the pasted redirect address is replayed on the app computer, not on the phone', {...testOptions, skip: process.platform === 'win32'}, async t => {
   const sbxHome = await mkdtemp(join(tmpdir(), 'phone-codex-'));
-  const saved = {home: process.env.FARAVAN_SBX_HOME, root: process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_SBX_HOME = sbxHome; process.env.FARAVAN_SCRATCH_ROOT = sbxHome;
-  t.after(() => { for (const [name, value] of [['FARAVAN_SBX_HOME', saved.home], ['FARAVAN_SCRATCH_ROOT', saved.root]]) value === undefined ? delete process.env[name] : process.env[name] = value; });
+  const saved = {home: process.env.FARAVAN_SBX_HOME, root: process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.FARAVAN_SBX_HOME = sbxHome; process.env.SPAREKIN_SCRATCH_ROOT = sbxHome;
+  t.after(() => { for (const [name, value] of [['FARAVAN_SBX_HOME', saved.home], ['SPAREKIN_SCRATCH_ROOT', saved.root]]) value === undefined ? delete process.env[name] : process.env[name] = value; });
   const port = await freePort(), fake = await fakeCodex(sbxHome, port);
   const f = await appFixture(t);
   const {app} = await f.start('phone-codex', {networkInterfaces, signin: {
@@ -444,7 +444,7 @@ test('a full phone signs in to Codex: the pasted redirect address is replayed on
   const here = {cookie: await browserCookie(app), origin: new URL(app.origin).origin};
   const key = join(dir, 'phone-key.pem'), cert = join(dir, 'phone-cert.pem');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-    '-subj', '/CN=faravan.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
+    '-subj', '/CN=sparekin.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
   const on = await api(app, '/api/phone/settings', {method: 'POST', token: null, headers: here, body: {enabled: true, address: '127.0.0.1', certFile: cert, keyFile: key}});
   const full = await pairPhone(app, on.origin, {access: 'full'});
 
@@ -471,7 +471,7 @@ test('phone start and polling receipts carry decreasing remaining code lifetime'
   const here={cookie:await browserCookie(app),origin:new URL(app.origin).origin};
   const dir=await f.home('phone-expiry');
   const key=join(dir,'phone-key.pem'),cert=join(dir,'phone-cert.pem');
-  execFileSync('openssl',['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','1','-subj','/CN=faravan.test','-keyout',key,'-out',cert],{stdio:'ignore'});
+  execFileSync('openssl',['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','1','-subj','/CN=sparekin.test','-keyout',key,'-out',cert],{stdio:'ignore'});
   const on=await api(app,'/api/phone/settings',{method:'POST',token:null,headers:here,body:{enabled:true,address:'127.0.0.1',certFile:cert,keyFile:key}});
   const phone=await pairPhone(app,on.origin,{access:'full'});
   const started=await call(on.origin,'/api/signin/docker',{method:'POST',cookie:phone,body:{}});

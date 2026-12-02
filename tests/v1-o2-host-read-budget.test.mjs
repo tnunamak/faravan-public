@@ -10,7 +10,7 @@ import {appFixture,api,boundedFetch} from './helpers/v1-app-fixture.mjs';
 const jobPath=d=>'/api/jobs/'+encodeURIComponent(d);
 test('O2: repeated page reads spend only their own host requests, not a roster, names and result read each',{timeout:60000},async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'x',harness:'codex'}});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'x',harness:'codex'}});
   await f.complete(jobDigest,'owner',{});
   const q='?circle='+circle.id;
   const reads=[jobPath(jobDigest)+q,jobPath(jobDigest)+'/changes'+q,jobPath(jobDigest)+'/transcript'+q,'/api/jobs','/api/devices'];
@@ -28,16 +28,16 @@ test('O2: repeated page reads spend only their own host requests, not a roster, 
 
 test('O2: a host that is still busy passes its Retry-After through the app to the page',{timeout:60000},async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'x',harness:'codex'}});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'x',harness:'codex'}});
   const previous=f.override;
   f.override=async context=>{
     if(context.req.method==='GET'&&context.route==='/jobs/'+jobDigest.slice(7)){
       context.res.writeHead(429,{'content-type':'application/problem+json','retry-after':'1'});
-      context.res.end(JSON.stringify({type:'urn:faravan:problem:rate_limited',title:'rate limited',code:'rate_limited',status:429,retryable:true,outcome:'not_applied'}));return true;
+      context.res.end(JSON.stringify({type:'urn:federation:problem:rate_limited',title:'rate limited',code:'rate_limited',status:429,retryable:true,outcome:'not_applied'}));return true;
     }
     return previous?.(context)??false;
   };
-  const response=await boundedFetch(owner.app.origin+jobPath(jobDigest)+'?circle='+circle.id,{headers:{'x-faravan-session-token':owner.app.token}});
+  const response=await boundedFetch(owner.app.origin+jobPath(jobDigest)+'?circle='+circle.id,{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(response.status,429);
   assert.equal(response.headers.get('retry-after'),'1','the page waits as long as the host asked, not its own growing backoff');
 });
@@ -45,14 +45,14 @@ test('O2: a host that is still busy passes its Retry-After through the app to th
 // Judge r9 O-B: a cold page whose host is still busy after the client's waits shows the saved copy, not a skeleton.
 test('O-B: a busy host answers a read from the saved copy, marked saved',{timeout:60000},async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'x',harness:'codex'}});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'x',harness:'codex'}});
   const path=jobPath(jobDigest)+'?circle='+circle.id;
   const live=await api(owner.app,path);
   const previous=f.override;
   f.override=async context=>{
     if(context.req.method==='GET'&&context.route==='/jobs/'+jobDigest.slice(7)){
       context.res.writeHead(429,{'content-type':'application/problem+json','retry-after':'0'});
-      context.res.end(JSON.stringify({type:'urn:faravan:problem:rate_limited',title:'rate limited',code:'rate_limited',status:429,retryable:true,outcome:'not_applied'}));return true;
+      context.res.end(JSON.stringify({type:'urn:federation:problem:rate_limited',title:'rate limited',code:'rate_limited',status:429,retryable:true,outcome:'not_applied'}));return true;
     }
     return previous?.(context)??false;
   };

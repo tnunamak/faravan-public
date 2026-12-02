@@ -36,7 +36,7 @@ test('an incumbent outage stalls only ordinary work: designated work runs at the
    payload.prompt=await authority.uploadArtifact(Buffer.from(prompt),'text/plain');
    digest=(await authority.submitJob(payload)).jobDigest;
   }else{
-   digest=(await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
+   digest=(await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,
     noSource:true,result:{kind:'message'},prompt,harness:designated?'codex':'claude-code-subscription',
     ...(designated?{designated_member:lender.app.device.keyId}:{})}})).jobDigest;
    payload=(await authority.getJob(digest)).job.payload;templates.set(designated,payload);

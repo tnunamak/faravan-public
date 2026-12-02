@@ -15,8 +15,8 @@ const circle = {id: 'c1', name: 'Weekend projects', origin: 'http://x', owned: t
 const EARLIER = 'Tidy the release notes for 0.12\nand link the changelog';
 beforeEach(() => {
   resetPage('#/home'); installClock(START);
-  localStorage.setItem('faravan-compose-first-send-notice-seen', 'yes');
-  localStorage.setItem('faravan-compose-circle', 'c1');
+  localStorage.setItem('sparekin-compose-first-send-notice-seen', 'yes');
+  localStorage.setItem('sparekin-compose-circle', 'c1');
   localStorage.setItem(COMPOSE_DRAFT_PREFIX + 'c1', JSON.stringify({id: 'earlier-draft-1', sourceKind: 'none', prompt: EARLIER, editedAt: START - 2 * 3600000}));
 });
 afterEach(teardown);

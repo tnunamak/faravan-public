@@ -37,11 +37,11 @@ async function fixture(t, lock) {
 async function fakeInstall(f) {
   const installDir=join(f.dir,'install');
   await mkdir(join(installDir,'bin'),{recursive:true});
-  await writeFile(join(installDir,'bin','faravan'), `
+  await writeFile(join(installDir,'bin','sparekin'), `
     import fs from 'node:fs';
     import {hostV1,hostLaunchWithCleanup} from ${JSON.stringify(new URL('../lib/v1/host.mjs',import.meta.url).href)};
     import {openDevice} from ${JSON.stringify(new URL('../lib/v1/device.mjs',import.meta.url).href)};
-    import {FaravanHostError} from ${JSON.stringify(new URL('../lib/host.mjs',import.meta.url).href)};
+    import {SparekinHostError} from ${JSON.stringify(new URL('../lib/host.mjs',import.meta.url).href)};
     const circle={id:'test-circle',origin:'https://10.23.4.10:8787',lanMode:true,pinnedRootFingerprint:'test-root'};
     const launch=hostLaunchWithCleanup(()=>hostV1({home:process.env.FARAVAN_COORDINATOR_HOME,tunnel:'lan'}, {
       networkInterfaces:()=>({lan:[{family:'IPv4',address:'10.23.4.10',internal:false}]}),
@@ -51,7 +51,7 @@ async function fakeInstall(f) {
       waitReady:async()=>({protocol_version:1,status:'listening',public_url:circle.origin})
     }),{acknowledge:()=>fs.writeSync(1,JSON.stringify({type:'host_launch_stopped',token:process.env.FARAVAN_HOST_LAUNCH_TOKEN})+'\\n')});
     try {await launch.result;fs.writeSync(1,JSON.stringify({type:'host_ready',status:'ready'})+'\\n');launch.dispose();}
-    catch(error){if(error instanceof FaravanHostError && error.code) fs.writeSync(1,JSON.stringify({type:'host_error',code:error.code,message:error.message})+'\\n');launch.dispose();process.exitCode=1;}
+    catch(error){if(error instanceof SparekinHostError && error.code) fs.writeSync(1,JSON.stringify({type:'host_error',code:error.code,message:error.message})+'\\n');launch.dispose();process.exitCode=1;}
   `);
   return installDir;
 }

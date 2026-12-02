@@ -23,7 +23,7 @@ function walk(directory, out = []) {
   return out;
 }
 const SOURCES = [...walk(join(ROOT, 'lib')), ...walk(join(ROOT, 'bin')), ...walk(join(ROOT, 'ui/v1/src'))]
-  .filter(file => (/\.(mjs|jsx|js)$/.test(file) && !/\.test\.m?js$/.test(file)) || /\/bin\/faravan/.test(file));
+  .filter(file => (/\.(mjs|jsx|js)$/.test(file) && !/\.test\.m?js$/.test(file)) || /\/bin\/sparekin/.test(file));
 const importsOf = file => [...readFileSync(file, 'utf8').matchAll(/(?:from\s+|import\s*\(\s*|require\(\s*)['"]([^'"]+)['"]/g)].map(m => m[1]);
 /** Files (relative to the repo) that import a module whose path ends with `target`. */
 const importersOf = target => SOURCES.filter(file => importsOf(file).some(spec => spec.startsWith('.') && resolve(join(file, '..'), spec).endsWith(target))).map(file => relative(ROOT, file)).sort();
@@ -34,9 +34,9 @@ test('only app.mjs imports the telemetry facade', () => {
 
 test('the other telemetry modules are reached only from the places that own an edge', () => {
   const allowed = {
-    'lib/v1/telemetry/crash.mjs': ['bin/faravan', 'bin/faravan-coordinator'],
+    'lib/v1/telemetry/crash.mjs': ['bin/sparekin', 'bin/sparekin-coordinator'],
     'lib/v1/telemetry/switch.mjs': ['lib/v1/ops/execute.mjs', 'lib/v1/ops/http.mjs'],
-    'lib/v1/telemetry/cli.mjs': ['bin/faravan', 'lib/v1/ops/cli.mjs'],
+    'lib/v1/telemetry/cli.mjs': ['bin/sparekin', 'lib/v1/ops/cli.mjs'],
     'lib/v1/telemetry/copy.mjs': ['ui/v1/src/telemetry-model.mjs', 'ui/v1/src/telemetry-ui.jsx'],
   };
   for (const [target, expected] of Object.entries(allowed)) {
@@ -107,8 +107,8 @@ const CLASSES = [
   ['H3', 'sign-in blocks admission', h => h.tel.observe('event:offer-decision', {outcome: 'ineligible', reason: 'agent_signed_out', harness: 'codex', mode: 'auto', wallSeconds: 60, deadline: 600}),
     [['lending.offer.decision', {reason: 'account_signed_out'}], ['health.state', {check: 'agent_signin', state: 'blocked'}]]],
   ['T1', 'tray sees the app unreachable', h => h.inbox('inbox.tray-health-app-reachable'), [['health.state', {check: 'app_reachable', state: 'blocked', }]]],
-  ['I5', 'self-update failure', h => { h.tel.observe('event:update', {state: 'checking', owner: 'faravan'}); h.clock.advance(1000); h.tel.observe('event:update', {state: 'failed', owner: 'faravan', currentVersion: '0.1.0', candidate: '0.1.1'}); },
-    [['upgrade.run', {outcome: 'failed', owner: 'faravan'}], ['upgrade.count', {outcome: 'failed'}]]],
+  ['I5', 'self-update failure', h => { h.tel.observe('event:update', {state: 'checking', owner: 'sparekin'}); h.clock.advance(1000); h.tel.observe('event:update', {state: 'failed', owner: 'sparekin', currentVersion: '0.1.0', candidate: '0.1.1'}); },
+    [['upgrade.run', {outcome: 'failed', owner: 'sparekin'}], ['upgrade.count', {outcome: 'failed'}]]],
   ['I6', 'the updater silently retries', h => h.tel.observe('health', {updater: {state: 'failed'}}), [['health.state', {check: 'updater', state: 'degraded'}]]],
   ['I3', 'postinst cannot find the session', h => h.inbox('install.run'), [['install.run', {outcome: 'restart_failed'}], ['install.count', {outcome: 'restart_failed'}]]],
   ['I4', 'quit unanswered or restart failed', h => h.inbox('install.run'), [['install.run', {method: 'deb'}]]],

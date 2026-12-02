@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/invite.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/invite.schema.json",
   "title": "Faravan v1 invite",
   "type": "object",
   "additionalProperties": false,
@@ -10,7 +10,7 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "faravan.invite.v1"
+          "const": "sparekin.invite.v1"
         },
         "circle": {
           "type": "string",
@@ -125,5 +125,5 @@
     "payload",
     "signature"
   ],
-  "description": "Circle-authority-signed public invitation (root signed for legacy circles); enrollment proof binds circle, invite_id and device_public_key in faravan/enrollment/v1. See v1.md section 5."
+  "description": "Circle-authority-signed public invitation (root signed for legacy circles); enrollment proof binds circle, invite_id and device_public_key in sparekin/enrollment/v1. See v1.md section 5."
 }

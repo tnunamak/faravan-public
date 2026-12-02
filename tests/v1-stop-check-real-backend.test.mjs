@@ -14,7 +14,7 @@ test('the real backend stop check reaches guarded Stop and saves a receipt', {ti
   const root = await mkdtemp(join(tmpdir(), 'stop-check-real-'));
   const previous = {...process.env};
   t.after(async () => {
-    for (const key of ['FARAVAN_SBX_BIN', 'FARAVAN_SCRATCH_ROOT', 'FARAVAN_SBX_HOME']) {
+    for (const key of ['SPAREKIN_SBX_BIN', 'SPAREKIN_SCRATCH_ROOT', 'FARAVAN_SBX_HOME']) {
       if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
     }
     await rm(root, {recursive: true, force: true});
@@ -26,12 +26,12 @@ if (process.argv.includes('status')) { console.log('Status: running'); process.e
 const command = process.argv.at(-1);
 const config = JSON.parse(Buffer.from(command.match(/--config ([A-Za-z0-9+/=]+)/)[1], 'base64'));
 fs.writeFileSync(${JSON.stringify(join(root, 'guard-config.json'))}, JSON.stringify(config));
-console.log('faravan_stop_check_ready');
+console.log('sparekin_stop_check_ready');
 const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(stopped)})) { clearInterval(timer); process.exit(0); } }, 10);
 setTimeout(() => process.exit(1), 10000).unref();
 `, {mode: 0o755});
-  process.env.FARAVAN_SBX_BIN = binary;
-  process.env.FARAVAN_SCRATCH_ROOT = join(root, 'scratch');
+  process.env.SPAREKIN_SBX_BIN = binary;
+  process.env.SPAREKIN_SCRATCH_ROOT = join(root, 'scratch');
   process.env.FARAVAN_SBX_HOME = join(root, 'sbx-home');
   await mkdir(process.env.FARAVAN_SBX_HOME);
   const sbx = fileSbx(root), transport = sbx.run;

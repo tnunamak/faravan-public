@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { fixture, parseOne } from './helpers/v1-journey.mjs';
 import { ensureV1HostState } from '../lib/v1/host.mjs';
 
-const bin = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const bin = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function bounded(promise, label, timeout = 5000) {
   let timer;
@@ -91,8 +91,8 @@ net.Socket.prototype.connect = function (...args) {
 };
 `);
   const env = f.env;
-  f.env = async name => ({...await env(name), FARAVAN_COORDINATOR_HOME:coordinatorHome,
-    FARAVAN_NO_BROWSER:'1', NODE_OPTIONS:(process.env.NODE_OPTIONS ?? '') + ' --require ' + JSON.stringify(guard)});
+  f.env = async name => ({...await env(name), SPAREKIN_COORDINATOR_HOME:coordinatorHome,
+    SPAREKIN_NO_BROWSER:'1', NODE_OPTIONS:(process.env.NODE_OPTIONS ?? '') + ' --require ' + JSON.stringify(guard)});
   host = spawn(process.execPath, [bin, 'host', '--port', String(port), '--collective-name', 'Host journey', '--json'],
     {env:await f.env('owner'), detached:process.platform !== 'win32', stdio:['ignore','pipe','pipe']});
   closed = new Promise((resolve, reject) => {

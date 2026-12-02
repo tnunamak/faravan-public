@@ -5,10 +5,10 @@
 #       [--suite stable] [--origin Faravan] FILE.deb...
 #
 # Result (serve DIR over HTTPS as the repository root):
-#   pool/main/s/faravan/*.deb
+#   pool/main/s/sparekin/*.deb
 #   dists/<suite>/main/binary-amd64/Packages{,.gz,.xz}
 #   dists/<suite>/Release, InRelease (clearsigned), Release.gpg (detached)
-#   faravan-archive-keyring.gpg  (binary, for signed-by) and .asc (armored)
+#   sparekin-archive-keyring.gpg  (binary, for signed-by) and .asc (armored)
 #
 # Building one suite never removes another: the suite is built and signed in a candidate tree and then
 # swapped in, and its index lists exactly the .deb files given. Run it once per suite.
@@ -18,7 +18,7 @@
 # See packaging/apt/README.md for how the real key is made and kept.
 set -euo pipefail
 
-out="" key="" gnupghome="" suite="stable" origin="Faravan" debs=()
+out="" key="" gnupghome="" suite="stable" origin="Sparekin" debs=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) out="$2"; shift 2 ;;
@@ -46,7 +46,7 @@ for deb in "${debs[@]}"; do
   seen_names[${deb##*/}]=1
   [ -f "$deb" ] || { echo "no such file: $deb" >&2; exit 1; }
   case "$(dpkg-deb --field "$deb" Package)" in
-    faravan|faravan) ;;
+    sparekin|faravan) ;;
     *) echo "$deb is not a Faravan or transitional package" >&2; exit 1 ;;
   esac
   # Only amd64 index exists. An arm64 .deb listed there would install a binary that cannot run.
@@ -64,7 +64,7 @@ candidate="$(mktemp -d "$out/.candidate.XXXXXX")"
 pool_partial=() # a pool file being written; removed if the build stops before its rename
 cleanup() { rm -rf -- "$candidate"; [ ${#pool_partial[@]} -eq 0 ] || rm -f -- "${pool_partial[@]}"; }
 trap cleanup EXIT
-pool_path=pool/main/s/faravan
+pool_path=pool/main/s/sparekin
 dist="$candidate/dists/$suite"
 mkdir -p "$candidate/$pool_path" "$dist/main/binary-amd64"
 for deb in "${debs[@]}"; do install -m 0644 "$deb" "$candidate/$pool_path/"; done
@@ -86,11 +86,11 @@ mv "$candidate/Release.tmp" "$dist/Release"
 "${gpg_cmd[@]}" --local-user "$key" --armor --detach-sign -o "$dist/Release.gpg" "$dist/Release"
 
 # The public half of the key leaves the key store here, into the candidate, so a failed export changes nothing published.
-"${gpg_cmd[@]}" --export "$key" > "$candidate/faravan-archive-keyring.gpg"
-"${gpg_cmd[@]}" --armor --export "$key" > "$candidate/faravan-archive-keyring.asc"
+"${gpg_cmd[@]}" --export "$key" > "$candidate/sparekin-archive-keyring.gpg"
+"${gpg_cmd[@]}" --armor --export "$key" > "$candidate/sparekin-archive-keyring.asc"
 fingerprint="$("${gpg_cmd[@]}" --with-colons --fingerprint "$key" | awk -F: '/^fpr:/ {print $10; exit}')"
 [ -n "$fingerprint" ] || { echo "no fingerprint for key $key" >&2; exit 1; }
-printf '%s\n' "$fingerprint" > "$candidate/faravan-archive-keyring.fingerprint"
+printf '%s\n' "$fingerprint" > "$candidate/sparekin-archive-keyring.fingerprint"
 
 # Every check that can refuse the build comes before the first change to $out.
 # 1. A published .deb name is immutable. The pool is shared, and any suite's signed index names the hash of the
@@ -106,7 +106,7 @@ for staged in "$candidate/$pool_path/"*.deb; do
 done
 # 2. One keyring serves every suite, and a key change cannot be committed together with a suite swap. Do not change
 #    the published key in place: build the rotated repository into a new --out and publish that.
-if [ -s "$out/faravan-archive-keyring.fingerprint" ] && [ "$(cat "$out/faravan-archive-keyring.fingerprint")" != "$fingerprint" ]; then
+if [ -s "$out/sparekin-archive-keyring.fingerprint" ] && [ "$(cat "$out/sparekin-archive-keyring.fingerprint")" != "$fingerprint" ]; then
   echo "refusing to sign with a different key than the one published in $out. To rotate keys, build into a new --out." >&2
   exit 1
 fi
@@ -137,7 +137,7 @@ if ! mv -T "$dist" "$out/dists/$suite"; then
   exit 1
 fi
 rm -rf -- "$previous"
-for artifact in faravan-archive-keyring.gpg faravan-archive-keyring.asc faravan-archive-keyring.fingerprint; do
+for artifact in sparekin-archive-keyring.gpg sparekin-archive-keyring.asc sparekin-archive-keyring.fingerprint; do
   mv -f "$candidate/$artifact" "$out/$artifact"
 done
 echo "repository: $out"

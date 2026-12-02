@@ -1,5 +1,5 @@
 import './helpers/no-browser.mjs';
-// The coordinator's edge records (design §2.3, §3.4, §8). Each injected failure runs the real bin/faravan-coordinator
+// The coordinator's edge records (design §2.3, §3.4, §8). Each injected failure runs the real bin/sparekin-coordinator
 // and must leave exactly the golden inbox file. The policy decides whether anything is written, and no record names a
 // circle, a member, a job or the address the coordinator tried.
 import test from 'node:test';
@@ -15,7 +15,7 @@ import { canonicalJson, parseInboxFile } from '../lib/v1/telemetry/catalog.mjs';
 import { readGolden } from './helpers/telemetry-golden.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const COORDINATOR = join(ROOT, 'bin', 'faravan-coordinator');
+const COORDINATOR = join(ROOT, 'bin', 'sparekin-coordinator');
 const POLICY_ON_GEN_3 = '{"version":2,"level":"on","region":null,"noticeShownAt":1,"decidedAt":1,"generation":3}';
 
 const hourNow = () => new Date().toISOString().slice(0, 13);
@@ -34,9 +34,9 @@ function runCoordinator({root, port, args = [], env = {}}) {
   mkdirSync(coordHome, {recursive: true});
   const child = spawn(process.execPath, [COORDINATOR, ...args], {
     env: {
-      PATH: process.env.PATH, HOME: home, FARAVAN_HOME: appHome, FARAVAN_COORDINATOR_HOME: coordHome,
-      FARAVAN_COORDINATOR_HOST: '127.0.0.1', FARAVAN_COORDINATOR_PORT: String(port),
-      FARAVAN_COORDINATOR_V1_ORIGIN: `http://127.0.0.1:${port}`, ...env,
+      PATH: process.env.PATH, HOME: home, SPAREKIN_HOME: appHome, SPAREKIN_COORDINATOR_HOME: coordHome,
+      SPAREKIN_COORDINATOR_HOST: '127.0.0.1', SPAREKIN_COORDINATOR_PORT: String(port),
+      SPAREKIN_COORDINATOR_V1_ORIGIN: `http://127.0.0.1:${port}`, ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -69,7 +69,7 @@ function writePolicy(appHome, body) {
 }
 
 test('a listener that cannot bind writes the golden coordinator problem record', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'faravan-coord-edge-'));
+  const root = mkdtempSync(join(tmpdir(), 'sparekin-coord-edge-'));
   const busy = await busyPort();
   try {
     writePolicy(join(root, 'app'), POLICY_ON_GEN_3);
@@ -95,7 +95,7 @@ test('a listener that cannot bind writes the golden coordinator problem record',
 });
 
 test('an unapproved Gozar exposure writes one problem and health record under acknowledged consent', async () => {
-  const root=mkdtempSync(join(tmpdir(),'faravan-coord-edge-'));
+  const root=mkdtempSync(join(tmpdir(),'sparekin-coord-edge-'));
   try {
     writePolicy(join(root,'app'),POLICY_ON_GEN_3);
     mkdirSync(join(root,'coord'));
@@ -130,11 +130,11 @@ test('off, an environment switch and a corrupt policy each write nothing', async
     {name:'notice pending',policy:'{"version":2,"level":null,"region":null,"noticeShownAt":null,"decidedAt":null,"generation":0}'},
     {name: 'level off', policy: '{"version":1,"level":"off","region":null,"noticeShownAt":1,"decidedAt":1,"generation":4}'},
     {name: 'a corrupt policy', policy: '{"version":1,'},
-    {name: 'an environment switch', policy: POLICY_ON_GEN_3, env: {FARAVAN_NO_TELEMETRY: '1'}},
+    {name: 'an environment switch', policy: POLICY_ON_GEN_3, env: {SPAREKIN_NO_TELEMETRY: '1'}},
     {name: 'DO_NOT_TRACK', policy: POLICY_ON_GEN_3, env: {DO_NOT_TRACK: 'true'}},
   ];
   for (const scenario of cases) {
-    const root = mkdtempSync(join(tmpdir(), 'faravan-coord-edge-'));
+    const root = mkdtempSync(join(tmpdir(), 'sparekin-coord-edge-'));
     const busy = await busyPort();
     try {
       writePolicy(join(root, 'app'), scenario.policy);
@@ -149,7 +149,7 @@ test('off, an environment switch and a corrupt policy each write nothing', async
 });
 
 test('after a widening the coordinator stamps the generation the policy now names', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'faravan-coord-edge-'));
+  const root = mkdtempSync(join(tmpdir(), 'sparekin-coord-edge-'));
   const busy = await busyPort();
   try {
     // The person widened from counts to diagnostics: generation 5. The coordinator copies what it reads.

@@ -20,9 +20,9 @@ async function legacyScratch(id,home,journal){
 
 test('a live PID, including conservative PID reuse, protects an unlisted slow start', async t=>{
   const home=await mkdtemp(join(tmpdir(),'review-r3-live-owner-'));
-  const previousHome=process.env.FARAVAN_SBX_HOME,previousRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;if(previousRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousRoot;});
+  const previousHome=process.env.FARAVAN_SBX_HOME,previousRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;if(previousRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousRoot;});
   const journal=join(home,'scratch-journal'),id='wf-1111111111111111';
   const scratch=await legacyScratch(id,home,journal);
   const removed=[],released=[];
@@ -35,9 +35,9 @@ test('a live PID, including conservative PID reuse, protects an unlisted slow st
 
 test('a stale concurrent sweep must preserve a replacement live generation', async t=>{
   const home=await mkdtemp(join(tmpdir(),'review-r3-orphan-race-'));
-  const previousHome=process.env.FARAVAN_SBX_HOME,previousRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;if(previousRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousRoot;});
+  const previousHome=process.env.FARAVAN_SBX_HOME,previousRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;if(previousRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousRoot;});
   const journal=join(home,'scratch-journal'),id='wf-2222222222222222';
   await legacyScratch(id,home,journal);
   const recordFile=join(journal,id+'.json');
@@ -72,9 +72,9 @@ test('a stale concurrent sweep must preserve a replacement live generation', asy
 
 test('replacement preparation waits while a sweep removes the old generation', async t=>{
   const home=await mkdtemp(join(tmpdir(),'review-r4-orphan-lock-'));
-  const previousHome=process.env.FARAVAN_SBX_HOME,previousRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;if(previousRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousRoot;});
+  const previousHome=process.env.FARAVAN_SBX_HOME,previousRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(previousHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=previousHome;if(previousRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousRoot;});
   const journal=join(home,'scratch-journal'),id='wf-3333333333333333';
   await legacyScratch(id,home,journal);
   const file=join(journal,id+'.json'),record=JSON.parse(await readFile(file,'utf8'));

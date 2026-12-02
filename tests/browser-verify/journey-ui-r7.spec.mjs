@@ -15,7 +15,7 @@ async function fixture(page,{viewer='owner',state='result-accepted',poem=false,a
   current_attempt:{holder:'friend',attempt_id:'attempt',execution_started_at:new Date(Date.now()-60000).toISOString()},historyIdentity:{author:'owner',deviceName:'sandpiper'},
   runTiming:stop?{stopRequestedAt:new Date().toISOString()}:undefined,
   // Keep the long legacy-prefixed branch as a compatibility and wrapping fixture.
-  applied:applied?{repo:'/home/sam/code/weekend-app',branch:'faravan/a-very-long-branch-name-to-test-phone-width'}:null};
+  applied:applied?{repo:'/home/sam/code/weekend-app',branch:'sparekin/a-very-long-branch-name-to-test-phone-width'}:null};
  let deleted=false;
  const receipt={harness:'codex',duration_ms:48000};
  const home={intent:{on:true,state:'ready'},desktop:{platform:'linux'},execution:{state:viewer==='friend'&&running?'running':'idle'},lending:{enabled:true,circle:circle.id,status:viewer==='friend'&&running?'running':'idle',limits:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200},mode:'ask'}};

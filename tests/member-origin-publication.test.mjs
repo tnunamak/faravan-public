@@ -46,7 +46,7 @@ test('the owner signs a member origin into the roster and the member converges a
   assert.equal(p.findMember(after,ownerId).origin,undefined,'other members gain no origin');
 
   const path='/v1/circles/'+circle.id+'/roster';
-  const read=async()=>get((await lender.app.memberListener.start()).port,path,{host:'member.example','faravan-proof':p.buildRequestProof({circle:circle.id,
+  const read=async()=>get((await lender.app.memberListener.start()).port,path,{host:'member.example','sparekin-proof':p.buildRequestProof({circle:circle.id,
     roster_epoch:after.epoch,method:'GET',target:publicOrigin+path,body:Buffer.alloc(0),created:Math.floor(Date.now()/1000),
     nonce:randomBytes(24).toString('base64url')},owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey)});
   const served=await read();

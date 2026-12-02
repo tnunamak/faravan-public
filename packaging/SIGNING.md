@@ -20,10 +20,10 @@ labelled preview can use ad-hoc integrity signatures without notarization.
 # Build the two native legs as described in macos/README.md, then merge:
 packaging/macos/build-universal.sh arm/Faravan.app intel/Faravan.app universal/Faravan.app
 # Unsigned preview: ad-hoc signatures, no identified developer, no notarization.
-FARAVAN_MAC_UNSIGNED_PREVIEW=1 packaging/macos/sign-notarize.sh universal/Faravan.app out
+SPAREKIN_MAC_UNSIGNED_PREVIEW=1 packaging/macos/sign-notarize.sh universal/Faravan.app out
 # Protected Developer ID stage, only once authorized inputs are provisioned:
-export FARAVAN_MAC_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
-export FARAVAN_NOTARY_PROFILE=faravan-notary    # or FARAVAN_NOTARY_KEY_PATH + _KEY_ID + _ISSUER
+export SPAREKIN_MAC_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
+export SPAREKIN_NOTARY_PROFILE=sparekin-notary    # or SPAREKIN_NOTARY_KEY_PATH + _KEY_ID + _ISSUER
 packaging/macos/sign-notarize.sh universal/Faravan.app out
 ```
 
@@ -33,11 +33,11 @@ bundle. Build output and the output directory must exist before signing.
 
 The script signs inside out: bundled Node, notifier app, tray, CLI script and
 outer app (including the native launcher). Only Node gets the JIT entitlements.
-Linux guest Node binaries and `guest-runtime/manifest.json` live under Contents/Resources/faravan and are sealed as resources by the outer app signature. They are ELF data on macOS, so they do not receive Mach-O code signatures. The guest manifest is generated before the outer signing step.
+Linux guest Node binaries and `guest-runtime/manifest.json` live under Contents/Resources/sparekin and are sealed as resources by the outer app signature. They are ELF data on macOS, so they do not receive Mach-O code signatures. The guest manifest is generated before the outer signing step.
 
 It signs without `--deep`, then verifies the sealed bundle with `--deep --strict`.
 The Developer ID path adds secure timestamps, submits the zip, requires Accepted,
-staples, assesses with Gatekeeper and writes `Faravan.zip`.
+staples, assesses with Gatekeeper and writes `Sparekin.zip`.
 
 The CLI shell script’s signature is stored in extended attributes; archives and
 copies must preserve them with `ditto`. This follows [Apple’s code-signing guide](https://developer.apple.com/library/archive/documentation/Security/Conceptual/CodeSigningGuide/Procedures/Procedures.html).
@@ -48,20 +48,20 @@ checks. Do not strip attributes from installers to work around a failed signatur
 
 ```powershell
 .\packaging\windows\build-layout.ps1 -Version 0.1.0 -Out dist                     # D6, unrun
-$env:FARAVAN_WIN_PUBLISHER = "CN=Example Ltd, O=Example Ltd, C=US"             # must equal the certificate's Subject
-$env:FARAVAN_WIN_CERT_THUMBPRINT = "<thumbprint of a certificate in the store>"  # preferred
-# or FARAVAN_WIN_CERT_PFX + FARAVAN_WIN_CERT_PASSWORD (the password shows in the process list while signtool runs)
+$env:SPAREKIN_WIN_PUBLISHER = "CN=Example Ltd, O=Example Ltd, C=US"             # must equal the certificate's Subject
+$env:SPAREKIN_WIN_CERT_THUMBPRINT = "<thumbprint of a certificate in the store>"  # preferred
+# or SPAREKIN_WIN_CERT_PFX + SPAREKIN_WIN_CERT_PASSWORD (the password shows in the process list while signtool runs)
 .\packaging\windows\build-msix.ps1 -Layout dist\Faravan -Version 0.1.0 -Out dist
 ```
 
-It fills `AppxManifest.template.xml` (identity, publisher, a four-part version, the `faravan://` invitation protocol and its `faravan://` compatibility alias), runs
+It fills `AppxManifest.template.xml` (identity, publisher, a four-part version, the `faravan://` invitation protocol and its `sparekin://` compatibility alias), runs
 `makeappx pack`, `signtool sign /fd SHA256` with an RFC 3161 timestamp, and `signtool verify /pa`.
 
 ## Rules for both
 
 - Identities come from environment variables only. Nothing is read from the repository, and a missing value stops the
   script with exit status 2 and a message naming it.
-- No script prints a key, a password or a key file's contents (the tests check this). `-DryRun` / `FARAVAN_SIGN_DRY_RUN=1`
+- No script prints a key, a password or a key file's contents (the tests check this). `-DryRun` / `SPAREKIN_SIGN_DRY_RUN=1`
   prints each command and runs none.
 - Never commit a key, a certificate or a `.pfx`. Authorized platform-signing inputs in CI belong in a protected
   release job, never a pull-request job. The update-manifest private key stays with the release owner, **off CI**.
@@ -74,14 +74,14 @@ This signature is distinct from macOS code signing/notarization. Never sign hash
 
 Publish `update.json` and `update.json.sig` together at
 `https://tnunamak.github.io/faravan-updates/preview/`. Both platforms use this public, unauthenticated feed
-for preview versions unless `FARAVAN_UPDATE_URL` overrides it. Each artifact URL must be absolute HTTPS,
+for preview versions unless `SPAREKIN_UPDATE_URL` overrides it. Each artifact URL must be absolute HTTPS,
 publicly downloadable without credentials, and immutable. Upload artifacts first; publish the manifest pair
 only after both are available. A partially replaced pair fails signature verification safely; retry after publication.
 
 Versions such as `0.1.0-preview.20261102.45` advance by build date, then numeric build number.
 They never update stable installs, nor do stable versions update preview installs. Native identity does not
 change with the version date: existing Mac installs keep `preview-20261028` and
-`com.faravan.preview.20261028`. The public self-updating Linux download uses the same fixed channel,
+`com.sparekin.preview.20261028`. The public self-updating Linux download uses the same fixed channel,
 `preview-20261028`. The older isolated Linux preview keeps `preview-20261026` and disables updates. Signed asset labels must match
 the installed `channel.json`; do not rename the bundle, profile, or label to the next build date.
 The public key is pinned in `lib/v1/update-key.mjs`. Builds made before the pin carry a null key and
@@ -94,7 +94,7 @@ reads them from the same release as the file it installs and refuses any file th
 Pass the `.deb` to `packaging/sign-update.mjs` (`--deb`, `--linux-channel`) so its top-level `deb` object is signed.
 
 The installer accepts a signed release only if it is a stable version (`X.Y.Z`, no preview suffix) at or above
-`MIN_INSTALL_VERSION` in `bin/faravan-install.sh`. Raise that constant in the same change as each security release, so an
+`MIN_INSTALL_VERSION` in `bin/sparekin-install.sh`. Raise that constant in the same change as each security release, so an
 old signed release cannot be installed again. Without this floor, a validly signed old release could be replayed.
 
 ## Gate: clean-machine install — NOT RUN
@@ -110,10 +110,10 @@ the first-run publisher prompt:
 
 ## Open questions found while writing this
 
-- **Toast identity under MSIX.** The D1 toasts use the AUMID `Faravan.Desktop`, registered under HKCU for an unpackaged
+- **Toast identity under MSIX.** The D1 toasts use the AUMID `Sparekin.Desktop`, registered under HKCU for an unpackaged
   install. A packaged app's identity is `<package family name>!Faravan`. Whether a toast sent by the PowerShell child
   process appears under the packaged identity must be checked on Windows.
-- **Windows service of the app.** The MSIX launches `faravan-tray.exe`, which starts the app (`faravan app`) from the same
+- **Windows service of the app.** The MSIX launches `sparekin-tray.exe`, which starts the app (`sparekin app`) from the same
   package folder; that start path has not been run on Windows.
 
 ## Universal macOS stage (disabled in preview)

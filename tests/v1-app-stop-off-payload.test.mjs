@@ -20,7 +20,7 @@ import {settleWithin} from '../lib/v1/settle-within.mjs';
 import fs from 'node:fs';
 import {durableWriteAsync} from '../lib/durable-write.mjs';
 import {pendingAttempts} from '../lib/v1/durable-cessation.mjs';
-assert.equal(process.env.FARAVAN_NO_BROWSER,'1');
+assert.equal(process.env.SPAREKIN_NO_BROWSER,'1');
 assert.equal(process.env.FARAVAN_NO_BROWSER,'1');
 const source=await readFile(new URL('../lib/v1/app.mjs',import.meta.url),'utf8');
 const slice=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);assert.ok(a>=0&&b>a,from);return source.slice(a,b);};

@@ -17,8 +17,8 @@ const DRAFT_ID = 'original-draft-1023';
 beforeEach(() => {
   resetPage('#/borrow');
   installClock(START);
-  localStorage.setItem('faravan-compose-first-send-notice-seen', 'yes');
-  localStorage.setItem('faravan-compose-draft:' + CIRCLE.id, JSON.stringify({
+  localStorage.setItem('sparekin-compose-first-send-notice-seen', 'yes');
+  localStorage.setItem('sparekin-compose-draft:' + CIRCLE.id, JSON.stringify({
     id:DRAFT_ID,sourceKind:'none',prompt:'Send one job',path:'',workingDirectory:'',gitUrl:'',gitCommit:'',
     files:[],zip:null,includeUncommitted:false,agent:'',verifyCmd:'',verifyEdited:false,sending:false,
     uncertainSince:null,sendAnyway:false,
@@ -56,7 +56,7 @@ test('an unknown submit keeps its draft id and retries against one accepted job'
   const page = await mount(h(Compose, {circles:[CIRCLE],circle:CIRCLE.id,api,refresh:()=>{},setCircle:()=>{}}));
 
   await click(page.button('Send'));
-  assert.equal(JSON.parse(localStorage.getItem('faravan-compose-draft:' + CIRCLE.id)).id, DRAFT_ID);
+  assert.equal(JSON.parse(localStorage.getItem('sparekin-compose-draft:' + CIRCLE.id)).id, DRAFT_ID);
   assert.match(page.text(), /Checking whether it was sent…/);
 
   await advance(3000, 3000);
@@ -87,14 +87,14 @@ test('an explicit not-applied retry resolves the checking state', async () => {
 
   assert.equal(calls.length, 2);
   assert.deepEqual(calls.map(body => body.draft_id), [DRAFT_ID,DRAFT_ID]);
-  const saved = JSON.parse(localStorage.getItem('faravan-compose-draft:' + CIRCLE.id));
+  const saved = JSON.parse(localStorage.getItem('sparekin-compose-draft:' + CIRCLE.id));
   assert.notEqual(saved.id,DRAFT_ID,'a definite refusal releases the original intent key');
   assert.equal(saved.prompt,'Send one job');
   assert.doesNotMatch(page.text(), /Checking whether it was sent…/);
 });
 
 test('a fresh sender reviews the first-send notice before posting and remembers the choice once', async () => {
-  localStorage.removeItem('faravan-compose-first-send-notice-seen');
+  localStorage.removeItem('sparekin-compose-first-send-notice-seen');
   const api = createFakeApi(), submitted = [];
   api.get = async path => path === 'folders?path=' ? {home:''} : {circle:CIRCLE.id,lenders:[],runRequestSupported:false};
   api.post = async (path, body) => {
@@ -111,19 +111,19 @@ test('a fresh sender reviews the first-send notice before posting and remembers 
   assert.match(page.text(), /Before your first job goes to a friend/);
   assert.match(page.text(), /logs on that computer may receive or store/);
 
-  const savedBeforeCancel = localStorage.getItem('faravan-compose-draft:' + CIRCLE.id);
+  const savedBeforeCancel = localStorage.getItem('sparekin-compose-draft:' + CIRCLE.id);
   await click(page.button('Not now'));
   assert.equal(page.$('dialog[open]'), null);
   assert.equal(submitted.length, 0);
-  assert.equal(localStorage.getItem('faravan-compose-draft:' + CIRCLE.id), savedBeforeCancel);
+  assert.equal(localStorage.getItem('sparekin-compose-draft:' + CIRCLE.id), savedBeforeCancel);
 
   await click(page.button('Send'));
   assert.ok(page.$('dialog[open]'));
-  assert.equal(localStorage.getItem('faravan-compose-first-send-notice-seen'), null,
+  assert.equal(localStorage.getItem('sparekin-compose-first-send-notice-seen'), null,
     'opening the notice does not consume it');
   await click(page.button('Send job'));
   assert.equal(submitted.length, 1);
-  assert.equal(localStorage.getItem('faravan-compose-first-send-notice-seen'), 'yes');
+  assert.equal(localStorage.getItem('sparekin-compose-first-send-notice-seen'), 'yes');
 
   await page.unmount();
   const reopened = await mount(h(Compose, props));
@@ -131,7 +131,7 @@ test('a fresh sender reviews the first-send notice before posting and remembers 
 });
 
 test('a failed first send leaves the notice in place for the first successful send', async () => {
-  localStorage.removeItem('faravan-compose-first-send-notice-seen');
+  localStorage.removeItem('sparekin-compose-first-send-notice-seen');
   const api = createFakeApi(), calls = [];
   api.get = async path => path === 'folders?path=' ? {home:''} : {circle:CIRCLE.id,lenders:[],runRequestSupported:false};
   api.post = async (path, body) => {
@@ -147,14 +147,14 @@ test('a failed first send leaves the notice in place for the first successful se
   await click(page.button('Send'));
   await click(page.button('Send job'));
   assert.equal(calls.length, 1);
-  assert.equal(localStorage.getItem('faravan-compose-first-send-notice-seen'), null,
+  assert.equal(localStorage.getItem('sparekin-compose-first-send-notice-seen'), null,
     'a definite refusal does not consume the notice');
 
   await click(page.button('Send'));
   assert.ok(page.$('dialog[open]'), 'the next attempt still asks first');
   await click(page.button('Send job'));
   assert.equal(calls.length, 2);
-  assert.equal(localStorage.getItem('faravan-compose-first-send-notice-seen'), 'yes',
+  assert.equal(localStorage.getItem('sparekin-compose-first-send-notice-seen'), 'yes',
     'the notice is remembered after the host accepts the job');
 });
 
@@ -174,7 +174,7 @@ for (const status of [500,429]) test('compose resource failure '+status+' disabl
   assert.equal(Boolean(disabled()),true);
   assert.match(page.text(),/couldn.t refresh|needs an update/i);
   assert.doesNotMatch(page.text(),/host.*down|is unreachable/i);
-  assert.equal(JSON.parse(localStorage.getItem('faravan-compose-draft:'+CIRCLE.id)).prompt,'Send one job');
+  assert.equal(JSON.parse(localStorage.getItem('sparekin-compose-draft:'+CIRCLE.id)).prompt,'Send one job');
   failure = false;
   await advance(15000,15000);
   assert.equal(Boolean(disabled()),false);
@@ -211,7 +211,7 @@ test('F1 navigating away never says a deferred send was cancelled', async () => 
   assert.ok(page.button('Back to jobs'));
   await click(page.button('Back to jobs'));
   assert.equal(calls.length,1);
-  assert.equal(JSON.parse(localStorage.getItem('faravan-compose-draft:'+CIRCLE.id)).id,DRAFT_ID);
+  assert.equal(JSON.parse(localStorage.getItem('sparekin-compose-draft:'+CIRCLE.id)).id,DRAFT_ID);
   await page.unmount();
   accept({jobDigest:'sha256:'+'a'.repeat(64)});
   await advance(1,1);
@@ -272,10 +272,10 @@ for (const ready of [false,true]) for (const mode of ['ok','unrelated','sending'
     const {Job}=await import('./jobs.jsx');
     const {loadDraft}=await import('./compose-draft.mjs');
     const storage=globalThis.localStorage, descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
-    const key='faravan-compose-draft:'+CIRCLE.id;
+    const key='sparekin-compose-draft:'+CIRCLE.id;
     storage.removeItem(key);
-    storage.setItem('faravan-compose-circle','other-circle');
-    const otherKey='faravan-compose-draft:other-circle';
+    storage.setItem('sparekin-compose-circle','other-circle');
+    const otherKey='sparekin-compose-draft:other-circle';
     storage.setItem(otherKey,JSON.stringify({id:'other-circle-draft',prompt:'Other circle work',sourceKind:'none'}));
     const otherBefore=storage.getItem(otherKey);
     if(['unrelated','sending','uncertain'].includes(mode))storage.setItem(key,JSON.stringify({
@@ -301,7 +301,7 @@ for (const ready of [false,true]) for (const mode of ['ok','unrelated','sending'
     const faulty={getItem:key=>storage.getItem(key),removeItem:key=>storage.removeItem(key),setItem(k,value) {
       if(k===key && mode==='metadata-throw')throw new Error('quota');
       if(k===key && mode==='metadata-silent')return;
-      if(k==='faravan-compose-circle' && mode==='circle-silent')return;
+      if(k==='sparekin-compose-circle' && mode==='circle-silent')return;
       storage.setItem(k,value);
     }};
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:faulty});
@@ -312,7 +312,7 @@ for (const ready of [false,true]) for (const mode of ['ok','unrelated','sending'
       if(mode==='ok') {
         dialog.onConfirm();
         assert.equal(location.hash,'#/new');
-        assert.equal(storage.getItem('faravan-compose-circle'),CIRCLE.id);
+        assert.equal(storage.getItem('sparekin-compose-circle'),CIRCLE.id);
         const restored=loadDraft(storage,CIRCLE.id);
         assert.equal(restored.prompt,'Original timed out task');
         assert.equal(restored.sourceKind,'none');
@@ -321,7 +321,7 @@ for (const ready of [false,true]) for (const mode of ['ok','unrelated','sending'
         assert.throws(()=>dialog.onConfirm(),mode==='circle-silent'?/select its circle/:
           mode.startsWith('metadata')?/save the new request/:/saved or pending request/);
         assert.equal(location.hash,'#/borrow');
-        assert.equal(storage.getItem('faravan-compose-circle'),'other-circle');
+        assert.equal(storage.getItem('sparekin-compose-circle'),'other-circle');
         if(mode!=='circle-silent')assert.equal(storage.getItem(key),before);
         else assert.equal(loadDraft(storage,CIRCLE.id).prompt,'Original timed out task');
       }
@@ -335,7 +335,7 @@ for (const ready of [false,true]) for (const mode of ['ok','unrelated','sending'
 
 for (const mode of ['plain','pending','uncertain','refused','malformed','unreadable']) {
   test('R1 changing to a circle with its own request keeps both requests: '+mode, async () => {
-    const other={...CIRCLE,id:'circle-2',name:'Other'}, key='faravan-compose-draft:'+other.id;
+    const other={...CIRCLE,id:'circle-2',name:'Other'}, key='sparekin-compose-draft:'+other.id;
     const storage=localStorage, descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
     const saved={id:'destination-original-id',prompt:'Keep B',sourceKind:'none',
       sending:mode==='pending'||mode==='uncertain',uncertainSince:mode==='uncertain'?START:null,
@@ -344,7 +344,7 @@ for (const mode of ['plain','pending','uncertain','refused','malformed','unreada
     const api=createFakeApi(), selected=[];
     api.get=async path=>path==='folders?path='?{home:''}:{circle:path.includes(other.id)?other.id:CIRCLE.id,lenders:[],runRequestSupported:false};
     const page=await mount(h(Compose,{circles:[CIRCLE,other],circle:CIRCLE.id,api,refresh(){},setCircle:id=>selected.push(id)}));
-    const currentKey='faravan-compose-draft:'+CIRCLE.id, a=loadDraft(storage,CIRCLE.id);
+    const currentKey='sparekin-compose-draft:'+CIRCLE.id, a=loadDraft(storage,CIRCLE.id);
     if(mode==='unreadable')Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
       getItem(k){if(k===key)throw new Error('Destination unreadable');return storage.getItem(k);},
       setItem:(k,v)=>storage.setItem(k,v),removeItem:k=>storage.removeItem(k),
@@ -379,7 +379,7 @@ test('R1 changing to an empty circle moves the request with a new send identity'
   await act(()=>{const select=page.$('[aria-label="Circle"]');select.value=other.id;select.dispatchEvent(new Event('change',{bubbles:true}));});
   await advance(1,1);
   assert.deepEqual(selected,[other.id]);
-  assert.equal(localStorage.getItem('faravan-compose-draft:'+CIRCLE.id),null,'nothing stays behind in A');
+  assert.equal(localStorage.getItem('sparekin-compose-draft:'+CIRCLE.id),null,'nothing stays behind in A');
   assert.equal(page.$('#cmp-prompt').value,'Send one job','the typed work follows the destination');
   const b=loadDraft(localStorage,other.id);
   assert.equal(b.prompt,'Send one job');
@@ -407,7 +407,7 @@ test('R2 late original success preserves a newer draft after accepted same-id re
   const newer=await mount(h(Compose,props));
   await act(()=>{const prompt=newer.$('#cmp-prompt');prompt.value='Keep newer N';prompt.dispatchEvent(new Event('input',{bubbles:true}));});
   await advance(1,1);
-  const key='faravan-compose-draft:'+CIRCLE.id, before=localStorage.getItem(key), next=JSON.parse(before);
+  const key='sparekin-compose-draft:'+CIRCLE.id, before=localStorage.getItem(key), next=JSON.parse(before);
   assert.notEqual(next.id,DRAFT_ID);
   originalAccept({jobDigest:'sha256:'+'c'.repeat(64)});
   await advance(1,1);
@@ -420,7 +420,7 @@ test('R2 late original success preserves a newer draft after accepted same-id re
 
 test('R2 completion cleanup refuses different malformed and unreadable records', () => {
   const {clearDraftIfCurrent} = draftStorage;
-  const key='faravan-compose-draft:'+CIRCLE.id;
+  const key='sparekin-compose-draft:'+CIRCLE.id;
   for(const raw of [JSON.stringify({id:'newer-draft-id',attachmentId:'shared-bytes'}),'not-json']) {
     localStorage.setItem(key,raw);
     assert.equal(clearDraftIfCurrent(localStorage,CIRCLE.id,DRAFT_ID),false);
@@ -433,7 +433,7 @@ test('R2 completion cleanup refuses different malformed and unreadable records',
 });
 
 const r3Other={...CIRCLE,id:'circle-r3',name:'R3'};
-const r3Key=id=>'faravan-compose-draft:'+id;
+const r3Key=id=>'sparekin-compose-draft:'+id;
 const r3Api=()=>{const api=createFakeApi();api.get=async path=>path==='folders?path='?{home:''}:{circle:path.includes(r3Other.id)?r3Other.id:CIRCLE.id,lenders:[]};return api;};
 const r3Select=async(page,id)=>{await act(()=>{const select=page.$('[aria-label="Circle"]');select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));});await advance(1,1);};
 

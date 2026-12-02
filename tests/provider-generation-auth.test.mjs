@@ -19,9 +19,9 @@ for(const [provider,spec,file,value] of [
 ]) {
   test(provider+' native sign-in publishes copies and permits refresh and another sign-in',{skip:process.platform==='win32'},async t=>{
     const home=await mkdtemp(join(tmpdir(),'native-generation-'));
-    const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT;
-    process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-    t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+    const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+    process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+    t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
     const policy=createSbxPolicy({globalRules:[]});
     const runner=sbxRunner(policy,args=>({code:0,stdout:args[0]==='ls'?JSON.stringify(Object.keys(policy.state.sandboxes).map(name=>({name,status:'running'}))):'',stderr:''}),{kitAllow:[]});
     // Each copy's bytes are read as it runs: a Codex consumer file is removed once it is copied.
@@ -172,9 +172,9 @@ test('a sign-in that has already ended is never signalled afterwards, by a late 
 
 test('sign-in finds the provider command through the login shell PATH when the app PATH lacks it, and the child gets that PATH',{skip:process.platform==='win32'},async t=>{
   const home=await mkdtemp(join(tmpdir(),'native-cli-path-'));
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
   const {mkdir}=await import('node:fs/promises');
   const userBin=join(home,'user-bin');await mkdir(userBin);
   const loginPath=userBin+':/usr/bin:/bin';

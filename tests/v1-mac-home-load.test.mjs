@@ -17,11 +17,11 @@ const exec = promisify(execFile), sleep = ms => new Promise(resolve=>setTimeout(
 for (const shape of ['stored49','raw4554']) test('seven HTTP pollers and real workspace preparation: '+shape,{timeout:90000},async t=>{
   const f=await appFixture(t);
   const {app}=await f.start('mac-home-'+shape,{autostart:{status:async()=>{await sleep(10);return {supported:false};}}});
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=join(f.root,'sbx');process.env.FARAVAN_SCRATCH_ROOT=join(f.root,'scratch');
+  const oldHome=process.env.SPAREKIN_SBX_HOME,oldScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SBX_HOME=join(f.root,'sbx');process.env.SPAREKIN_SCRATCH_ROOT=join(f.root,'scratch');
   t.after(()=>{
-    if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;
-    if(oldScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldScratch;
+    if(oldHome===undefined)delete process.env.SPAREKIN_SBX_HOME;else process.env.SPAREKIN_SBX_HOME=oldHome;
+    if(oldScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldScratch;
     delete globalThis.__macHomeCalls;setLiveListPrices({});
   });
   const catalogs=macPriceCatalogs(), selected=shape==='stored49'?catalogs.stored:catalogs.merged;

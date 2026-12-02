@@ -2,21 +2,21 @@
 
 Status: implemented (2026-10-19). Code: `lib/v1/ops/`. How to connect a client: [docs/agents.md](../agents.md).
 
-Faravan can be driven completely by an AI agent or a script. Every action a person can take in the
+Sparekin can be driven completely by an AI agent or a script. Every action a person can take in the
 web app is one **operation** in a registry, and each operation is exposed, with the same name, input
 and result, as:
 
 | Surface | Form | Example |
 |---|---|---|
 | HTTP | `POST /api/ops/<id>` on the local app (plus the REST route it is bound to) | `POST /api/ops/lending.on` |
-| CLI | `faravan <group> <verb> [--json]`, `faravan ops call <id>` | `faravan lending on --yes --json` |
-| MCP | a tool per operation on `faravan mcp` (stdio), except those the registry excludes with `mcp.excluded` and a reason; read operations also as resources | `lending_on` |
+| CLI | `sparekin <group> <verb> [--json]`, `sparekin ops call <id>` | `sparekin lending on --yes --json` |
+| MCP | a tool per operation on `sparekin mcp` (stdio), except those the registry excludes with `mcp.excluded` and a reason; read operations also as resources | `lending_on` |
 | Web UI | the REST route the operation is bound to | the Lend page's switch |
 
 The registry also generates the OpenAPI document (`docs/protocol/app-openapi.json`,
 `GET /api/openapi.json`) and the parity matrix at the end of this file.
 
-ChatGPT can use the same registry over OAuth-protected Streamable HTTP with `faravan connect chatgpt`.
+ChatGPT can use the same registry over OAuth-protected Streamable HTTP with `sparekin connect chatgpt`.
 The public tunnel targets a separate allowlisted listener, with local owner consent, read/act scopes,
 bounded responses and revocation. It excludes human-only operations and the local login-link operation.
 See [Connect ChatGPT](../connect-chatgpt.md) for setup, limits and verification.
@@ -28,7 +28,7 @@ and MCP (annotations, elicitation, Tasks, client support).
 
 - No surveyed product generates every surface from one schema. What works is one authoritative layer,
   a generated contract, and hand-curated workflows on top (Stripe's CLI says so in its own architecture
-  file). Faravan does the same: the registry is a table of declarations, and a few operations are
+  file). Sparekin does the same: the registry is a table of declarations, and a few operations are
   hand-written workflows (`status.blockers`, `jobs.send_and_wait`, the `*.wait` operations).
 - The app's REST routes already were the engine boundary: they hold the lending loop, approvals and
   sign-in flows that live in the app process. An operation is **bound** to its route rather than copying
@@ -45,7 +45,7 @@ and MCP (annotations, elicitation, Tasks, client support).
 
 | Field | Meaning |
 |---|---|
-| `id` | `group.verb`, stable. CLI: `faravan group verb`; MCP: `group_verb`; HTTP: `POST /api/ops/group.verb` |
+| `id` | `group.verb`, stable. CLI: `sparekin group verb`; MCP: `group_verb`; HTTP: `POST /api/ops/group.verb` |
 | `title`, `description` | Human text, also the tool description |
 | `input`, `output` | JSON Schema (a small subset, validated by `lib/v1/ops/schema.mjs` on every surface) |
 | `safety` | `read`, `write`, `consequential` or `human` (below) |
@@ -57,7 +57,7 @@ and MCP (annotations, elicitation, Tasks, client support).
 | `cli.legacy`, `mcp.legacy`, `mcp.resource`, `ui` | the older names and UI screens, for the matrix |
 
 `runOp()` (`lib/v1/ops/execute.mjs`) is the one execution path: validate input, refuse a consequential
-operation without confirmation, run the route or handler, and (with `FARAVAN_OPS_STRICT=1`, set in
+operation without confirmation, run the route or handler, and (with `SPAREKIN_OPS_STRICT=1`, set in
 tests) validate the output against its schema.
 
 ## Safety classes and confirmation
@@ -66,8 +66,8 @@ tests) validate the output against its schema.
 |---|---|---|---|---|
 | read | changes nothing | runs | runs | `readOnlyHint: true` |
 | write | local changes, or work that is easy to stop (agent checks, a sign-in flow) | runs | runs | `readOnlyHint: false`, `destructiveHint: false` |
-| consequential | acts for the person in a way that reaches other people or is hard to undo: send a job, lending on or resume, approve a job, select an agent for lending, auto mode, stop a running job, cancel or delete a job, apply a branch, join a circle, admit or remove a computer, open-join mode, leave a circle, host or stop hosting, quit; and `limits.set` when it switches a circle to auto | `--yes`, or typing `yes` at a terminal; else exit 6 | header `Faravan-Confirm: yes`; else `428 confirmation_required` with `effect` | `confirm: true` argument; if absent and the client supports elicitation, the server asks the person; else `confirmation_required` with `effect`. `destructiveHint: true` |
-| human | uninstall | `faravan uninstall` only | `403 human_only` | not offered |
+| consequential | acts for the person in a way that reaches other people or is hard to undo: send a job, lending on or resume, approve a job, select an agent for lending, auto mode, stop a running job, cancel or delete a job, apply a branch, join a circle, admit or remove a computer, open-join mode, leave a circle, host or stop hosting, quit; and `limits.set` when it switches a circle to auto | `--yes`, or typing `yes` at a terminal; else exit 6 | header `Sparekin-Confirm: yes`; else `428 confirmation_required` with `effect` | `confirm: true` argument; if absent and the client supports elicitation, the server asks the person; else `confirmation_required` with `effect`. `destructiveHint: true` |
+| human | uninstall | `sparekin uninstall` only | `403 human_only` | not offered |
 
 Confirmation is a guard against an agent's mistakes, not access control: the app has one principal
 (the person who owns the computer), and anyone with the session token can call the REST route directly.
@@ -125,10 +125,10 @@ used: Claude Code ships them behind a flag that is off by default, and Codex has
 ## Authentication
 
 The app listens on 127.0.0.1 only, checks the Host and Origin headers, and needs its session token
-(`x-faravan-session-token`). The token is in `<FARAVAN_HOME>/v1/app.json` (default `~/.faravan/v1/app.json`,
+(`x-sparekin-session-token`). The token is in `<SPAREKIN_HOME>/v1/app.json` (default `~/.sparekin/v1/app.json`,
 mode 0600), written when the app starts. The CLI and the MCP server read it there, so an MCP client
-needs no secret in its configuration: it runs `faravan mcp` as the same user. If the app is not
-running they start it in the background (no browser); `FARAVAN_NO_AUTOSTART=1` makes them answer
+needs no secret in its configuration: it runs `sparekin mcp` as the same user. If the app is not
+running they start it in the background (no browser); `SPAREKIN_NO_AUTOSTART=1` makes them answer
 `app_not_running` (exit 7) instead. The MCP server never forwards a client's token anywhere.
 
 MCP folder roots: operations that name a folder on this computer (`jobs.submit` `repo.path`,
@@ -139,7 +139,7 @@ The checked real path, not the client's text, is what reaches the app, which run
 
 ## Versioning
 
-`OPS_VERSION` is 1 (`Faravan-Ops-Version` header, `GET /api/ops`). Operation ids are stable. Additive
+`OPS_VERSION` is 1 (`Sparekin-Ops-Version` header, `GET /api/ops`). Operation ids are stable. Additive
 changes (a new operation, a new optional input, a new output field) keep the version. A breaking change
 gets a new operation id and the old one stays until the next major version. The MCP protocol versions
 are 2025-11-25 and 2025-06-18.
@@ -148,7 +148,7 @@ are 2025-11-25 and 2025-06-18.
 
 The operations offered on MCP plus the five original job tools fit within 64 KiB without
 output schemas. Claude Code defers MCP tools behind tool search, so this
-costs little there; other clients load them all. `faravan mcp --toolsets` narrows it: `borrow`, `lend`,
+costs little there; other clients load them all. `sparekin mcp --toolsets` narrows it: `borrow`, `lend`,
 a list of groups, or `meta` (3 tools, about 1.5 KB: `ops_list`, `ops_describe`, `ops_call`).
 `--read-only` keeps only read tools. `--output-schemas` adds output schemas (about 76 KB). A test
 holds the budget.
@@ -176,7 +176,7 @@ holds the budget.
   unpacks the same verified result to a folder.
 - The coordinator protocol (`docs/protocol/v1.md`) is another plane (device to circle server) and is not
   part of this registry, the way Tailscale's tailnet API is not its local API.
-- `update.check` / `update.apply` (tarball self-update) are CLI-only (`faravan update`).
+- `update.check` / `update.apply` (tarball self-update) are CLI-only (`sparekin update`).
 
 ## Parity matrix
 
@@ -217,7 +217,7 @@ Before: UI screen, CLI command, REST route and MCP tool that existed before the 
 | `events.list` Activity events | read | Activity | - | - | - | `faravan events list` | `events_list` |
 | `cleanup.retry` Clean up now | write | Lend, Tray | - | `POST /api/cleanup/retry` | - | `faravan cleanup retry` | - |
 | `readiness.get` Readiness checks | read | Setup, Lend | - | `GET /api/readiness` | - | `faravan readiness get` | `readiness_get` |
-| `doctor.run` Sandbox doctor | write | - | `faravan doctor` | - | - | `faravan doctor run` | `doctor_run` |
+| `doctor.run` Sandbox doctor | write | - | `sparekin doctor` | - | - | `faravan doctor run` | `doctor_run` |
 | `setup.sandbox_status` Sandbox installation | read | Setup | - | `GET /api/setup/install-sandbox` | - | `faravan setup sandbox-status` | - |
 | `setup.install_sandbox` Install the sandbox | write | Setup | - | `POST /api/setup/install-sandbox` | - | `faravan setup install-sandbox` | - |
 | `setup.cancel_sandbox` Cancel sandbox installation | write | Setup | - | `POST /api/setup/cancel-sandbox` | - | `faravan setup cancel-sandbox` | - |
@@ -253,19 +253,19 @@ Before: UI screen, CLI command, REST route and MCP tool that existed before the 
 | `signin.cancel` Cancel a sign-in | write | Lend, Setup | - | `POST /api/signin/{flowId}/cancel` | - | `faravan signin cancel` | `signin_cancel` |
 | `lending.decisions` Lending decisions | read | - | - | `GET /api/decisions` | - | `faravan lending decisions` | `lending_decisions` |
 | `circles.set_agent_borrowing` Stop agents sending jobs | write | Circles | - | `POST /api/circles/{circle}/agent-borrowing` | - | `faravan circles set-agent-borrowing` | `circles_set_agent_borrowing` |
-| `jobs.list` Jobs | read | Jobs | `faravan job list` | `GET /api/jobs` | - | `faravan jobs list` | `jobs_list` |
-| `jobs.get` Job status | read | Jobs | `faravan job status` | `GET /api/jobs/{digest}` | `get_job` | `faravan jobs get` | `jobs_get` |
-| `jobs.submit` Send a job | consequential | Borrow, Compose | `faravan job submit` | `POST /api/jobs` | `submit_job` | `faravan jobs submit` | `jobs_submit` |
-| `jobs.wait` Wait for a job | read | Jobs | `faravan job wait` | - | `wait_job` | `faravan jobs wait` | `jobs_wait` |
-| `jobs.send_and_wait` Send a job and wait for it | consequential | Borrow | `faravan run` | - | - | `faravan jobs send-and-wait` | `jobs_send_and_wait` |
-| `jobs.cancel` Cancel a job | consequential | Jobs | `faravan job cancel` | `POST /api/jobs/{digest}/cancel` | `cancel_job` | `faravan jobs cancel` | `jobs_cancel` |
+| `jobs.list` Jobs | read | Jobs | `sparekin job list` | `GET /api/jobs` | - | `faravan jobs list` | `jobs_list` |
+| `jobs.get` Job status | read | Jobs | `sparekin job status` | `GET /api/jobs/{digest}` | `get_job` | `faravan jobs get` | `jobs_get` |
+| `jobs.submit` Send a job | consequential | Borrow, Compose | `sparekin job submit` | `POST /api/jobs` | `submit_job` | `faravan jobs submit` | `jobs_submit` |
+| `jobs.wait` Wait for a job | read | Jobs | `sparekin job wait` | - | `wait_job` | `faravan jobs wait` | `jobs_wait` |
+| `jobs.send_and_wait` Send a job and wait for it | consequential | Borrow | `sparekin run` | - | - | `faravan jobs send-and-wait` | `jobs_send_and_wait` |
+| `jobs.cancel` Cancel a job | consequential | Jobs | `sparekin job cancel` | `POST /api/jobs/{digest}/cancel` | `cancel_job` | `faravan jobs cancel` | `jobs_cancel` |
 | `jobs.progress` Job progress | read | Jobs | - | `GET /api/jobs/{digest}/progress` | - | `faravan jobs progress` | `jobs_progress` |
 | `jobs.transcript` Job transcript | read | Jobs | - | `GET /api/jobs/{digest}/transcript` | - | `faravan jobs transcript` | `jobs_transcript` |
 | `jobs.receipt` How a job ran | read | Jobs | - | `GET /api/jobs/{digest}/receipt` | - | `faravan jobs receipt` | `jobs_receipt` |
 | `jobs.changes` Job changes | read | Jobs | - | `GET /api/jobs/{digest}/changes` | - | `faravan jobs changes` | `jobs_changes` |
-| `jobs.result` Unpack a job result | write | Jobs | `faravan job result` | `POST /api/jobs/{digest}/open-folder` | `read_result` | `faravan jobs result` | `jobs_result` |
-| `jobs.apply_preview` Preview adding a job as a branch | read | Jobs | `faravan apply --dry-run` | `POST /api/jobs/{digest}/apply` | - | `faravan jobs apply-preview` | `jobs_apply_preview` |
-| `jobs.apply` Add a job as a branch | consequential | Jobs | `faravan apply` | `POST /api/jobs/{digest}/apply` | - | `faravan jobs apply` | `jobs_apply` |
+| `jobs.result` Unpack a job result | write | Jobs | `sparekin job result` | `POST /api/jobs/{digest}/open-folder` | `read_result` | `faravan jobs result` | `jobs_result` |
+| `jobs.apply_preview` Preview adding a job as a branch | read | Jobs | `sparekin apply --dry-run` | `POST /api/jobs/{digest}/apply` | - | `faravan jobs apply-preview` | `jobs_apply_preview` |
+| `jobs.apply` Add a job as a branch | consequential | Jobs | `sparekin apply` | `POST /api/jobs/{digest}/apply` | - | `faravan jobs apply` | `jobs_apply` |
 | `jobs.retention` When a job is deleted | read | Jobs | - | `GET /api/jobs/{digest}/retention` | - | `faravan jobs retention` | `jobs_retention` |
 | `jobs.delete` Delete a job | consequential | Jobs | - | `POST /api/jobs/{digest}/delete` | - | `faravan jobs delete` | `jobs_delete` |
 | `jobs.set_title` Rename a job | write | Jobs | - | `POST /api/jobs/{digest}/title` | - | `faravan jobs set-title` | `jobs_set_title` |
@@ -278,18 +278,18 @@ Before: UI screen, CLI command, REST route and MCP tool that existed before the 
 | `approvals.list` Jobs waiting for approval | read | Home, Request | - | `GET /api/approvals` | - | `faravan approvals list` | `approvals_list` |
 | `approvals.accept` Accept a job | consequential | Request | - | `POST /api/approvals/{id}/accept` | - | `faravan approvals accept` | `approvals_accept` |
 | `approvals.decline` Decline a job | write | Request | - | `POST /api/approvals/{id}/decline` | - | `faravan approvals decline` | `approvals_decline` |
-| `circles.list` Circles | read | Circles | `faravan circle list` | `GET /api/circles` | - | `faravan circles list` | `circles_list` |
-| `circles.create` Create a circle | write | Circles | `faravan circle create` | `POST /api/circles` | - | `faravan circles create` | `circles_create` |
+| `circles.list` Circles | read | Circles | `sparekin circle list` | `GET /api/circles` | - | `faravan circles list` | `circles_list` |
+| `circles.create` Create a circle | write | Circles | `sparekin circle create` | `POST /api/circles` | - | `faravan circles create` | `circles_create` |
 | `circles.set_profile` Set circle details | write | Circles | - | `POST /api/circles/{circle}/profile` | - | `faravan circles set-profile` | `circles_set_profile` |
-| `circles.invite` Invite to a circle | write | Circles | `faravan circle invite` | `POST /api/circles/{circle}/invite` | - | `faravan circles invite` | `circles_invite` |
+| `circles.invite` Invite to a circle | write | Circles | `sparekin circle invite` | `POST /api/circles/{circle}/invite` | - | `faravan circles invite` | `circles_invite` |
 | `circles.invitations` Invitation history | read | Circles | - | `GET /api/circles/{circle}/invitations` | - | `faravan circles invitations` | `circles_invitations` |
 | `circles.revoke_invitation` Revoke an invitation | consequential | Circles | - | `POST /api/circles/{circle}/invitations/revoke` | - | `faravan circles revoke-invitation` | `circles_revoke_invitation` |
 | `circles.preview_join` Preview an invitation | read | Circles, Join | - | `POST /api/circles/join-preview` | - | `faravan circles preview-join` | `circles_preview_join` |
-| `circles.join` Join a circle | consequential | Circles, Join | `faravan join` | `POST /api/circles/join` | - | `faravan circles join` | `circles_join` |
+| `circles.join` Join a circle | consequential | Circles, Join | `sparekin join` | `POST /api/circles/join` | - | `faravan circles join` | `circles_join` |
 | `circles.check` Check membership | read | Circles | - | `POST /api/circles/{circle}/check` | - | `faravan circles check` | `circles_check` |
 | `circles.leave` Leave a circle | consequential | Circles | - | `POST /api/circles/{circle}/leave` | - | `faravan circles leave` | `circles_leave` |
 | `circles.enrollments` Computers asking to join | read | Circles | - | `GET /api/circles/{circle}/approvals` | - | `faravan circles enrollments` | `circles_enrollments` |
-| `circles.approve_device` Admit a computer | consequential | Circles | `faravan circle approve` | `POST /api/circles/{circle}/approve` | - | `faravan circles approve-device` | `circles_approve_device` |
+| `circles.approve_device` Admit a computer | consequential | Circles | `sparekin circle approve` | `POST /api/circles/{circle}/approve` | - | `faravan circles approve-device` | `circles_approve_device` |
 | `circles.reject_device` Turn away a computer | write | Circles | - | `POST /api/circles/{circle}/reject` | - | `faravan circles reject-device` | `circles_reject_device` |
 | `circles.remove_member` Block a computer | consequential | Circles | - | `POST /api/circles/{circle}/remove-member` | - | `faravan circles remove-member` | `circles_remove_member` |
 | `circles.set_approval_mode` How new computers join | consequential | Circles | - | `POST /api/circles/{circle}/approval-mode` | - | `faravan circles set-approval-mode` | `circles_set_approval_mode` |
@@ -299,12 +299,12 @@ Before: UI screen, CLI command, REST route and MCP tool that existed before the 
 | `members.set_name` Name a member | write | Circles | - | `POST /api/circles/{circle}/petnames` | - | `faravan members set-name` | `members_set_name` |
 | `members.forget_name` Forget a member name | write | Circles | - | `POST /api/circles/{circle}/petnames/delete` | - | `faravan members forget-name` | `members_forget_name` |
 | `device.get` This computer and members | read | Devices | - | `GET /api/devices` | - | `faravan device get` | `device_get` |
-| `device.rename` Rename this computer or yourself | write | Devices | `faravan name` | `POST /api/devices` | - | `faravan device rename` | `device_rename` |
+| `device.rename` Rename this computer or yourself | write | Devices | `sparekin name` | `POST /api/devices` | - | `faravan device rename` | `device_rename` |
 | `contributions.get` Saved lending results | read | Home | - | `GET /api/contributions` | - | `faravan contributions get` | `contributions_get` |
 | `hosting.get` Hosting status | read | Host | - | `GET /api/hosting` | - | `faravan hosting get` | `hosting_get` |
 | `hosting.set_keep_awake` Keep this computer awake for the circle | write | Host | - | `POST /api/hosting/keep-awake` | - | `faravan hosting set-keep-awake` | `hosting_set_keep_awake` |
-| `hosting.start` Host a circle | consequential | - | `faravan host` | - | - | `faravan hosting start` | `hosting_start` |
-| `hosting.stop` Stop hosting | consequential | - | `faravan host --stop` | - | - | `faravan hosting stop` | `hosting_stop` |
+| `hosting.start` Host a circle | consequential | - | `sparekin host` | - | - | `faravan hosting start` | `hosting_start` |
+| `hosting.stop` Stop hosting | consequential | - | `sparekin host --stop` | - | - | `faravan hosting stop` | `hosting_stop` |
 | `people.list` Circle people | read | Circles | - | `GET /api/circles/{circle}/people` | - | `faravan people list` | `people_list` |
 | `people.link_proof` Prove a computer link | write | Circles | - | `POST /api/circles/{circle}/people/link-proof` | - | `faravan people link-proof` | `people_link_proof` |
 | `people.link` Link computers to a person | consequential | Circles | - | `POST /api/circles/{circle}/people/link` | - | `faravan people link` | `people_link` |
@@ -319,7 +319,7 @@ Before: UI screen, CLI command, REST route and MCP tool that existed before the 
 | `circles.delete_local` Delete local circle membership data | consequential | Circles | - | `POST /api/circles/{circle}/delete-local` | - | `faravan circles delete-local` | `circles_delete_local` |
 | `diagnostics.preview` Preview a support export | write | You → Your data | - | - | - | `faravan diagnostics preview` | - |
 | `app.info` Is the app running | read | - | - | - | - | `faravan app info` | `app_info` |
-| `app.start` Start the app | write | - | `faravan app` | - | - | `faravan app start` | `app_start` |
+| `app.start` Start the app | write | - | `sparekin app` | - | - | `faravan app start` | `app_start` |
 | `notifications.list` Borrower notifications | read | Tray | - | `GET /api/notifications` | - | `faravan notifications list` | `notifications_list` |
 | `update_settings.get` Updates | read | Setup | - | `GET /api/update-settings` | - | `faravan update-settings get` | `update_settings_get` |
 | `update_settings.set` Set update settings | write | Setup | - | `POST /api/update-settings` | - | `faravan update-settings set` | - |

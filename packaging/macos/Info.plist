@@ -6,7 +6,7 @@
   <key>CFBundleIdentifier</key><string>@@BUNDLE_ID@@</string>
   <key>CFBundleName</key><string>@@APP_NAME@@</string>
   <key>CFBundleDisplayName</key><string>@@APP_NAME@@</string>
-  <key>CFBundleExecutable</key><string>faravan-launch</string>
+  <key>CFBundleExecutable</key><string>sparekin-launch</string>
   <key>CFBundleIconFile</key><string>Faravan</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>

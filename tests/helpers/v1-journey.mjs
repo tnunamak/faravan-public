@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 import * as p from '../../lib/protocol/index.mjs';
 import {HOST_CAPABILITIES} from '../../lib/v1/versions.mjs';
 
-const bin = fileURLToPath(new URL('../../bin/faravan', import.meta.url));
+const bin = fileURLToPath(new URL('../../bin/sparekin', import.meta.url));
 const joinPage = fileURLToPath(new URL('../../public/join/index.html', import.meta.url));
 export const instant = () => new Date(Math.floor(Date.now()/1000)*1000).toISOString().replace('.000Z','Z');
 export function json(res, value, status=200) {
@@ -21,12 +21,12 @@ export function json(res, value, status=200) {
   res.writeHead(status, {'content-type':'application/json','content-length':body.length}); res.end(body);
 }
 export function problem(res,status,code) {
-  const body=Buffer.from(p.canonicalize({type:'urn:faravan:problem:'+code,title:code.replaceAll('_',' '),
+  const body=Buffer.from(p.canonicalize({type:'urn:federation:problem:'+code,title:code.replaceAll('_',' '),
     code,status,retryable:status>=500,outcome:'not_applied'}));
   res.writeHead(status,{'content-type':'application/problem+json','content-length':body.length}); res.end(body);
 }
 function binary(res,bytes,mediaType) {
-  res.writeHead(200,{'content-type':'application/octet-stream','content-length':bytes.length,'faravan-media-type':mediaType}); res.end(bytes);
+  res.writeHead(200,{'content-type':'application/octet-stream','content-length':bytes.length,'sparekin-media-type':mediaType}); res.end(bytes);
 }
 // Tiny deterministic TEST-ONLY tar fixture. Production packing/extraction is not reimplemented.
 export function resultArchive(text='Synthetic verified result\n',name='summary.txt') {
@@ -42,8 +42,8 @@ export async function fixture(t, {managedShutdown = false} = {}) {
   // Explicit lifecycle owners await child/app shutdown before the existing after
   // callback removes this root. Do not register tempDir's synchronous signal drain.
   const root=managedShutdown
-    ? await mkdtemp(join(tmpdir(),'faravan-v1-journey-'))
-    : tempDir('faravan-v1-journey-');
+    ? await mkdtemp(join(tmpdir(),'sparekin-v1-journey-'))
+    : tempDir('sparekin-v1-journey-');
   const homes=new Map(), circles=new Map(), jobs=new Map(), artifacts=new Map(), requests=[], failures=[], nonces=new Set();
   const provisionHomes=new Set(),pins=new Map(),artifactMediaTypes=new Map();
   const publications=new Map(), rawRequests=[];
@@ -58,7 +58,7 @@ export async function fixture(t, {managedShutdown = false} = {}) {
       const bytes=Buffer.concat(chunks), body=bytes.length&&req.headers['content-type']==='application/json'?JSON.parse(bytes):null;
       // A fake-clock device is judged at the instant it signed. A request that left before the test advanced the clock
       // can arrive after it, and judging it by the clock's later reading would reject it as skewed.
-      const signedAt=()=>{try{return JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload.created*1000;}catch{return Date.now();}};
+      const signedAt=()=>{try{return JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload.created*1000;}catch{return Date.now();}};
       const nowMs=clocks.has(req.headers['x-test-device'])?signedAt:Date.now;
       const u=new URL(req.url,origin), parts=u.pathname.split('/'), circleId=parts[3], route='/'+parts.slice(4).join('/');
       const raw={method:req.method,url:req.url,headers:{...req.headers},body:bytes.toString()};
@@ -81,7 +81,7 @@ export async function fixture(t, {managedShutdown = false} = {}) {
       // Read-only app proxies can outlive their old ephemeral port. This coordinator is not an app API.
       if(parts[1]!=='v1')return problem(res,404,'not_found');
       assert.equal(parts[2],'circles');
-      const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url'));
+      const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url'));
       let c=circles.get(circleId);
       const proposed=route==='/roster'&&req.method==='PUT'?body:null;
       if(proposed&&!c) {
@@ -115,10 +115,10 @@ export async function fixture(t, {managedShutdown = false} = {}) {
       assert.ok(pub,'request signer must be known to this synthetic circle');
       const expectedEpoch=route.startsWith('/enrollments/')||route==='/enrollments'&&req.method==='POST'?0:
         recovery?proof.payload.roster_epoch:proposed?.payload.epoch??c?.roster.payload.epoch;
-      const checked=await p.verifyRequestProof(req.headers['faravan-proof'],{publicKey:pub,now:()=>Math.floor(nowMs()/1000),
+      const checked=await p.verifyRequestProof(req.headers['sparekin-proof'],{publicKey:pub,now:()=>Math.floor(nowMs()/1000),
         expected:{circle:circleId,key_id:proof.payload.key_id,roster_epoch:expectedEpoch,method:req.method,target:origin+req.url,
           body_digest:p.digestBytes(bytes),content_length:bytes.length,content_type:req.headers['content-type']??'',
-          artifact_media_type:req.headers['faravan-media-type']??'',idempotency_key:req.headers['idempotency-key']??''},
+          artifact_media_type:req.headers['sparekin-media-type']??'',idempotency_key:req.headers['idempotency-key']??''},
         consumeNonce:async(key,nonce)=>{const k=key+nonce;if(nonces.has(k))return false;nonces.add(k);return true;}});
       if(!checked.ok) {
         const code=['invalid_signature','replay','unauthenticated'].includes(checked.code)?checked.code:'invalid_request';
@@ -170,8 +170,8 @@ export async function fixture(t, {managedShutdown = false} = {}) {
       if(route.startsWith('/artifacts/')) {
         const id='sha256:'+parts[5];
         if(req.method==='GET') return artifacts.has(id)?binary(res,artifacts.get(id),artifactMediaTypes.get(id)):problem(res,404,'artifact_not_found');
-        assert.equal(p.digestBytes(bytes),id);artifacts.set(id,bytes);artifactMediaTypes.set(id,req.headers['faravan-media-type']);
-        return json(res,{digest:id,bytes:bytes.length,media_type:req.headers['faravan-media-type']},201);
+        assert.equal(p.digestBytes(bytes),id);artifacts.set(id,bytes);artifactMediaTypes.set(id,req.headers['sparekin-media-type']);
+        return json(res,{digest:id,bytes:bytes.length,media_type:req.headers['sparekin-media-type']},201);
       }
       if(route==='/jobs'&&req.method==='POST') {
         assert.equal(p.verifyEnvelope('job',body,pub).ok,true);
@@ -195,7 +195,7 @@ export async function fixture(t, {managedShutdown = false} = {}) {
   server.listen(0,'127.0.0.1'); await once(server,'listening'); origin='http://127.0.0.1:'+server.address().port; f.origin=origin;
   f.home=async(name='owner')=>{if(!homes.has(name)){const home=join(root,name);await mkdir(home);homes.set(name,home);}return homes.get(name);};
   f.provisionFromHome=async(name='owner')=>provisionHomes.add(await f.home(name));
-  f.env=async(name='owner')=>({ ...process.env, HOME:await f.home(name),FARAVAN_HOME:await f.home(name),FARAVAN_V1_ORIGIN:undefined,FARAVAN_JOIN_WAIT_MS:'0' });
+  f.env=async(name='owner')=>({ ...process.env, HOME:await f.home(name),SPAREKIN_HOME:await f.home(name),SPAREKIN_V1_ORIGIN:undefined,SPAREKIN_JOIN_WAIT_MS:'0' });
   f.spawn=async(args,name='owner')=>spawn(process.execPath,[bin,...args],{env:await f.env(name),stdio:['pipe','pipe','pipe']});
   f.cli=async(args,name='owner')=>{
     const child=await f.spawn(args,name);let stdout='',stderr='';
@@ -214,9 +214,9 @@ export async function fixture(t, {managedShutdown = false} = {}) {
     const providerId=job.runRequest.models==='any'
       ?(job.requirements.harness?.[0]?.startsWith('claude')?'claude':'codex'):job.runRequest.models[0].providerId;
     const selection={providerId,accountId:'synthetic-completed-account',modelId:model,effortId:job.runRequest.effortId};
-    const result=p.signEnvelope('result',{schema:'faravan.result.v1',circle:job.circle,job_digest:id,attempt_id,generation:1,executor:holder,
+    const result=p.signEnvelope('result',{schema:'sparekin.result.v1',circle:job.circle,job_digest:id,attempt_id,generation:1,executor:holder,
       roster_epoch:job.roster_epoch,submitted_at:now,...(output?{output}:{}),candidate:ref(candidate,candidateMediaType),transcript:ref(transcript,'application/x-ndjson'),
-      receipt:{schema:'faravan.receipt.v1',self_reported:true,harness:job.requirements.harness?.[0]??'test-agent',harness_version:'test',
+      receipt:{schema:'sparekin.receipt.v1',self_reported:true,harness:job.requirements.harness?.[0]??'test-agent',harness_version:'test',
         model,selection,backend:'synthetic',limits_applied:job.requirements.limits,
         egress_applied:job.requirements.egress,capabilities_applied:job.requirements.capabilities,started_at:now,finished_at:now,duration_ms:0,source:job.source,...receiptExtra}},key);
     Object.assign(view,{state:'result-accepted',attempts_started:1,result_digest:p.digest(result.payload),result,

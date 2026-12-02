@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const [home, name, portText, coordinatorOrigin] = process.argv.slice(2);
-for(const [key,value] of Object.entries({HOME:home,FARAVAN_HOME:home,CODEX_HOME:join(home,'.codex'),CLAUDE_CONFIG_DIR:join(home,'.claude')}))assert.equal(process.env[key],value,`Synthetic ${key} is required`);
+for(const [key,value] of Object.entries({HOME:home,SPAREKIN_HOME:home,CODEX_HOME:join(home,'.codex'),CLAUDE_CONFIG_DIR:join(home,'.claude')}))assert.equal(process.env[key],value,`Synthetic ${key} is required`);
 const backend = syntheticBackend(home, {hold: true});
 backend.probeCapabilities=async()=>({available:true,preflight:{ok:true,checks:[{name:'sbx_install',ok:true},{name:'sbx_daemon',ok:true},{name:'docker_login',ok:true}]}});
 const originalStart = backend.start.bind(backend);

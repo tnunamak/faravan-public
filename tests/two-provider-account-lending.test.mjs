@@ -13,7 +13,7 @@ test('one lender claims and starts Claude and Codex jobs on their enrolled accou
  await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
  await waitFor(()=>realHeartbeats.filter(row=>row.device===lender.app.device.keyId).at(-1)?.body.accounts?.length===2,'both enrolled accounts in heartbeat',30000);
  for(const [harness,providerId] of [['claude-code-subscription','claude'],['codex','codex']]){
-  const sent=await api(owner.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:circle.id,noSource:true,result:{kind:'message'},prompt:'Return a synthetic greeting',harness}});
+  const sent=await api(owner.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:circle.id,noSource:true,result:{kind:'message'},prompt:'Return a synthetic greeting',harness}});
   const path='/api/jobs/'+encodeURIComponent(sent.jobDigest)+'?circle='+circle.id;
   let job;
   try {job=await waitFor(async()=>{const job=await api(owner.app,path);return job.state==='result-accepted'&&job;},providerId+' starts and completes',30000);}

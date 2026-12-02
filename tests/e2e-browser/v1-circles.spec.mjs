@@ -9,13 +9,13 @@ let child,harness,harnessClosed,harnessStderr='';
 let harnessMessages=[];
 const link=actor=>freshLink(harness[actor],harness.tokens[actor]);
 const screenshots=process.env.CIRCLES_SCREENSHOTS??'test-artifacts/circles-screenshots';
-async function api(actor,path,body){const response=await fetch(new URL(harness[actor]).origin+'/api/'+path,{method:body?'POST':'GET',headers:{'x-faravan-session-token':harness.tokens[actor],...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();expect(response.ok,JSON.stringify(data)).toBe(true);return data;}
+async function api(actor,path,body){const response=await fetch(new URL(harness[actor]).origin+'/api/'+path,{method:body?'POST':'GET',headers:{'x-sparekin-session-token':harness.tokens[actor],...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();expect(response.ok,JSON.stringify(data)).toBe(true);return data;}
 
 test('fixture stops its real coordinator while app startup is held', async () => {
  test.setTimeout(45000);
  const fixture=spawn(process.execPath,[fileURLToPath(new URL('./v1-circles-harness.mjs',import.meta.url)),'--hold-app-start'],{
   stdio:['ignore','ignore','pipe','ipc'],
-  env:{...process.env,FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''},
+  env:{...process.env,SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''},
  });
  let stderr='';
  fixture.stderr.setEncoding('utf8');
@@ -63,7 +63,7 @@ test('fixture stops its real coordinator while app startup is held', async () =>
 test.describe('circle browser flows',()=>{
 
 test.beforeAll(async()=>{
- child=spawn(process.execPath,[fileURLToPath(new URL('./v1-circles-harness.mjs',import.meta.url))],{stdio:['ignore','pipe','pipe','ipc'],env:{...process.env,FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''}});
+ child=spawn(process.execPath,[fileURLToPath(new URL('./v1-circles-harness.mjs',import.meta.url))],{stdio:['ignore','pipe','pipe','ipc'],env:{...process.env,SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''}});
  harnessStderr='';
  harnessMessages=[];
  child.on('message',message=>harnessMessages.push(message));

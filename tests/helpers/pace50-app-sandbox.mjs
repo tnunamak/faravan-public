@@ -1,7 +1,7 @@
-import {parseGuardLine} from '../../lib/faravan-guard-host.mjs';
+import {parseGuardLine} from '../../lib/sparekin-guard-host.mjs';
 import {syntheticBackend} from './v1-app-fixture.mjs';
 
-// The fake sandbox for metered acceptance. It reports usage the way the guard does: one `faravan.meter` record,
+// The fake sandbox for metered acceptance. It reports usage the way the guard does: one `sparekin.meter` record,
 // parsed by the same host parser the Docker backend uses, delivered through `onMeter`, and returned as the run's meter.
 // Only a run with a lending budget is metered, as with the real backend. The provider counter moves with the usage, so
 // the next reading shows the spend. The counter is test fixture state, not adapter state.
@@ -18,7 +18,7 @@ export function meteringSandbox(root, {source, tokens, cost_usd, model = 'claude
     if (!opts.lendingBudget) return undefined;
     // The guard stops the agent at its budget, so no burn can exceed the limit the lender granted.
     const costUsd = Math.min(cost_usd, opts.lendingBudget.budget.limit);
-    const line = JSON.stringify({type: 'faravan.meter', v: 1, seq: 1, at: new Date().toISOString(), source: harness,
+    const line = JSON.stringify({type: 'sparekin.meter', v: 1, seq: 1, at: new Date().toISOString(), source: harness,
       model, tokens, windows: [], cost_usd: costUsd, final: true});
     const reading = parseGuardLine(line);
     if (!reading) throw new Error('the fake sandbox wrote a meter line the host would reject');

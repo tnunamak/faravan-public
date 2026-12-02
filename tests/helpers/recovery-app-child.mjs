@@ -12,7 +12,7 @@ if(phase==='create') {
   fs.mkdirSync(join(home,'v1'),{recursive:true});
   fs.writeFileSync(join(root,'circle.json'),JSON.stringify(circle));
   if(scenario==='outbox') {
-    const bytes=Buffer.from('original prompt'),payload={schema:'faravan.job.v1',circle:circle.id,author:device.keyId,roster_epoch:1,
+    const bytes=Buffer.from('original prompt'),payload={schema:'sparekin.job.v1',circle:circle.id,author:device.keyId,roster_epoch:1,
       intent_id:'11111111-1111-4111-8111-111111111111',prompt:{digest:p.digestBytes(bytes),bytes:bytes.length,media_type:'text/plain'}};
     await device.intentStore(circle.id).set('submit:original',{kind:'submit',state:'pending',payload,operationKey:'original-key',jobDigest:p.digest(payload),artifacts:{source:null,prompt:bytes.toString('base64')}});
     await device.intentStore(circle.id).set('cancel:original',{kind:'cancel',state:'pending',payload:{circle:circle.id,author:device.keyId,job_digest:'sha256:'+'a'.repeat(64)},operationKey:'cancel-key'});

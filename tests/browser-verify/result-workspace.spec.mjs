@@ -9,7 +9,7 @@ test.afterAll(async()=>{await harness?.stop();});
 const digest='sha256:'+'c'.repeat(64),circle={id:'review-circle',name:'Weekend projects',origin:'http://fixture',rosterMembershipVerified:true};
 const diff='diff --git a/src/greeting.js b/src/greeting.js\nindex 123..456 100644\n--- a/src/greeting.js\n+++ b/src/greeting.js\n@@ -1,3 +1,4 @@\n export function greet(name) {\n-  return "Hello " + name;\n+  if (!name) return "Hello, friend";\n+  return `Hello, ${name}`;\n }\ndiff --git a/tests/greeting.test.js b/tests/greeting.test.js\nnew file mode 100644\n--- /dev/null\n+++ b/tests/greeting.test.js\n@@ -0,0 +1,2 @@\n+test("greets friends", () => {\n+  assert.equal(greet(), "Hello, friend");\ndiff --git a/package-lock.json b/package-lock.json\n--- a/package-lock.json\n+++ b/package-lock.json\n@@ -1 +1 @@\n-old\n+new\n';
 async function fixture(page,result='d',options={}) {
- const job={job_digest:digest,circle,state:'result-accepted',result_digest:'sha256:'+result.repeat(64),local:options.lender?undefined:{title:'Make greetings work without a name',prompt:'Handle missing names and add tests.',sourcePath:'/fixture/project'},current_attempt:options.lender?{holder:'runner'}:null,historyIdentity:options.lender?{author:'requester',deviceName:'Taylor'}:null,applied:options.applied?{repo:'/fixture/project',branch:'faravan/result',commit:'a'.repeat(40)}:null};
+ const job={job_digest:digest,circle,state:'result-accepted',result_digest:'sha256:'+result.repeat(64),local:options.lender?undefined:{title:'Make greetings work without a name',prompt:'Handle missing names and add tests.',sourcePath:'/fixture/project'},current_attempt:options.lender?{holder:'runner'}:null,historyIdentity:options.lender?{author:'requester',deviceName:'Taylor'}:null,applied:options.applied?{repo:'/fixture/project',branch:'sparekin/result',commit:'a'.repeat(40)}:null};
  const receipt={harness:'claude-code-subscription',duration_ms:48000,finished_at:'2026-10-20T15:40:00Z'};
  await page.route('**/api/circles',r=>r.fulfill({json:[circle]}));
  await page.route('**/api/devices',r=>r.fulfill({json:{fingerprint:options.lender?'runner':'borrower',circles:[]}}));
@@ -31,7 +31,7 @@ async function fixture(page,result='d',options={}) {
    const body=r.request().postDataJSON();options.onApply?.(body);
    return r.fulfill({json:body.dry_run?{status:'dry_run',repo:'/fixture/project',head:'a'.repeat(40),current_branch:'main',base:'b'.repeat(40),per_file:true,working_tree:{clean:true,changed:[],more:0},files:[{path:'src/greeting.js',state:'applies',insertions:2,deletions:1},{path:'tests/greeting.test.js',state:'applies',insertions:2,deletions:0}]}:{status:'applied',repo:'/fixture/project',applied:body.files||['src/greeting.js','tests/greeting.test.js'],undo:{restore:body.files||['src/greeting.js','tests/greeting.test.js'],remove:[]}}});
   }
-  if(path.endsWith('/remove-branch')){const body=r.request().postDataJSON();options.onRemove?.(body);return r.fulfill({json:{status:body.dry_run?'removable':'removed',branch:'faravan/result',repo:'/fixture/project',commit:'a'.repeat(40)}});}
+  if(path.endsWith('/remove-branch')){const body=r.request().postDataJSON();options.onRemove?.(body);return r.fulfill({json:{status:body.dry_run?'removable':'removed',branch:'sparekin/result',repo:'/fixture/project',commit:'a'.repeat(40)}});}
   if(path.endsWith('/retention'))return r.fulfill({json:{}});
   return r.fulfill({json:projectJobFixture(job)});
  });
@@ -101,9 +101,9 @@ test('working-tree preview sends only selected files and branch removal confirms
  await expect.poll(()=>applies.length).toBe(2);expect(applies[1]).toMatchObject({circle:circle.id,dry_run:false,files:['src/greeting.js'],expect:{head:'a'.repeat(40),current_branch:'main'}});
  await expect(page.getByText(/Applied 1 file to/)).toBeVisible();
  await page.getByRole('button',{name:'Remove this branch…',exact:true}).click();
- await expect(page.getByRole('button',{name:'Remove faravan/result',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Remove sparekin/result',exact:true})).toBeVisible();
  expect(removes).toEqual([{circle:circle.id,dry_run:true}]);
- await page.getByRole('button',{name:'Remove faravan/result',exact:true}).click();await expect.poll(()=>removes.length).toBe(2);expect(removes[1]).toEqual({circle:circle.id,dry_run:false});
+ await page.getByRole('button',{name:'Remove sparekin/result',exact:true}).click();await expect.poll(()=>removes.length).toBe(2);expect(removes[1]).toEqual({circle:circle.id,dry_run:false});
 });
 test('split layout pairs changes, and phones retain unified gutters',async({page})=>{
  await fixture(page);await page.setViewportSize({width:1440,height:900});

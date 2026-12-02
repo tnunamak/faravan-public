@@ -1,7 +1,7 @@
 // Import this first in every tests/*.test.mjs (no-browser-guard.test.mjs
 // enforces it). It first points HOME at an empty synthetic directory (see
 // home-isolation.mjs), then makes the suite unable to open a real browser tab:
-// - FARAVAN_NO_BROWSER=1 makes openUrl skip the launch;
+// - SPAREKIN_NO_BROWSER=1 makes openUrl skip the launch;
 // - BROWSER=true covers CLIs that honor $BROWSER (sbx login, gh, npm);
 // - a no-op shim for xdg-open/open/gio/... is put first on PATH, so even a
 //   child that bypasses both still cannot reach a real browser.
@@ -27,12 +27,12 @@ export function installBrowserShims(directory, logPath) {
   }
 }
 
-if (!process.env.FARAVAN_TEST_BROWSER_SHIM_DIR) {
+if (!process.env.FEDERATION_TEST_BROWSER_SHIM_DIR) {
   const directory = mkdtempSync(join(tmpdir(), 'wf-fed-no-browser-'));
   const logPath = join(directory, 'attempts.log');
   installBrowserShims(directory, logPath);
-  process.env.FARAVAN_TEST_BROWSER_SHIM_DIR = directory;
-  process.env.FARAVAN_TEST_BROWSER_LOG = logPath;
+  process.env.FEDERATION_TEST_BROWSER_SHIM_DIR = directory;
+  process.env.FEDERATION_TEST_BROWSER_LOG = logPath;
   process.env.PATH = `${directory}${delimiter}${process.env.PATH || ''}`;
   process.on('exit', () => {
     const attempts = existsSync(logPath) ? readFileSync(logPath, 'utf8').trim() : '';
@@ -43,6 +43,6 @@ if (!process.env.FARAVAN_TEST_BROWSER_SHIM_DIR) {
     }
   });
 }
-process.env.FARAVAN_NO_BROWSER = '1';
+process.env.SPAREKIN_NO_BROWSER = '1';
 process.env.FARAVAN_NO_BROWSER = '1';
 process.env.BROWSER = 'true';

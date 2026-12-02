@@ -8,22 +8,22 @@ import { appFixture, api, boundedFetch, waitFor } from '../helpers/v1-app-fixtur
 import { installOnlineShim } from '../helpers/browser-online-shim.mjs';
 
 // The device journey in a real headless browser at phone size: pair from the QR link, compare words, see a real review
-// card, decline it, get removed from the computer. Playwright comes from FARAVAN_PLAYWRIGHT (a path to playwright's
-// index.mjs) or the 'playwright' package; without it the test is skipped, never faked. FARAVAN_BROWSER_EXECUTABLE points at
+// card, decline it, get removed from the computer. Playwright comes from SPAREKIN_PLAYWRIGHT (a path to playwright's
+// index.mjs) or the 'playwright' package; without it the test is skipped, never faked. SPAREKIN_BROWSER_EXECUTABLE points at
 // a Chromium (or chrome-headless-shell) binary when the installed Playwright expects a browser build that is not present.
 // Kept out of `npm test` (which only discovers tests/*.test.mjs). Run it explicitly:
-//   FARAVAN_PLAYWRIGHT=/path/to/playwright/index.mjs [FARAVAN_BROWSER_EXECUTABLE=/path/to/chrome] \
-//   [FARAVAN_PHONE_SHOTS=/dir/for/screenshots] node --test tests/e2e-browser/v1-phone.test.mjs
+//   SPAREKIN_PLAYWRIGHT=/path/to/playwright/index.mjs [SPAREKIN_BROWSER_EXECUTABLE=/path/to/chrome] \
+//   [SPAREKIN_PHONE_SHOTS=/dir/for/screenshots] node --test tests/e2e-browser/v1-phone.test.mjs
 const testOptions = {timeout: 180000};
 const networkInterfaces = () => ({eth0: [{address: '127.0.0.1', family: 'IPv4', internal: false}]});
-const SHOTS = process.env.FARAVAN_PHONE_SHOTS ?? null;
+const SHOTS = process.env.SPAREKIN_PHONE_SHOTS ?? null;
 const PHONE = {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
   userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'};
 
-const launchOptions = () => ({headless: true, ...(process.env.FARAVAN_BROWSER_EXECUTABLE ? {executablePath: process.env.FARAVAN_BROWSER_EXECUTABLE} : {})});
+const launchOptions = () => ({headless: true, ...(process.env.SPAREKIN_BROWSER_EXECUTABLE ? {executablePath: process.env.SPAREKIN_BROWSER_EXECUTABLE} : {})});
 async function loadPlaywright() {
   let playwright;
-  try { playwright = await import(process.env.FARAVAN_PLAYWRIGHT ?? 'playwright'); } catch { return null; }
+  try { playwright = await import(process.env.SPAREKIN_PLAYWRIGHT ?? 'playwright'); } catch { return null; }
   installOnlineShim(playwright.chromium);
   return playwright;
 }
@@ -66,13 +66,13 @@ async function fitsPhone(page) {
 
 test('a device pairs from the QR link, sees a real request over HTTPS, declines it, and learns when it is removed', testOptions, async t => {
   const playwright = await loadPlaywright();
-  if (!playwright) return t.skip('playwright is not installed; set FARAVAN_PLAYWRIGHT');
+  if (!playwright) return t.skip('playwright is not installed; set SPAREKIN_PLAYWRIGHT');
   const f = await appFixture(t);
   const {owner, lender, circle} = await f.connect({networkInterfaces, name: 'Studio'});
   const app = lender.app, dir = await f.home('lender');
   const key = join(dir, 'phone-key.pem'), cert = join(dir, 'phone-cert.pem');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-    '-subj', '/CN=faravan.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
+    '-subj', '/CN=sparekin.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
   const on = await fromComputerWindow(app, '/api/phone/settings', {enabled: true, address: '127.0.0.1', certFile: cert, keyFile: key});
   assert.equal(on.reach.state, 'https');
 
@@ -165,7 +165,7 @@ test('a device pairs from the QR link, sees a real request over HTTPS, declines 
 
 test('over plain HTTP the device sees who asked but not the task, and is told to answer on the computer', testOptions, async t => {
   const playwright = await loadPlaywright();
-  if (!playwright) return t.skip('playwright is not installed; set FARAVAN_PLAYWRIGHT');
+  if (!playwright) return t.skip('playwright is not installed; set SPAREKIN_PLAYWRIGHT');
   const f = await appFixture(t);
   const {app} = await f.start('http-phone', {networkInterfaces});
   const on = await fromComputerWindow(app, '/api/phone/settings', {enabled: true, address: '127.0.0.1'});
@@ -210,7 +210,7 @@ const setVisibility = (page, state) => page.evaluate(value => {
 
 test('a device that was in the background while waiting for the words keeps checking when it comes back', testOptions, async t => {
   const playwright = await loadPlaywright();
-  if (!playwright) return t.skip('playwright is not installed; set FARAVAN_PLAYWRIGHT');
+  if (!playwright) return t.skip('playwright is not installed; set SPAREKIN_PLAYWRIGHT');
   const {app, page, claim} = await phoneOnHttp(t, playwright);
   let polls = 0;
   page.on('request', request => { if (request.url().endsWith('/phone/api/pair/status')) polls += 1; });
@@ -233,7 +233,7 @@ test('a device that was in the background while waiting for the words keeps chec
 
 test('Unpair keeps the device paired and says so when the computer cannot be told, and works on retry', testOptions, async t => {
   const playwright = await loadPlaywright();
-  if (!playwright) return t.skip('playwright is not installed; set FARAVAN_PLAYWRIGHT');
+  if (!playwright) return t.skip('playwright is not installed; set SPAREKIN_PLAYWRIGHT');
   const {app, page, claim} = await phoneOnHttp(t, playwright);
   await claim();
   await page.getByRole('heading', {name: 'Check the words'}).waitFor();
@@ -249,13 +249,13 @@ test('Unpair keeps the device paired and says so when the computer cannot be tol
   await page.getByRole('alert').filter({hasText: 'still paired'}).waitFor();
   await shot(page, 'phone-unpair-failed');
   assert.equal(await page.getByText('This device is unpaired').count(), 0, 'no success claim after a failure');
-  assert.equal(await page.evaluate(() => localStorage.getItem('faravan.phone.paired')), 'yes');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sparekin.phone.paired')), 'yes');
   assert.equal((await api(app, '/api/phone')).phones.length, 1, 'the computer still lists the device');
   await page.getByRole('button', {name: 'Unpair this device'}).waitFor();
 
   await page.unroute('**/phone/api/unpair');
   await tapUnpair();
   await page.getByRole('alert').filter({hasText: 'This device is unpaired'}).waitFor();
-  assert.equal(await page.evaluate(() => localStorage.getItem('faravan.phone.paired')), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem('sparekin.phone.paired')), null);
   assert.equal((await api(app, '/api/phone')).phones.length, 0, 'the computer no longer lists the device');
 });

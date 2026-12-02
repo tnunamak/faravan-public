@@ -17,7 +17,7 @@ test('bare tokens cannot enable the saved intent; grants stay circle scoped', {t
   assert.equal((await op('jobs.submit',input,{status:428})).code,'confirmation_required');
   for (const confirmed of [false,true]) {
     const refused=await api(app,'/api/circles/'+circle.id+'/agent-borrowing',{method:'POST',body:{enabled:true},
-      status:403,headers:confirmed?{'faravan-confirm':'yes'}:{}});
+      status:403,headers:confirmed?{'sparekin-confirm':'yes'}:{}});
     assert.match(refused.message,/Circles/);
   }
   const handoff=await fetch(app.handoffUrl(),{redirect:'manual'});
@@ -38,7 +38,7 @@ test('bare tokens cannot enable the saved intent; grants stay circle scoped', {t
   const composed=await client.call('jobs.send_and_wait',{...input,prompt:'A second task',timeout_seconds:0});
   assert.ok(composed.jobDigest);
   assert.equal(composed.job.local.sentByAgent,true);
-  const refused=await op('jobs.submit',{...input,prompt:'Confirmed send'},{headers:{'faravan-confirm':'yes'}});
+  const refused=await op('jobs.submit',{...input,prompt:'Confirmed send'},{headers:{'sparekin-confirm':'yes'}});
   assert.notEqual((await api(app,'/api/jobs/'+refused.jobDigest+'?circle='+encodeURIComponent(circle.id))).local.sentByAgent,true);
   assert.equal((await op('jobs.apply',{digest:refused.jobDigest,circle:circle.id},{status:428})).code,'confirmation_required');
   assert.equal((await op('jobs.cancel',{digest:sent.jobDigest,circle:circle.id},{status:428})).code,'confirmation_required');
@@ -83,7 +83,7 @@ test('direct REST and ops share send and apply permission; a local window still 
     // Branch apply passes policy and reaches the absent result; working-tree needs explicit confirmation.
     const r=await api(app,'/api/jobs/'+sent.jobDigest+'/'+route,{method:'POST',body:{circle:circle.id,dry_run:false},status:null,raw:true});
     assert.equal(r.status===428,route==='working-tree');await r.text();
-    const confirmed=await api(app,'/api/jobs/'+sent.jobDigest+'/'+route,{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:circle.id,dry_run:false},status:null,raw:true});
+    const confirmed=await api(app,'/api/jobs/'+sent.jobDigest+'/'+route,{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:circle.id,dry_run:false},status:null,raw:true});
     assert.notEqual(confirmed.status,428);await confirmed.text();
   }
   await api(app,'/api/ops/circles.set_agent_borrowing',{method:'POST',body:{circle:circle.id,enabled:false}});
@@ -105,7 +105,7 @@ test('saved permission sends committed Git only and refuses other sources withou
   }
   assert.equal(f.jobs.size,0);
   // Confirmed plain-folder sends retain their existing behavior.
-  assert.ok((await api(app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:circle.id,prompt:'x',repo:{path:dir}}})).jobDigest);
+  assert.ok((await api(app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:circle.id,prompt:'x',repo:{path:dir}}})).jobDigest);
 });
 
 test('unconfirmed apply stays in the source repository', {timeout:120000}, async t=>{
@@ -142,7 +142,7 @@ test('leaving and rejoining clears the saved agent permission without changing l
 
 test('direct apply and working-tree require confirmation with permission off', {timeout:120000}, async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect(),app=owner.app;
-  const sent=await api(app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:circle.id,prompt:'x',noSource:true,result:{kind:'message'}}});
+  const sent=await api(app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:circle.id,prompt:'x',noSource:true,result:{kind:'message'}}});
   for(const route of ['apply','working-tree'])await t.test(route,async()=>{
     await api(app,'/api/jobs/'+sent.jobDigest+'/'+route,{method:'POST',body:{circle:circle.id,dry_run:false},status:428});
     const preview=await api(app,'/api/jobs/'+sent.jobDigest+'/'+route,{method:'POST',body:{circle:circle.id,dry_run:true},status:null,raw:true});

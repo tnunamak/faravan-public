@@ -6,7 +6,7 @@ import test from 'node:test';
 const smoke = readFileSync(new URL('../packaging/journey/smoke.mjs', import.meta.url), 'utf8');
 const journeyScript = readFileSync(new URL('../packaging/journey/new-user-journey.sh', import.meta.url), 'utf8');
 const cleanup = readFileSync(new URL('../packaging/journey/cleanup.mjs', import.meta.url), 'utf8');
-const installer = readFileSync(new URL('../bin/faravan-install.sh', import.meta.url), 'utf8');
+const installer = readFileSync(new URL('../bin/sparekin-install.sh', import.meta.url), 'utf8');
 const uiJourney = smoke.slice(smoke.indexOf('async function checkUiPagesAndCircle()'), smoke.indexOf('async function expectVisible('));
 
 test('owner page remains available through Lending and pages close in finally', () => {

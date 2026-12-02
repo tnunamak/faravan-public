@@ -30,8 +30,8 @@ test('under systemd (no terminal) the session token never reaches the journal', 
   assert.equal(r.out.includes('one-use'),false);
 });
 
-test('FARAVAN_NO_BROWSER still suppresses the opener at a terminal, and the printed link is a handoff, not a ?token= link', async () => {
-  const r=await runApp({isTTY:true,env:{FARAVAN_NO_BROWSER:'1'}});
+test('SPAREKIN_NO_BROWSER still suppresses the opener at a terminal, and the printed link is a handoff, not a ?token= link', async () => {
+  const r=await runApp({isTTY:true,env:{SPAREKIN_NO_BROWSER:'1'}});
   assert.deepEqual(r.opened,[]);
   assert.equal(r.out,'Open Faravan: '+APP.handoffUrl()+'\n'+RECONNECT);
   assert.equal(r.out.includes('?token='),false);

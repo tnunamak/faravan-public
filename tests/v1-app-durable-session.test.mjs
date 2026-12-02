@@ -19,7 +19,7 @@ test('a signed-in browser stays signed in when the app restarts on the same addr
   const f = await appFixture(t);
   const first = (await f.start('restart')).app;
   const {header, cookie} = await signIn(first);
-  assert.match(header, /^faravan_local_session_[0-9a-f]+=[\w-]+; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Strict$/);
+  assert.match(header, /^sparekin_local_session_[0-9a-f]+=[\w-]+; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Strict$/);
   const port = first.server.address().port;
   const pending = first.handoffUrl();
   await first.close();
@@ -83,5 +83,5 @@ test('an explicit port that is taken still fails loudly', testOptions, async t =
 test('a remembered session file from another kind of session never signs the owner in', testOptions, async t => {
   const f = await appFixture(t);
   const {app} = await f.start('kinds');
-  await api(app, '/api/status', {token: null, headers: {cookie: 'faravan_local_session_0=forged'}, status: 401});
+  await api(app, '/api/status', {token: null, headers: {cookie: 'sparekin_local_session_0=forged'}, status: 401});
 });

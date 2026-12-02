@@ -23,7 +23,7 @@ export async function copyHostingDetails(details, clipboard = globalThis.navigat
   }
 }
 
-const REMEMBER = 'faravan-host-choice';
+const REMEMBER = 'sparekin-host-choice';
 const saved = () => { try { return JSON.parse(globalThis.localStorage?.getItem(REMEMBER) ?? '{}') || {}; } catch { return {}; } };
 const save = (value) => { try { globalThis.localStorage?.setItem(REMEMBER, JSON.stringify(value)); } catch { /* not remembered */ } };
 
@@ -131,7 +131,7 @@ export function HostStatus({ vm, onCopyDetails, hosting, api, onUpdated, onStart
     const run = async () => {
     stopKey.current ??= globalThis.crypto?.randomUUID();
     try {
-      await api.request('ops/hosting.stop', {method:'POST',headers:{'content-type':'application/json','faravan-confirm':'yes','idempotency-key':stopKey.current},body:'{}'});
+      await api.request('ops/hosting.stop', {method:'POST',headers:{'content-type':'application/json','sparekin-confirm':'yes','idempotency-key':stopKey.current},body:'{}'});
     } catch(error) {
       if(Number.isInteger(error.status))stopKey.current=null;
       throw error;
@@ -294,7 +294,7 @@ export function Host({ api, data, headingRef, refresh, mutate, newCircle = false
     }
     refusedStart.current='';failedSetup.current='';
     const operation = {payload,answered:false};lastStart.current=operation;
-    try { await api.request('ops/hosting.start', {method:'POST',headers:{'content-type':'application/json','faravan-confirm':'yes','idempotency-key':key},body:payload}); operation.answered=true; uncertainSetup.current=''; }
+    try { await api.request('ops/hosting.start', {method:'POST',headers:{'content-type':'application/json','sparekin-confirm':'yes','idempotency-key':key},body:payload}); operation.answered=true; uncertainSetup.current=''; }
     catch (error) { if (!contextCurrent()) return; operationError = error; operation.answered=Number.isInteger(error.status); if (operation.answered) {uncertainSetup.current='';failedSetup.current=errorMessage(error);refusedStart.current=failedSetup.current;} else uncertainSetup.current=errorMessage(error); }
     if (!contextCurrent()) return;
     try {

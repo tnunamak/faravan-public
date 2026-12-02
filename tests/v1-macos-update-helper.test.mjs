@@ -14,7 +14,7 @@ async function fixture(t){
   const controlPath=join(capsule,'.handoff-control.json');
   const control=state=>writeFile(controlPath,JSON.stringify({protocol,nonce,state}),{mode:0o600});await control('prepared');
   const owners=['app','native','tray'].map((role,i)=>({role,pid:i+21,...birth}));
-  const spec={appPath,home,journalPath:appPath+'.update-journal.json',version:'1.0.2',previousVersion:'1.0.1',channel:'faravan',bundleId:'com.example.app',oldOwners:owners,stopTimeoutMs:100,readyTimeoutMs:150};
+  const spec={appPath,home,journalPath:appPath+'.update-journal.json',version:'1.0.2',previousVersion:'1.0.1',channel:'stable',bundleId:'com.example.app',oldOwners:owners,stopTimeoutMs:100,readyTimeoutMs:150};
   async function bundle(path,version) {await mkdir(path,{recursive:true});for(const name of ['launcher','runtime','tray'])await writeFile(join(path,name),version);}
   await bundle(appPath,'1.0.1');await bundle(appPath+'.next','1.0.2');
   t.after(()=>rm(root,{recursive:true,force:true}));
@@ -60,7 +60,7 @@ test('default callbacks preserve launcher argv and require authenticated exact r
     spawnProcess:(command,args,options)=>{calls.push({command,args,options});return {pid:100};},
     fetch:async(url,options)=>{calls.push({url,options});return {ok:options.method!=='POST',json:async()=>({currentVersion:'1.0.2',updateBoot:{version:'1.0.2',appPath:f.appPath,home:f.home,transactionId:'tx',pid:50}})};},probe:()=>{}});
   const handle=await callbacks.launch(f.appPath,{version:'1.0.2',transactionId:'11111111-1111-1111-1111-111111111111'});
-  assert.equal(calls[0].command,join(f.appPath,'Contents/MacOS/faravan-launch'));assert.deepEqual(calls[0].args,['--background']);
+  assert.equal(calls[0].command,join(f.appPath,'Contents/MacOS/sparekin-launch'));assert.deepEqual(calls[0].args,['--background']);
   const result=await callbacks.waitReady(handle,{appPath:f.appPath,version:'1.0.2',transactionId:'tx'});
   assert.equal(result.authenticated,true);const request=calls.find(x=>x.url);assert.equal(request.options.headers['x-faravan-session-token'],'secret');
   assert.equal(request.options.redirect,'error');assert.ok(!request.url.includes('secret'));
@@ -236,6 +236,6 @@ test('default restart starts the installed launcher with no boot request',async 
   const callbacks=createNativeCallbacks(f.spec,{capsule:f.capsule,nonce,controlPath:f.controlPath,exec:async()=>({stdout:JSON.stringify(birth)}),
     spawnProcess:(command,args,options)=>{calls.push({command,args,options});return {pid:100,unref(){}};}});
   await callbacks.restart(f.appPath);
-  assert.equal(calls[0].command,join(f.appPath,'Contents/MacOS/faravan-launch'));assert.deepEqual(calls[0].args,['--background']);
+  assert.equal(calls[0].command,join(f.appPath,'Contents/MacOS/sparekin-launch'));assert.deepEqual(calls[0].args,['--background']);
   await assert.rejects(readFile(join(f.home,'v1','update-boot.json')),{code:'ENOENT'});
 });

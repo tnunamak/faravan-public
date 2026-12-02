@@ -37,10 +37,10 @@ test('protection dial exposes only the three objective positions and defaults to
   assert.equal(validatePolicy({...policyDraft(),strategy:'lend_all'}).ok,false,'unknown engine strategy values remain invalid');
 });
 test('the chooser and internal hold use current product language', () => {
-  assert.doesNotMatch(CHOOSER_EXPLAINER, /\x53parekin/);
+  assert.doesNotMatch(CHOOSER_EXPLAINER, /Sparekin/);
   assert.equal(RECOVERY.internal.action, 'restart Faravan');
   assert.match(lendingStatus({reason:'invalid_input'}).line, /restart Faravan/);
-  assert.doesNotMatch([CHOOSER_EXPLAINER, RECOVERY.internal.action].join(' '), /\x53parekin/);
+  assert.doesNotMatch([CHOOSER_EXPLAINER, RECOVERY.internal.action].join(' '), /Sparekin/);
 });
 test('dial copy names each figure a risk target', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(DIALS).map(([key,value])=>[key,value.detail])), {

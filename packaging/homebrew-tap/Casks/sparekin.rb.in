@@ -1,24 +1,24 @@
-cask "faravan" do
+cask "sparekin" do
   version "@VERSION@"
   sha256 "@SHA256@"
 
   url "@URL@"
-  name "Faravan"
+  name "Sparekin"
   desc "Lend and borrow coding-agent time with people you trust"
   homepage "@HOMEPAGE@"
 
   depends_on macos: ">= :sonoma"
 
   app "Faravan.app"
-  binary "#{appdir}/Faravan.app/Contents/MacOS/faravan"
+  binary "#{appdir}/Faravan.app/Contents/MacOS/sparekin"
 
-  uninstall quit: "com.faravan.app"
+  uninstall quit: "com.sparekin.app"
 
   # Uninstall directives also run during upgrade. Keep login choices through
   # upgrades; the app's uninstall command removes startup before ordinary removal.
-  zap launchctl: "com.faravan.agent",
-      delete: "~/Library/LaunchAgents/com.faravan.agent.plist",
-      trash: "~/.faravan"
+  zap launchctl: "com.sparekin.agent",
+      delete: "~/Library/LaunchAgents/com.sparekin.agent.plist",
+      trash: "~/.sparekin"
 
   caveats <<~EOS
     This preview has no Developer ID signature or Apple notarization.
@@ -27,7 +27,7 @@ cask "faravan" do
     See the download page for checksums and the complete installation steps.
 
     Launch at login is optional in You > Profile and devices.
-    Finish jobs and quit Faravan before: brew upgrade --cask faravan
-    Before uninstalling, run: faravan uninstall --keep-data
+    Finish jobs and quit Faravan before: brew upgrade --cask sparekin
+    Before uninstalling, run: sparekin uninstall --keep-data
   EOS
 end

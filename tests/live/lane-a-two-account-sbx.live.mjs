@@ -29,7 +29,7 @@ const configuration={
   identityUrl:'https://controlled.invalid/me',identitySubjectField:'subject',command:'sh',args:['-c',SCRIPT,'probe'],modelFlag:'-m',effortFlag:'--effort',keyEnv:'JOB_KEY',baseUrlEnv:'BASE_URL'};
 
 test('two real sandbox jobs on two enrolled accounts through app, lender and coordinator',{timeout:900000},async t=>{
-  assert.ok(process.env.LANEA_SBX_HOME,'LANEA_SBX_HOME');process.env.FARAVAN_SBX_HOME=process.env.LANEA_SBX_HOME;process.env.FARAVAN_SCRATCH_ROOT=process.env.LANEA_SCRATCH;process.env.FARAVAN_SBX_DAEMON_GATE='off';process.env.PATH=globalThis.__liveRealPath;delete process.env.FARAVAN_SBX_BIN;
+  assert.ok(process.env.LANEA_SBX_HOME,'LANEA_SBX_HOME');process.env.FARAVAN_SBX_HOME=process.env.LANEA_SBX_HOME;process.env.SPAREKIN_SCRATCH_ROOT=process.env.LANEA_SCRATCH;process.env.FARAVAN_SBX_DAEMON_GATE='off';process.env.PATH=globalThis.__liveRealPath;delete process.env.SPAREKIN_SBX_BIN;
   delete process.env.FARAVAN_GUEST_BROKER_ORIGIN;
   const f=await appFixture(t);const upstream=[];
   // A checkout has no built guest-runtime/; the installed runtime ships the verified one (sha256 checked against its manifest).

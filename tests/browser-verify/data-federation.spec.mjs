@@ -60,15 +60,15 @@ async function heldJob(page,{browser,delayGets=false,eventBurst=false}={}){
   observe(page,harness.lender);
   if(eventBurst)await installSseBurst(page);
   if(delayGets) await page.route('**/api/**',async route=>{if(route.request().method()==='GET'){const start=Date.now();await new Promise(r=>setTimeout(r,3000));requestTimes.push({url:route.request().url(),delayMs:Date.now()-start});}await route.continue();});
-  const setup=async(path,body)=>fetch(harness.lender+'/api/'+path,{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':'synthetic-session-lender'},body:JSON.stringify(body)});
+  const setup=async(path,body)=>fetch(harness.lender+'/api/'+path,{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':'synthetic-session-lender'},body:JSON.stringify(body)});
   for(const [path,body] of [['lending/limits',{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}],['agents/codex',{useForLending:true}],['lending/mode',{circle:c.id,mode:'ask'}],['lending/on',{circle:c.id}]]){const response=await setup(path,body);expect(response.ok,`${path}: ${await response.clone().text()}`).toBeTruthy();}
-  const posted=await fetch(harness.owner+'/api/jobs',{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':'synthetic-session-owner'},body:JSON.stringify({circle:c.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic transcript regression',harness:'codex'})});
+  const posted=await fetch(harness.owner+'/api/jobs',{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':'synthetic-session-owner'},body:JSON.stringify({circle:c.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic transcript regression',harness:'codex'})});
   expect(posted.ok,await posted.clone().text()).toBeTruthy();
   const submitted=await posted.json();
-  const auth={'x-faravan-session-token':'synthetic-session-lender'};let approvals=[];
+  const auth={'x-sparekin-session-token':'synthetic-session-lender'};let approvals=[];
   try{await expect.poll(async()=>{const r=await fetch(harness.lender+'/api/approvals',{headers:auth});approvals=await r.json();return approvals.length;},{timeout:20000}).toBeGreaterThan(0);}
   catch(error){const diag={approvals,lending:await (await fetch(harness.lender+'/api/lending',{headers:auth})).json(),jobs:await (await fetch(harness.lender+'/api/jobs',{headers:auth})).json()};throw new Error(error.message+'\nsetup diagnostics: '+JSON.stringify(diag));}
-  const pending=await (await fetch(harness.lender+'/api/approvals',{headers:{'x-faravan-session-token':'synthetic-session-lender'}})).json();
+  const pending=await (await fetch(harness.lender+'/api/approvals',{headers:{'x-sparekin-session-token':'synthetic-session-lender'}})).json();
   const lenderPage=page;const ownerPage=browser?await browser.newPage():null;
   if(ownerPage){observe(ownerPage,harness.owner);if(eventBurst)await installSseBurst(ownerPage);}
   if(delayGets&&ownerPage)await ownerPage.route('**/api/**',async route=>{if(route.request().method()==='GET'){const start=Date.now();await new Promise(resolve=>setTimeout(resolve,3000));requestTimes.push({url:route.request().url(),delayMs:Date.now()-start});}await route.continue();});
@@ -91,7 +91,7 @@ async function heldJob(page,{browser,delayGets=false,eventBurst=false}={}){
   try{
     emit=await Promise.race([harness.waitForAgentEmit(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timed out waiting for the synthetic backend to start')),15000))]);
   }catch(error){
-    const inspect=async(origin,path)=>{const r=await fetch(origin+'/api/'+path,{headers:{'x-faravan-session-token':origin===harness.owner?'synthetic-session-owner':'synthetic-session-lender'} });return {status:r.status,body:await r.json().catch(()=>null)};};
+    const inspect=async(origin,path)=>{const r=await fetch(origin+'/api/'+path,{headers:{'x-sparekin-session-token':origin===harness.owner?'synthetic-session-owner':'synthetic-session-lender'} });return {status:r.status,body:await r.json().catch(()=>null)};};
     const diagnostics={approvals:await inspect(harness.lender,'approvals'),lending:await inspect(harness.lender,'lending'),jobs:await inspect(harness.lender,'jobs'),decisions:await inspect(harness.lender,'decisions')};
     throw new Error(error.message+'; post-acceptance diagnostics: '+JSON.stringify(diagnostics));
   }
@@ -136,7 +136,7 @@ async function heldJob(page,{browser,delayGets=false,eventBurst=false}={}){
   }
 }
 
-async function submitIdleJob(){const post=async(origin,path,body)=>fetch(origin+'/api/'+path,{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':origin===harness.owner?'synthetic-session-owner':'synthetic-session-lender'},body:JSON.stringify(body)});for(const [path,body] of [['lending/limits',{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}],['agents/codex',{useForLending:true}],['lending/mode',{circle:harness.circle.id,mode:'ask'}],['lending/on',{circle:harness.circle.id}]])await post(harness.lender,path,body);const r=await post(harness.owner,'jobs',{circle:harness.circle.id,git:'https://github.com/example/synthetic.git',commit:'2'.repeat(40),prompt:'Synthetic idle regression',harness:'codex'});expect(r.ok,await r.clone().text()).toBeTruthy();return r.json();}
+async function submitIdleJob(){const post=async(origin,path,body)=>fetch(origin+'/api/'+path,{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':origin===harness.owner?'synthetic-session-owner':'synthetic-session-lender'},body:JSON.stringify(body)});for(const [path,body] of [['lending/limits',{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}],['agents/codex',{useForLending:true}],['lending/mode',{circle:harness.circle.id,mode:'ask'}],['lending/on',{circle:harness.circle.id}]])await post(harness.lender,path,body);const r=await post(harness.owner,'jobs',{circle:harness.circle.id,git:'https://github.com/example/synthetic.git',commit:'2'.repeat(40),prompt:'Synthetic idle regression',harness:'codex'});expect(r.ok,await r.clone().text()).toBeTruthy();return r.json();}
 
 async function writeEvidence(value){await mkdir(dirname(evidence),{recursive:true});let prior=[];try{prior=JSON.parse(await (await import('node:fs/promises')).readFile(evidence,'utf8'));if(!Array.isArray(prior))prior=[prior];}catch{}prior.push(value);await writeFile(evidence,JSON.stringify(prior,null,2)+'\n');}
 async function shots(page,name){if(!process.env.DATA_SHOTS)return;const {join}=await import('node:path');await mkdir(process.env.DATA_SHOTS,{recursive:true});for(const [label,width,height] of [['desktop',1440,900],['phone',390,844]])for(const scheme of ['light','dark']){await page.setViewportSize({width,height});await page.emulateMedia({colorScheme:scheme});await page.screenshot({path:join(process.env.DATA_SHOTS,`${name}.${label}.${scheme}.png`),fullPage:true});}}

@@ -10,39 +10,39 @@ test('the repository has the layout, signatures and public key apt needs', {skip
   const f = await fixture(t);
   const repo = await f.build('0.1.0');
   for (const path of ['dists/stable/InRelease', 'dists/stable/Release', 'dists/stable/Release.gpg', 'dists/stable/main/binary-amd64/Packages.gz',
-    'dists/stable/main/binary-amd64/Packages.xz', 'pool/main/s/faravan/faravan_0.1.0_amd64.deb', 'faravan-archive-keyring.gpg', 'faravan-archive-keyring.asc'])
+    'dists/stable/main/binary-amd64/Packages.xz', 'pool/main/s/sparekin/sparekin_0.1.0_amd64.deb', 'sparekin-archive-keyring.gpg', 'sparekin-archive-keyring.asc'])
     await access(join(repo, path));
   const release = await readFile(join(repo, 'dists/stable/Release'), 'utf8');
-  assert.match(release, /^Origin: Faravan$/m);
+  assert.match(release, /^Origin: Sparekin$/m);
   assert.match(release, /^Suite: stable$/m);
   assert.match(release, /main\/binary-amd64\/Packages\.gz/);
   const packages = await readFile(join(repo, 'dists/stable/main/binary-amd64/Packages'), 'utf8');
-  assert.match(packages, /^Filename: pool\/main\/s\/faravan\/faravan_0\.1\.0_amd64\.deb$/m);
-  assert.equal((await readFile(join(repo, 'faravan-archive-keyring.fingerprint'), 'utf8')).trim(), f.fpr);
-  const published = (await run('gpg', ['--show-keys', '--with-colons', join(repo, 'faravan-archive-keyring.gpg')])).stdout;
+  assert.match(packages, /^Filename: pool\/main\/s\/sparekin\/sparekin_0\.1\.0_amd64\.deb$/m);
+  assert.equal((await readFile(join(repo, 'sparekin-archive-keyring.fingerprint'), 'utf8')).trim(), f.fpr);
+  const published = (await run('gpg', ['--show-keys', '--with-colons', join(repo, 'sparekin-archive-keyring.gpg')])).stdout;
   assert.equal(published.includes('sec:'), false, 'only the public key is published');
-  assert.equal((await readFile(join(repo, 'faravan-archive-keyring.asc'), 'utf8')).includes('PRIVATE'), false);
+  assert.equal((await readFile(join(repo, 'sparekin-archive-keyring.asc'), 'utf8')).includes('PRIVATE'), false);
 });
 
 test('a real apt client updates from the repository and sees a newer version (apt upgrade path)', {skip, timeout: 120000}, async t => {
   const f = await fixture(t);
   let repo = await f.build('0.1.0');
-  const keyring = join(repo, 'faravan-archive-keyring.gpg');
+  const keyring = join(repo, 'sparekin-archive-keyring.gpg');
   await f.apt(repo, keyring, ['update']);
-  assert.match((await f.apt(repo, keyring, ['policy', 'faravan'], 'apt-cache')).stdout, /Candidate: 0\.1\.0/);
+  assert.match((await f.apt(repo, keyring, ['policy', 'sparekin'], 'apt-cache')).stdout, /Candidate: 0\.1\.0/);
   repo = await f.build('0.1.0', '0.2.0');
   await f.apt(repo, keyring, ['update']);
-  const policy = (await f.apt(repo, keyring, ['policy', 'faravan'], 'apt-cache')).stdout;
+  const policy = (await f.apt(repo, keyring, ['policy', 'sparekin'], 'apt-cache')).stdout;
   assert.match(policy, /Candidate: 0\.2\.0/);
   // apt checks the package hash against the signed index when it downloads.
-  await f.apt(repo, keyring, ['download', 'faravan']);
-  await access(join(f.root, 'faravan_0.2.0_amd64.deb'));
+  await f.apt(repo, keyring, ['download', 'sparekin']);
+  await access(join(f.root, 'sparekin_0.2.0_amd64.deb'));
 });
 
 test('apt refuses a tampered index, an unsigned index and a repository signed by another key', {skip, timeout: 120000}, async t => {
   const f = await fixture(t);
   const repo = await f.build('0.1.0');
-  const keyring = join(repo, 'faravan-archive-keyring.gpg');
+  const keyring = join(repo, 'sparekin-archive-keyring.gpg');
   const inRelease = join(repo, 'dists/stable/InRelease');
   const original = await readFile(inRelease, 'utf8');
   await writeFile(inRelease, original.replace('Suite: stable', 'Suite: evil'));
@@ -60,7 +60,7 @@ test('apt refuses a tampered index, an unsigned index and a repository signed by
   const foreign = await other.build('9.9.9');
   await assert.rejects(f.apt(foreign, keyring, ['update']), /signature|NO_PUBKEY|GPG/i, 'a repository signed by an unknown key');
   // The rejected repository's packages never reached apt's view: the candidate is still the one from the trusted repository.
-  const policy = (await f.apt(repo, keyring, ['policy', 'faravan'], 'apt-cache')).stdout;
+  const policy = (await f.apt(repo, keyring, ['policy', 'sparekin'], 'apt-cache')).stdout;
   assert.doesNotMatch(policy, /9\.9\.9/);
   assert.match(policy, /Candidate: 0\.1\.0/);
 });
@@ -78,18 +78,18 @@ test('building one suite keeps the other suites, and each index lists only its o
   assert.deepEqual(await packageVersions(repo, 'stable'), ['1:0.1.0-1'], 'stable lists only the stable package');
   assert.deepEqual(await packageVersions(repo, 'preview'), ['1:0.2.0~preview.1-1'], 'preview lists only the preview package');
   // Both stay installable by a real apt client against their own signed Release.
-  const keyring = join(repo, 'faravan-archive-keyring.gpg');
+  const keyring = join(repo, 'sparekin-archive-keyring.gpg');
   await f.apt(repo, keyring, ['update']);
-  assert.match((await f.apt(repo, keyring, ['policy', 'faravan'], 'apt-cache')).stdout, /Candidate: 1:0\.1\.0-1/);
+  assert.match((await f.apt(repo, keyring, ['policy', 'sparekin'], 'apt-cache')).stdout, /Candidate: 1:0\.1\.0-1/);
   await f.apt(repo, keyring, ['update'], 'apt-get', 'preview');
-  assert.match((await f.apt(repo, keyring, ['policy', 'faravan'], 'apt-cache', 'preview')).stdout, /Candidate: 1:0\.2\.0~preview\.1-1/);
+  assert.match((await f.apt(repo, keyring, ['policy', 'sparekin'], 'apt-cache', 'preview')).stdout, /Candidate: 1:0\.2\.0~preview\.1-1/);
   // Rebuilding stable with a newer package keeps preview, and the shared pool keeps both packages.
   const previewRelease = await readFile(join(repo, 'dists/preview/InRelease'), 'utf8');
   await f.buildSuite('stable', '1:0.1.0-1', '1:0.1.1-1');
   assert.equal(await readFile(join(repo, 'dists/preview/InRelease'), 'utf8'), previewRelease, 'preview InRelease is unchanged');
   assert.deepEqual((await packageVersions(repo, 'stable')).sort(), ['1:0.1.0-1', '1:0.1.1-1']);
-  assert.deepEqual((await readdir(join(repo, 'pool/main/s/faravan'))).sort(),
-    ['faravan_1:0.1.0-1_amd64.deb', 'faravan_1:0.1.1-1_amd64.deb', 'faravan_1:0.2.0~preview.1-1_amd64.deb']);
+  assert.deepEqual((await readdir(join(repo, 'pool/main/s/sparekin'))).sort(),
+    ['sparekin_1:0.1.0-1_amd64.deb', 'sparekin_1:0.1.1-1_amd64.deb', 'sparekin_1:0.2.0~preview.1-1_amd64.deb']);
 });
 
 // Everything a client could read: each suite's signed files, the shared pool and the public key files.
@@ -162,18 +162,18 @@ test('a failure after signing, while the suite or the key files are put in place
 test('a published .deb name is immutable, for the suite that owns it as well as for the others', {skip, timeout: 120000}, async t => {
   const f = await fixture(t);
   const repo = await f.buildSuite('stable', '0.1.0');
-  const pooled = join(repo, 'pool/main/s/faravan/faravan_0.1.0_amd64.deb');
+  const pooled = join(repo, 'pool/main/s/sparekin/sparekin_0.1.0_amd64.deb');
   const original = await readFile(pooled);
   const rebuilt = await f.deb('0.1.0', 'amd64', 'rebuilt with other bytes');
   assert.notDeepEqual(await readFile(rebuilt), original, 'the rebuilt package differs');
   const args = ['--out', repo, '--gnupghome', f.gnupg, '--key', f.fpr];
 
   for (const suite of ['preview', 'stable'])
-    await assert.rejects(run(f.script, [...args, '--suite', suite, rebuilt]), /refusing to replace faravan_0\.1\.0_amd64\.deb/, suite);
+    await assert.rejects(run(f.script, [...args, '--suite', suite, rebuilt]), /refusing to replace sparekin_0\.1\.0_amd64\.deb/, suite);
   assert.deepEqual(await readFile(pooled), original, 'the pool keeps the bytes the signed index names');
-  const keyring = join(repo, 'faravan-archive-keyring.gpg');
+  const keyring = join(repo, 'sparekin-archive-keyring.gpg');
   await f.apt(repo, keyring, ['update']);
-  await f.apt(repo, keyring, ['download', 'faravan']); // the suite still downloads with a valid hash
+  await f.apt(repo, keyring, ['download', 'sparekin']); // the suite still downloads with a valid hash
   // The same bytes again are fine (a rebuild of the index), and a new version needs no replacement.
   await run(f.script, [...args, '--suite', 'stable', await f.deb('0.1.0')]);
   await run(f.script, [...args, '--suite', 'stable', await f.deb('0.1.0'), await f.deb('0.1.1')]);

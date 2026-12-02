@@ -12,8 +12,8 @@ import {seedSandboxOwner} from './helpers/sandbox-owner.mjs';
 import {createLender} from '../lib/v1/lender.mjs';
 import {lenderFixture,until} from './helpers/v1-lender-fixture.mjs';
 let root,oldHome,oldScratch;
-beforeEach(async()=>{root=await mkdtemp(join(join(tmpdir(),'rh-XXXXXX').length<=22?tmpdir():'/tmp','rh-'));oldHome=process.env.FARAVAN_HOME;oldScratch=process.env.FARAVAN_SCRATCH_ROOT;process.env.FARAVAN_HOME=root;process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');seedSandboxOwner();});
-afterEach(async()=>{if(oldHome===undefined)delete process.env.FARAVAN_HOME;else process.env.FARAVAN_HOME=oldHome;if(oldScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldScratch;await rm(root,{recursive:true,force:true});});
+beforeEach(async()=>{root=await mkdtemp(join(join(tmpdir(),'rh-XXXXXX').length<=22?tmpdir():'/tmp','rh-'));oldHome=process.env.FARAVAN_HOME;oldScratch=process.env.SPAREKIN_SCRATCH_ROOT;process.env.FARAVAN_HOME=root;process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');seedSandboxOwner();});
+afterEach(async()=>{if(oldHome===undefined)delete process.env.FARAVAN_HOME;else process.env.FARAVAN_HOME=oldHome;if(oldScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldScratch;await rm(root,{recursive:true,force:true});});
 for(const kind of ['pending','journal','scratch'])test('recorded HOME cannot be replaced by an empty current HOME: '+kind,async()=>{
  const jobId='recorded-job',name=sandboxNameFor(jobId),scratch=join(root,'scratch','wf-job-'+name+'-'+randomUUID()),journal=join(root,'v1','sandbox-cleanup'),scratchJournal=join(root,'scratch-journal');await mkdir(scratch,{recursive:true});await mkdir(journal,{recursive:true});await mkdir(scratchJournal,{mode:0o700});
  let released=false;const backend=new DockerSbxBackend({home:root,cleanupDirectory:journal,scratchJournal,storage:{release:async()=>{released=true;}},runCommand:async()=>({code:0,stdout:'[]',stderr:''}),legacyDaemonOptions:{inspectDaemons:async()=>[]}});

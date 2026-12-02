@@ -50,7 +50,7 @@ fixture.backend.collectDeclaredOutputs=async(...args)=>{
 };
 const start=fixture.backend.start;
 fixture.backend.start=async(handle,options)=>{
-  const agent=options?.onExecutionStarted && !handle._entrypoint.startsWith('mkdir -p') && !handle._entrypoint.includes('FARAVAN_GIT_');
+  const agent=options?.onExecutionStarted && !handle._entrypoint.startsWith('mkdir -p') && !handle._entrypoint.includes('SPAREKIN_GIT_');
   if(agent){
     fs.appendFileSync(join(directory,'executions'),'run\n');
     await barrier('running',selected);

@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {createOpsClient, runOp, problemOf, opError} from '../lib/v1/ops/execute.mjs';
 
 async function client(t, fetch, extra={}) {
-  const home=await mkdtemp(join(tmpdir(),'faravan-ops-trust-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-ops-trust-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   await mkdir(join(home,'v1'));
   await writeFile(join(home,'v1','app.json'),JSON.stringify({pid:process.pid,port:12345,token:'test-only'}));
@@ -184,7 +184,7 @@ test('only confirmed top-level local browser hosting.start gets the private laun
   try {
     read.handler=ctx=>{seen.push(ctx.withHostingLaunchApproval);return {};};
     start.handler=async ctx=>{seen.push(ctx.withHostingLaunchApproval);await ctx.call('hosting.get',{});return {status:'synthetic'};};
-    const yes={'faravan-confirm':'yes'},input={tunnel:'lan'};
+    const yes={'sparekin-confirm':'yes'},input={tunnel:'lan'};
     assert.equal((await call(['hosting.start'],{headers:yes,input,principal:{localBrowserOwner:true}})).status,200);
     assert.equal(typeof seen[0],'function');
     assert.equal(seen[1],undefined,'nested calls do not inherit the callback');

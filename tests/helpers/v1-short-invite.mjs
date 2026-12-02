@@ -25,7 +25,7 @@ export function forgeries(real) {
     {label: 'forged root with the real binding', publication: {envelope: forged, invite_binding: real.invite_binding}},
     {label: 'forged root with a binding the server signed with its own key', publication: {envelope: forged,
       invite_binding: {algorithm: 'Ed25519', key_id: real.invite_binding.key_id,
-        value: sign(null, Buffer.concat([Buffer.from('faravan/invite-binding/v1\0'),
+        value: sign(null, Buffer.concat([Buffer.from('sparekin/invite-binding/v1\0'),
           createHash('sha256').update(p.canonicalize(forged)).digest()]), attackerKey).toString('base64url')}}},
     {label: 'forged root with a made-up signature', publication: {envelope: forged, invite_binding: lookalike}},
     {label: 'forged root and a binding from an unrelated key', publication: {envelope: forged,
@@ -40,7 +40,7 @@ export function forgeries(real) {
  * `sent` every request body as a client sent it, for secrecy assertions.
  */
 export async function realCoordinator(t, {name = 'Critics', clock = () => Math.floor(Date.now() / 1000), limits} = {}) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-short-invite-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-short-invite-'));
   const seen = [], sent = [];
   let handler, store;
   const server = createServer((req, res) => {
@@ -60,7 +60,7 @@ export async function realCoordinator(t, {name = 'Critics', clock = () => Math.f
   const traced = async (url, options = {}) => {
     if (c.refusePublication && /"envelope":/.test(String(options.body ?? ''))) {
       // Plays an older coordinator that does not know publications: the exact problem the real server sends.
-      return new Response(p.canonicalize({type: 'urn:faravan:problem:invalid_request', title: 'invalid request',
+      return new Response(p.canonicalize({type: 'urn:federation:problem:invalid_request', title: 'invalid request',
         status: 400, code: 'invalid_request', retryable: false, outcome: 'not_applied'}),
       {status: 400, headers: {'content-type': 'application/problem+json'}});
     }

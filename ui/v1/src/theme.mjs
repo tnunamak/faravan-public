@@ -1,7 +1,7 @@
 // Theme choice: follow the system by default, or keep Light or Dark for this browser. tokens.css already defines
 // [data-theme=light|dark]; with no attribute it follows prefers-color-scheme. The choice is browser-local on purpose:
 // another browser on the same computer may want a different one.
-export const THEME_KEY = 'faravan-theme';
+export const THEME_KEY = 'sparekin-theme';
 export const THEMES = Object.freeze([
   {id: 'system', label: 'System'},
   {id: 'light', label: 'Light'},

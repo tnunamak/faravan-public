@@ -11,7 +11,7 @@ test('tray discovery maps saved startup failure before live status replaces it',
  assert.ok(app.indexOf('connection.Menu = BuildMenu')>app.indexOf('offlineLine := startFailureLine'));
 });
 test('native Quit delegates the same connection to tested offline and live paths',()=>{
- const main=source('tray/cmd/faravan-tray/main.go');
+ const main=source('tray/cmd/sparekin-tray/main.go');
  const quit=main.slice(main.indexOf('func (app *trayApp) quit()'),main.indexOf('// stopJob runs'));
  assert.match(quit,/faravantray.RunConnectionQuit\(ctx, connection, flow\)/);
  assert.match(quit,/if quit \{ app.requestExit\(\) \}/);

@@ -20,7 +20,7 @@ for(const release of ['61','62'])for(const level of ['counts','diagnostics','off
  writeFileSync(join(dir,'policy.json'),JSON.stringify({version:1,level,region:'US',generation:8,noticeShownAt:1,decidedAt:1}));
  let time=Date.UTC(2026,10,6);const events=[],requests=[];
  const transport=async(url,init)=>{requests.push(url);if(url.includes('/flags/'))return {status:200,json:async()=>({flags:{'faravan-telemetry-enabled':{enabled:true}}})};events.push(...JSON.parse(gunzipSync(init.body)).batch);return {status:200,headers:new Headers(),body:{cancel:async()=>{}}};};
- const {app}=await f.start('upgrade',{home,version:'1.2.3',env:{...process.env,FARAVAN_NO_TELEMETRY:'0',DO_NOT_TRACK:'0'},clock:{now:()=>time},telemetryTransport:transport,telemetryOptions:{tripwire:async()=>null,random:()=>0}});
+ const {app}=await f.start('upgrade',{home,version:'1.2.3',env:{...process.env,FARAVAN_NO_TELEMETRY:'0',SPAREKIN_NO_TELEMETRY:'0',DO_NOT_TRACK:'0'},clock:{now:()=>time},telemetryTransport:transport,telemetryOptions:{tripwire:async()=>null,random:()=>0}});
  const tel=app.telemetry;
  assert.equal((await api(app,'/api/telemetry/bootstrap')).noticePending,true);
  assert.equal(tel.observeFact('app_started',{}),false);

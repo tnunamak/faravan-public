@@ -17,9 +17,9 @@ test('received source artifacts protect every local submission path', {timeout:1
   for (const dir of [repo, folder]) {
     await mkdir(dir);
     await writeFile(join(dir, 'main.js'), 'export const answer = 42;\n');
-    await writeFile(join(dir, '.env'), 'FARAVAN_DUMMY_ONLY=fixture-credential-value\n');
+    await writeFile(join(dir, '.env'), 'SPAREKIN_DUMMY_ONLY=fixture-credential-value\n');
     for(const name of ['.env.example','.env.sample','.env.template'])
-      await writeFile(join(dir,name),'FARAVAN_DUMMY_ONLY=replace-me\n');
+      await writeFile(join(dir,name),'SPAREKIN_DUMMY_ONLY=replace-me\n');
     await mkdir(join(dir,'nested'));
     for(const name of ['.YARNRC.YML','.yarnrc','_NETRC','private.PpK'])
       await writeFile(join(dir,'nested',name),'INERT_AUTH_CANARY='+name);
@@ -43,7 +43,7 @@ test('received source artifacts protect every local submission path', {timeout:1
   const ui = await browserApi(owner.app);
   const send = (body, route='/api/jobs') => route === '/api/jobs'
     ? ui(route, {method:'POST', body:{circle:circle.id,prompt:'Check fixture',...body}})
-    : api(owner.app, route, {method:'POST', body:{circle:circle.id,prompt:'Check fixture',...body}, headers:{'faravan-confirm':'yes'}});
+    : api(owner.app, route, {method:'POST', body:{circle:circle.id,prompt:'Check fixture',...body}, headers:{'sparekin-confirm':'yes'}});
   inspect('UI repo HEAD', await send({repo:{path:repo}}));
   inspect('ops jobs.submit repo', await send({repo:{path:repo}}, '/api/ops/jobs.submit'));
   inspect('CLI --source', await ops.submit({source:repo,prompt:'CLI fixture',circle:circle.id}));

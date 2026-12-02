@@ -71,7 +71,7 @@ test('faravan status carries the disk report, in text and in json', async t => {
 });
 
 test('faravan doctor carries the disk report, in its result and in its lines', async t => {
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   const home = homeWith(t, SWEEP);
   const backend = { probeCapabilities: async () => ({ preflight: { ok: true, backend_id: 'docker-sbx', checks: [] } }), testWorkspace: async () => ({ ok: true }) };
   const { result } = await cli.sandboxPreflight({ report: false, quick: true, home, backendFactory: () => backend, storeFree: async () => null });

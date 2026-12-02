@@ -12,7 +12,7 @@ const grant={id:'owner-grant',client_id:'owner-client',scope:'read act'};
 const confirmed=circle=>({...circle,enrollment:{state:'approved'},rosterMembershipVerified:true});
 const unpack=value=>value.structuredContent??JSON.parse(value.content[0].text.split('---\n')[1]?.split('\n---')[0]??value.content[0].text);
 function fixture(t,reply=id=>id==='circles.list'?[{id:'friends',name:'Friends'}]:{ok:true}) {
-  const seen=[],home=mkdtempSync(join(tmpdir(),'faravan-remote-queue-'));
+  const seen=[],home=mkdtempSync(join(tmpdir(),'sparekin-remote-queue-'));
   const remote=createRemoteCalls({oauth:{active:()=>true,audit:()=>true,auditRoom:()=>true},
     ops:{call:async(id,input,options)=>{seen.push({id,input,options});return reply(id,input);}},
     home,localOrigin:()=> 'http://127.0.0.1:54321',waitMs:1000});
@@ -75,7 +75,7 @@ test('finished job previews retain hashes while releasing code and base64',async
   assert.equal(settled.details.input.files[0].base64,undefined);
 });
 async function gatewayFixture(t,options={}) {
-  const home=await mkdtemp(join(tmpdir(),'faravan-remote-security-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-remote-security-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   const gateway=await startChatgptGateway({home,origin:'https://security.example',localOrigin:()=> 'http://127.0.0.1:54321',ops:{call:async()=>({})},...options});
   t.after(()=>gateway.close());gateway.oauth.openPairing?.();return {gateway,origin:'http://127.0.0.1:'+gateway.port};
@@ -131,7 +131,7 @@ test('declining, expiry, revocation and closing never execute waiting actions',a
   assert.deepEqual(seen,[]);
 });
 test('invite secrets remain local even after a successful owner decision',async t=>{
-  const {remote}=fixture(t,id=>id==='circles.list'?[{id:'friends',name:'Friends'}]:id==='circles.invite'?{invite:'faravan://join#invite=SECRET_INVITE'}:{});
+  const {remote}=fixture(t,id=>id==='circles.list'?[{id:'friends',name:'Friends'}]:id==='circles.invite'?{invite:'sparekin://join#invite=SECRET_INVITE'}:{});
   const requested=unpack(await remote.call(grant,'circles_invite',{circle:'friends',confirm:true}));
   const local=await remote.decide(requested.approval_id,true);assert.match(local.localResult.invite,/SECRET_INVITE/);
   const polled=await remote.call(grant,'remote_call_get',{call_id:requested.approval_id});

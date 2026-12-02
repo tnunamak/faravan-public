@@ -17,9 +17,9 @@ async function coordinatorHome(t, platform='linux') {
   await writeFile(status, JSON.stringify({protocol_version: 1, pid: 424242}));
   await writeFile(join(home, 'host.json'), JSON.stringify({protocol_version: 1, status_path: status}));
   const identityOptions={platform,readlink:file=>file.endsWith('/exe')?process.execPath:'pid:[test]',readFile:file=>file.endsWith('/cmdline')?
-    ['node',new URL('../bin/faravan-coordinator',import.meta.url).pathname,'--host-config',join(home,'host.json')].join('\0')+'\0':
+    ['node',new URL('../bin/sparekin-coordinator',import.meta.url).pathname,'--host-config',join(home,'host.json')].join('\0')+'\0':
     file.endsWith('/boot_id')?'test-boot':'424242 (node) '+['S',...Array(18).fill('0'),'42'].join(' '),execFile:()=>JSON.stringify({Boot:'638970000000000000',CreationDate:'638972640000000001',ExecutablePath:process.execPath,
-      CommandLine:'"'+process.execPath+'" "'+new URL('../bin/faravan-coordinator',import.meta.url).pathname+'" --host-config "'+join(home,'host.json')+'"'})};
+      CommandLine:'"'+process.execPath+'" "'+new URL('../bin/sparekin-coordinator',import.meta.url).pathname+'" --host-config "'+join(home,'host.json')+'"'})};
   const owner=captureCoordinatorOwner(424242,join(home,'host.json'),identityOptions);
   await writeFile(status,JSON.stringify({protocol_version:1,pid:424242,status:'listening',owner}));
   return {home,identityOptions};

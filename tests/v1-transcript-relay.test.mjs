@@ -53,7 +53,7 @@ async function fixture(t,{quotas={},limits={}}={}) {
     async raw(i,method,path,body,key) {
       const proof=f.ctx(i,method,path,body,key).proof;
       const signed=p.strictParse(p.decodeBase64url(proof)).payload;
-      return fetch(origin+base+path,{method,headers:{'Faravan-Proof':proof,...(method==='POST'?{'Content-Type':'application/json','Idempotency-Key':signed.idempotency_key}:{})},
+      return fetch(origin+base+path,{method,headers:{'Sparekin-Proof':proof,...(method==='POST'?{'Content-Type':'application/json','Idempotency-Key':signed.idempotency_key}:{})},
         ...(method==='POST'?{body:p.canonicalize(body)}:{})});
     },
     async job(overrides={}) {

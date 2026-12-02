@@ -22,7 +22,7 @@ function requestOptions(overrides={}) {
   const {schema,created,nonce,...expected}=obj.request.payload;
   return {publicKey:pub[0],expected,now:()=>now,consumeNonce:()=>true,...overrides};
 }
-function rawSign(kind,payload,key=keys[0],prefix='faravan') {
+function rawSign(kind,payload,key=keys[0],prefix='sparekin') {
   const bytes=Buffer.concat([Buffer.from(prefix+'/'+kind+'/v1\0'),createHash('sha256').update(p.canonicalize(payload)).digest()]);
   return {payload,signature:{algorithm:'Ed25519',key_id:p.fingerprint(createPublicKey(key)),value:sign(null,bytes,key).toString('base64url')}};
 }
@@ -95,7 +95,7 @@ test('key and signature encodings reject noncanonical and invalid curve material
   }
   const padded=clone(obj.job);padded.signature.value+='=';assert.equal(p.verifyEnvelope('job',padded,pub[0]).code,'invalid_encoding');
   const scalar=clone(obj.job);const bytes=Buffer.from(scalar.signature.value,'base64url');bytes.fill(255,32);scalar.signature.value=bytes.toString('base64url');assert.equal(p.verifyEnvelope('job',scalar,pub[0]).code,'invalid_signature');
-  const oldDomain=rawSign('job',obj.job.payload,keys[0],'wrong-product');assert.equal(p.verifyEnvelope('job',oldDomain,pub[0]).code,'invalid_signature');
+  const oldDomain=rawSign('job',obj.job.payload,keys[0],'federation');assert.equal(p.verifyEnvelope('job',oldDomain,pub[0]).code,'invalid_signature');
 });
 
 test('roster creation, root/circle pins, temporal boundaries and anti-rollback',()=>{
@@ -146,12 +146,12 @@ test('invite link, context-bound enrollment and expiry',()=>{
 
 test('invite binding and short link: golden bytes, independent construction and attack resistance',()=>{
   const g=golden.invite_binding,seed=Buffer.alloc(32,4).toString('base64url');
-  assert.equal(g.domain,'faravan/invite-binding/v1');
+  assert.equal(g.domain,'sparekin/invite-binding/v1');
   assert.equal(p.digest(obj.invite),g.envelope_digest);
   assert.deepEqual(p.createInviteBinding(obj.invite,keys[g.key_index]),g.binding);
   assert.deepEqual(p.createInviteBinding(obj.invite,seed),g.binding);
   // Independent construction: domain, one NUL, raw digest of the WHOLE envelope (signature included).
-  const bytes=Buffer.concat([Buffer.from('faravan/invite-binding/v1\0'),createHash('sha256').update(p.canonicalize(obj.invite)).digest()]);
+  const bytes=Buffer.concat([Buffer.from('sparekin/invite-binding/v1\0'),createHash('sha256').update(p.canonicalize(obj.invite)).digest()]);
   assert.equal(sign(null,bytes,keys[3]).toString('base64url'),g.binding.value);
   assert.equal(verify(null,bytes,p.importPublicKey(pub[3]),Buffer.from(g.binding.value,'base64url')),true);
   assert.equal(g.binding.key_id,fp[3]);
@@ -301,7 +301,7 @@ for(const v of read('vectors/negative.json')) test('negative golden: '+v.name,as
     }
     case 'binding-wrong-seed':result=p.verifyInviteBinding(obj.invite,golden.invite_binding.binding,{invitePublicKey:pub[0]});break;
     case 'binding-wrong-domain': {
-      const bytes=Buffer.concat([Buffer.from('faravan/enrollment/v1\0'),createHash('sha256').update(p.canonicalize(obj.invite)).digest()]);
+      const bytes=Buffer.concat([Buffer.from('sparekin/enrollment/v1\0'),createHash('sha256').update(p.canonicalize(obj.invite)).digest()]);
       const wrong={...golden.invite_binding.binding,value:sign(null,bytes,keys[3]).toString('base64url')};
       result=p.verifyInviteBinding(obj.invite,wrong,{invitePublicKey:pub[3]});break;
     }
@@ -353,7 +353,7 @@ test('every inline signed worked example verifies and enrollment never carries i
     if(!v||typeof v!=='object')return;
     assert.equal(Object.hasOwn(v,'enrollment_secret'),false);
     assert.equal(Object.hasOwn(v,'invite_private_seed'),false);
-    if(v.payload?.schema?.startsWith('faravan.')&&v.signature) {
+    if(v.payload?.schema?.startsWith('sparekin.')&&v.signature) {
       const kind=v.payload.schema.split('.')[1];
       const key=golden.keys.find(k=>k.fingerprint===v.signature.key_id);
       assert.ok(key);assert.equal(p.verifyEnvelope(kind,v,key.public_key).ok,true);count++;
@@ -468,7 +468,7 @@ test('advertisement lists enforce bounds, uniqueness and closed authority vocabu
 });
 
 test('cancellation reasons count Unicode code points at the 4096 boundary',()=>{
-  const payload={schema:'faravan.cancellation.v1',circle,job_digest:p.digest(obj.job.payload),
+  const payload={schema:'sparekin.cancellation.v1',circle,job_digest:p.digest(obj.job.payload),
     author:fp[0],roster_epoch:obj.job.payload.roster_epoch,created_at:obj.job.payload.created_at,reason:'😀'.repeat(4096)};
   const signed=p.signEnvelope('cancellation',payload,keys[0]);
   assert.equal(p.verifyEnvelope('cancellation',signed,pub[0]).ok,true);
@@ -478,11 +478,11 @@ test('cancellation reasons count Unicode code points at the 4096 boundary',()=>{
 
 test('unsupported object schema literals and job authority fields retain unsupported_version',()=>{
   for(const [kind,key] of [['job',0],['result',1],['roster',2],['invite',2]]) {
-    const payload={...clone(obj[kind].payload),schema:'faravan.'+kind+'.v2'};
+    const payload={...clone(obj[kind].payload),schema:'sparekin.'+kind+'.v2'};
     assert.equal(p.verifyEnvelope(kind,rawSign(kind,payload,keys[key]),pub[key]).code,'unsupported_version',kind);
     failCode(()=>p.signEnvelope(kind,payload,keys[key]),'unsupported_version');
   }
-  const receipt=clone(obj.result.payload);receipt.receipt.schema='faravan.receipt.v2';
+  const receipt=clone(obj.result.payload);receipt.receipt.schema='sparekin.receipt.v2';
   assert.equal(p.verifyEnvelope('result',rawSign('result',receipt,keys[1]),pub[1]).code,'unsupported_version');
   for(const change of [
     {mounts:['/']}, {limits:{...obj.job.payload.requirements.limits,network:1}},

@@ -6,13 +6,13 @@ import {seedSandboxOwner} from './helpers/sandbox-owner.mjs';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 test('parent SIGKILL during create leaves an exited guard and a persistent late-name fence',{timeout:150000},async t=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'deadline-create-crash-')),inventory=path.join(root,'inventory'),marker=path.join(root,'dispatched'),binary=path.join(root,'sbx'),program=path.join(root,'parent.mjs');
- const variables=['FARAVAN_HOME','FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT'],saved=Object.fromEntries(variables.map(key=>[key,process.env[key]]));
- process.env.FARAVAN_HOME=path.join(root,'profile');process.env.FARAVAN_SBX_HOME=path.join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');
+ const variables=['FARAVAN_HOME','FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT'],saved=Object.fromEntries(variables.map(key=>[key,process.env[key]]));
+ process.env.FARAVAN_HOME=path.join(root,'profile');process.env.FARAVAN_SBX_HOME=path.join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');
  fs.mkdirSync(process.env.FARAVAN_SBX_HOME);seedSandboxOwner();
  const managerModule=new URL('../lib/sandbox-deadline.mjs',import.meta.url).href,fixtureModule=new URL('./helpers/sandbox-receipt-fixture.mjs',import.meta.url).href;
  fs.writeFileSync(inventory,'[]');fs.writeFileSync(binary,'#!'+process.execPath+'\nimport fs from "node:fs";const file='+JSON.stringify(inventory)+';if(process.argv[2]==="rm")fs.writeFileSync(file,"[]");else console.log(fs.readFileSync(file,"utf8"));',{mode:0o755});
  fs.writeFileSync(program,`import fs from 'node:fs';import path from 'node:path';import {fileSbx,receiptBackend,receiptJob} from ${JSON.stringify(fixtureModule)};import {createSandboxDeadlineManager} from ${JSON.stringify(managerModule)};
- const root=${JSON.stringify(root)},directory=path.join(root,'profile/v1/sandbox-cleanup');process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT);
+ const root=${JSON.stringify(root)},directory=path.join(root,'profile/v1/sandbox-cleanup');process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT);
  const fake=fileSbx(root),backend=receiptBackend(root,fake,{sandboxDeadlines:createSandboxDeadlineManager({binary:${JSON.stringify(binary)},platform:'darwin',directory})}),run=backend.runSbx;
  backend.runSbx=async(args,options)=>{if(['create','run'].includes(args[0])){fs.writeFileSync(${JSON.stringify(marker)},args[args.indexOf('--name')+1]);return new Promise(()=>{});}return run(args,options);};
  const job=receiptJob();job.resources.wall_seconds=1;backend.prepare(job).catch(()=>{});setInterval(()=>{},1000);`);

@@ -11,7 +11,7 @@ import {opById} from '../lib/v1/ops/registry.mjs';
 import {fileSbx,receiptBackend,receiptJob,writeCreateReceipt} from './helpers/sandbox-receipt-fixture.mjs';
 import {lenderFixture,until} from './helpers/v1-lender-fixture.mjs';
 
-const ENV=['FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT'];
+const ENV=['FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT'];
 const NAME='wf-0123456789abcdef';
 const HOUR=3600000,READY=180000;
 // An app killed between the create dispatch and the settle write leaves this row; a clock the test moves
@@ -19,8 +19,8 @@ const HOUR=3600000,READY=180000;
 async function stuckRoot(t,{listed=false}={}) {
   const root=await mkdtemp(join(tmpdir(),'wf-stuck-'));
   const saved=Object.fromEntries(ENV.map(name=>[name,process.env[name]]));
-  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
-  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.FARAVAN_SCRATCH_ROOT,{recursive:true});
+  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
+  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.SPAREKIN_SCRATCH_ROOT,{recursive:true});
   t.after(async()=>{
     for(const name of ENV)if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];
     await rm(root,{recursive:true,force:true});
@@ -29,7 +29,7 @@ async function stuckRoot(t,{listed=false}={}) {
   if(listed)await sbx.run(['create','--name',NAME]);
   const directory=join(root,'profile','v1','sandbox-cleanup');
   await writeCreateReceipt(directory,{jobId:'job-stuck',name:NAME,ownerScope:sandboxOwnerScope(),home:process.env.FARAVAN_SBX_HOME,
-    scratchRoot:process.env.FARAVAN_SCRATCH_ROOT,created:false,settled:false});
+    scratchRoot:process.env.SPAREKIN_SCRATCH_ROOT,created:false,settled:false});
   const row=JSON.parse(await readFile(join(directory,(await readdir(directory)).find(n=>n.endsWith('.json'))),'utf8'));
   await mkdir(row.scratch_dir,{recursive:true});
   const clock={at:Date.UTC(2026,10,7)},released=[];

@@ -130,7 +130,7 @@ test('unwritable owned privacy path refuses opt-out persistence rather than swal
   assert.throws(()=>privacy.reserve(),error=>error.code==='telemetry_privacy_unavailable'&&error.status===503);
   const unavailable=createTelemetry({dir:blocked,base:f.base,env:{},enabled:true,version:'1.2.3'});
   assert.equal(unavailable.status().uploadable,false);
-  assert.throws(()=>unavailable.prepareRequest({headers:{'faravan-telemetry':'off'}}),
+  assert.throws(()=>unavailable.prepareRequest({headers:{'sparekin-telemetry':'off'}}),
     error=>error.code==='telemetry_privacy_unavailable'&&error.status===503);
   await unavailable.close();
 });

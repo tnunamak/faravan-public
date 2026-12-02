@@ -51,7 +51,7 @@ Every exported function has a one-line contract in index.mjs or encoding.mjs.
   verifyInviteBinding(envelope, binding, {invitePublicKey}), encodeShortLink({coordinator,code,seed}),
   decodeShortLink(url), inviteLinkFromPublication({envelope,invite_binding}, {coordinator,seed}).
   The binding is the invite key's signature over the whole envelope (domain
-  faravan/invite-binding/v1). The caller passes a public key it rebuilt from the
+  sparekin/invite-binding/v1). The caller passes a public key it rebuilt from the
   link seed, never one read from the envelope; inviteLinkFromPublication does that
   check, then returns the equivalent long link. Nothing in a fetched envelope,
   including the root fingerprint, is trusted before the binding verifies.

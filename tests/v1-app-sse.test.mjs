@@ -23,7 +23,7 @@ async function stream(t, app, headers = {}) {
   app.server.prependListener('request', capture);
   const controller = new AbortController();
   const received = await fetch(app.origin + '/api/events?after=0', {
-    headers: {'x-faravan-session-token': app.token, ...headers}, signal: controller.signal});
+    headers: {'x-sparekin-session-token': app.token, ...headers}, signal: controller.signal});
   app.server.removeListener('request', capture);
   assert.equal(received.status, 200);
   assert.match(received.headers.get('content-type'), /^text\/event-stream/);

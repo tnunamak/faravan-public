@@ -19,7 +19,7 @@ const iso = n => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const code = (fn, expected) => assert.throws(fn, e => e instanceof p.ProtocolError && e.code === expected, 'expected ' + expected);
 
 function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-leave-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-leave-'));
   let now = start, n = 0;
   const store = openV1Store({path: join(dir, 'store.sqlite'), circle, origin, rootFingerprint: fp[2], initialRoster: roster, clock: () => now,
     idGenerator: () => 'bbbbbbbb-bbbb-4bbb-8bbb-' + (++n).toString(16).padStart(12, '0')});
@@ -29,7 +29,7 @@ function fixture(t) {
     body: method === 'GET' ? Buffer.alloc(0) : Buffer.from(p.canonicalize(body)), content_type: method === 'GET' ? '' : 'application/json',
     artifact_media_type: '', idempotency_key: method === 'POST' ? randomUUID() : '', created: now, nonce: randomBytes(16).toString('base64url'), ...overrides}, keys[device])});
   f.leave = (signer, as = signer, issued = now, post = signer) => {
-    const envelope = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle, key_id: fp[as], issued_at: iso(issued)}, keys[signer]);
+    const envelope = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle, key_id: fp[as], issued_at: iso(issued)}, keys[signer]);
     return store.createLeaveRequest({leave: envelope}, f.ctx(post, 'POST', '/leave-requests', {leave: envelope}));
   };
   f.list = device => store.listLeaveRequests(fp[device], f.ctx(device, 'GET', '/leave-requests'));
@@ -51,24 +51,24 @@ test('a member\'s own signed leave request is stored once and listed to members'
 test('the coordinator refuses a leave that is not the caller\'s own', t => {
   const f = fixture(t);
   // Device 1 posts a leave signed by device 0, naming device 0.
-  const asZero = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle, key_id: fp[0], issued_at: iso(f.now)}, keys[0]);
+  const asZero = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle, key_id: fp[0], issued_at: iso(f.now)}, keys[0]);
   code(() => f.store.createLeaveRequest({leave: asZero}, f.ctx(1, 'POST', '/leave-requests', {leave: asZero})), 'forbidden');
   // Device 1 posts its own name but a signature by a different key.
-  const forged = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle, key_id: fp[3], issued_at: iso(f.now)}, keys[3]);
+  const forged = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle, key_id: fp[3], issued_at: iso(f.now)}, keys[3]);
   const mixed = {payload: {...forged.payload, key_id: fp[1]}, signature: forged.signature};
   assert.throws(() => f.store.createLeaveRequest({leave: mixed}, f.ctx(1, 'POST', '/leave-requests', {leave: mixed})), p.ProtocolError);
   // A non-member cannot post at all.
-  const outsider = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle, key_id: fp[4], issued_at: iso(f.now)}, keys[4]);
+  const outsider = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle, key_id: fp[4], issued_at: iso(f.now)}, keys[4]);
   assert.throws(() => f.store.createLeaveRequest({leave: outsider}, f.ctx(4, 'POST', '/leave-requests', {leave: outsider})), p.ProtocolError);
   // Stale and future-dated requests are refused.
   code(() => f.leave(1, 1, f.now - 31 * 86400), 'invalid_request');
   code(() => f.leave(1, 1, f.now + 3600), 'invalid_request');
   assert.equal(f.list(0).items.length, 0, 'nothing was stored');
   // A different circle is refused.
-  const wrong = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle: '33333333-3333-4333-8333-333333333333', key_id: fp[1], issued_at: iso(f.now)}, keys[1]);
+  const wrong = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle: '33333333-3333-4333-8333-333333333333', key_id: fp[1], issued_at: iso(f.now)}, keys[1]);
   assert.throws(() => f.store.createLeaveRequest({leave: wrong}, f.ctx(1, 'POST', '/leave-requests', {leave: wrong})), p.ProtocolError);
   // Extra body fields are refused.
-  const ok = p.signEnvelope('leave', {schema: 'faravan.leave.v1', circle, key_id: fp[1], issued_at: iso(f.now)}, keys[1]);
+  const ok = p.signEnvelope('leave', {schema: 'sparekin.leave.v1', circle, key_id: fp[1], issued_at: iso(f.now)}, keys[1]);
   assert.throws(() => f.store.createLeaveRequest({leave: ok, note: 'x'}, f.ctx(1, 'POST', '/leave-requests', {leave: ok, note: 'x'})), p.ProtocolError);
 });
 

@@ -15,7 +15,7 @@ async function loadCheckAgent(identityProbe){
  const deps={createProbeDiagnostics,probeDiagnosticFields,sanitizeProbeDiagnostics,closed:false,signin:null,
   options:{identityProbe},identityCache,identityProbes,checkSandboxes:{backend:{}},
   beginAutomaticCheck:()=>({}),finishAutomaticCheck:()=>{},recordDiagnostic:()=>{},probeReceipts:{record:()=>{}},
-  automaticAgentChecks:new Map(),probeFaravanIdentity:()=>{throw new Error('unexpected real native call');},
+  automaticAgentChecks:new Map(),probeSparekinIdentity:()=>{throw new Error('unexpected real native call');},
   WORKSPACE_REMEDIES:{timeout:'try again',sandbox_start_failed:'try again'},noteDocker:()=>{},
   observeAgentEvidence:(s,v)=>({...s,...v}),now:()=>1000,admissionChanged:()=>{},safeLine:s=>s,
   setTimeout:(fn,ms)=>{const timer={fn,ms};timers.push(timer);return timer;},clearTimeout:t=>{if(t)t.cleared=true;}};
@@ -58,7 +58,7 @@ test('review: close flushes sidecar after probes have drained',async()=>{
 });
 
 test('review: signed public receipt excludes diagnostics and optionally matches baseline byte-for-byte',async()=>{
- const cut=text=>{const a=text.indexOf("      const publicReceipt={schema:'faravan.receipt.v1'");return text.slice(a,text.indexOf('\n    return payload;',a));};
+ const cut=text=>{const a=text.indexOf("      const publicReceipt={schema:'sparekin.receipt.v1'");return text.slice(a,text.indexOf('\n    return payload;',a));};
  const after=cut(await source('lib/v1/lender.mjs'));assert.ok(after.length>2000);
  assert.ok(!after.includes('probe_diagnostics'));assert.ok(!after.includes('probeReceipts'));
  if(baseRoot)assert.equal(after,cut(await source('lib/v1/lender.mjs',true)));

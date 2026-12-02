@@ -188,7 +188,7 @@ func (c AppClient) requestBody(ctx context.Context, info AppInfo, method, endpoi
 	if method == http.MethodPost { body = strings.NewReader(payload) } else { body = strings.NewReader("") }
 	req, err := http.NewRequestWithContext(ctx, method, localURL(info.Port, endpoint), body)
 	if err != nil { return nil, err }
-	req.Header.Set("X-Faravan-Session-Token", info.Token)
+	req.Header.Set("X-Sparekin-Session-Token", info.Token)
 	if method == http.MethodPost { req.Header.Set("Content-Type", "application/json") }
 	client := c.HTTPClient
 	if client == nil { client = &http.Client{} } // every caller bounds the call with its own context

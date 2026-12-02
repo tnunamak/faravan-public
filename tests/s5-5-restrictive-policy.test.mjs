@@ -75,7 +75,7 @@ test('the verification fails when a deny does not take effect', async () => {
   const leaky = { ...model, createSandbox: (...a) => model.createSandbox(...a), removeSandbox: (...a) => model.removeSandbox(...a),
     run: args => {
       const result = model.run(args);
-      if (args[1] === 'check' && args.at(-1) === 'faravan-probe.amazonaws.com:443') return { code: 0, stdout: '{"allowed":true}', stderr: '' };
+      if (args[1] === 'check' && args.at(-1) === 'sparekin-probe.amazonaws.com:443') return { code: 0, stdout: '{"allowed":true}', stderr: '' };
       return result;
     } };
   const backend = new DockerSbxBackend({ runCommand: sbxRunner(leaky).run });
@@ -136,7 +136,7 @@ test('the task receipt carries network_scope from the run, for the lender to pub
   const runner = sbxRunner(model, async args => {
     if (args[0] === 'ls') return { code: 0, stdout: '[]', stderr: '' };
     if (args[0] === 'cp') return { code: 0, stdout: '', stderr: '' };
-    return { code: 0, stdout: args.at(-1)?.includes('FARAVAN_GIT_SOURCE_OK') ? 'FARAVAN_GIT_SOURCE_OK' : args.includes('rev-parse') ? COMMIT : '', stderr: '' };
+    return { code: 0, stdout: args.at(-1)?.includes('SPAREKIN_GIT_SOURCE_OK') ? 'SPAREKIN_GIT_SOURCE_OK' : args.includes('rev-parse') ? COMMIT : '', stderr: '' };
   });
   const backend = new DockerSbxBackend({ runCommand: runner.run });
   backend.ensureGuestRuntime = async () => ({node:process.execPath});

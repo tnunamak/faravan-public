@@ -49,7 +49,7 @@ const SBX_RUN_HELP = SBX_RUN_OPTIONS.map((flag) => `      ${flag}`).join('\n');
 let profile=0;
 class DockerSbxBackend extends RuntimeDockerSbxBackend {
   constructor(options={}) {
-    const home=path.join(process.env.FARAVAN_TEST_HOME,'backend-profile-'+(++profile));
+    const home=path.join(process.env.FEDERATION_TEST_HOME,'backend-profile-'+(++profile));
     super({home,cleanupDirectory:path.join(home,'v1/sandbox-cleanup'),sandboxDeadlines:fakeSandboxDeadlines(),...options});
   }
 }
@@ -94,7 +94,7 @@ async function waitForExec(calls) {
 const validJob = (overrides = {}) => ({
   job_id: 'job-docker-1',
   execution_scope: 'owner',
-  image: 'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',
+  image: 'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',
   entrypoint: 'wf-guest-entrypoint',
   resources: { cpu: 2, memory_mib: 4096, storage_mib: 2048, wall_seconds: 3600, output_bytes: 10485760, network_bytes: 104857600, max_processes: 256 },
   inputs: [],
@@ -220,14 +220,14 @@ test('sanitizedEnv is non-mutating and tolerates empty/undefined input', () => {
 
 test('scratch directory creation produces a unique, disposable directory per job', async () => {
   const scratchRoot = await mkdtemp(path.join(os.tmpdir(), 'wf-scratch-test-'));
-  process.env.FARAVAN_SCRATCH_ROOT = scratchRoot;
+  process.env.SPAREKIN_SCRATCH_ROOT = scratchRoot;
   try {
     const backend = new DockerSbxBackend();
-    const previousBin = process.env.FARAVAN_SBX_BIN;
+    const previousBin = process.env.SPAREKIN_SBX_BIN;
     // prepare() calls `sbx run`; point at a stub that always succeeds so we
     // can isolate scratch-dir behavior without a real sbx install.
     const stubDir = await writeStub('run-ok', 'exit 0');
-    process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+    process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
     try {
       const handleA = await backend.prepare(validJob({ job_id: 'job-a' }));
       const handleB = await backend.prepare(validJob({ job_id: 'job-b' }));
@@ -239,12 +239,12 @@ test('scratch directory creation produces a unique, disposable directory per job
       await rm(handleA.scratch_dir, { recursive: true, force: true });
       await rm(handleB.scratch_dir, { recursive: true, force: true });
     } finally {
-      if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-      else process.env.FARAVAN_SBX_BIN = previousBin;
+      if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+      else process.env.SPAREKIN_SBX_BIN = previousBin;
       await rm(stubDir, { recursive: true, force: true });
     }
   } finally {
-    delete process.env.FARAVAN_SCRATCH_ROOT;
+    delete process.env.SPAREKIN_SCRATCH_ROOT;
     await rm(scratchRoot, { recursive: true, force: true });
   }
 });
@@ -298,8 +298,8 @@ test('collectDeclaredOutputs rejects a guest symlink instead of following it', a
 
   // Execute the actual guest-side guard locally against synthetic files.
   const stubDir = await writeStub('output-symlink', 'shift 3; exec "$@"');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   try {
     const backend = preparedCommandBackend();
     const handle = { ...testSbxRuntimeFields(), backend_id: BACKEND_ID, job_id: 'job-y', sandbox_id: 'wf-cafebabe', scratch_dir: scratchDir };
@@ -308,8 +308,8 @@ test('collectDeclaredOutputs rejects a guest symlink instead of following it', a
       { code: 'output_copy_failed' },
     );
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     await rm(stubDir, { recursive: true, force: true });
     await rm(scratchDir, { recursive: true, force: true });
   }
@@ -333,8 +333,8 @@ test('output streaming and _copyIn use an ABSOLUTE guest path', async () => {
     exit 0
   `);
   const logPath = path.join(stubDir, 'invocation.log');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   try {
     const backend = preparedCommandBackend();
@@ -348,8 +348,8 @@ test('output streaming and _copyIn use an ABSOLUTE guest path', async () => {
     assert.ok(lines[0].includes(`wf-abspath:${path.join(scratchDir, 'inputs/task.md')}`), `_copyIn must target an absolute guest path, got: ${lines[0]}`);
     assert.ok(lines[1].includes(`sh ${path.join(scratchDir, 'result.txt')}`), `output stream must source from an absolute guest path, got: ${lines[1]}`);
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     delete process.env.WF_STUB_LOG;
     await rm(stubDir, { recursive: true, force: true });
     await rm(scratchDir, { recursive: true, force: true });
@@ -364,8 +364,8 @@ test('cloneGitSource clones anonymously in the GitHub kit sandbox, transfers the
     exit 0
   `);
   const logPath = path.join(stubDir, 'invocation.log');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   const taskHandle = { ...testSbxRuntimeFields(), backend_id: BACKEND_ID, job_id: 'job-git', sandbox_id: 'wf-task', scratch_dir: taskScratch };
   const cloneHandle = { ...testSbxRuntimeFields(), backend_id: BACKEND_ID, job_id: 'job-git-git', sandbox_id: 'wf-clone', scratch_dir: cloneScratch };
@@ -388,8 +388,8 @@ test('cloneGitSource clones anonymously in the GitHub kit sandbox, transfers the
     assert.match(invocations, new RegExp(`cp wf-clone:${cloneScratch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\/repo ${taskScratch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\/repo`));
     assert.doesNotMatch(invocations, /gh repo clone/);
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     delete process.env.WF_STUB_LOG;
     await rm(stubDir, { recursive: true, force: true });
     await rm(taskScratch, { recursive: true, force: true });
@@ -405,8 +405,8 @@ test('cloneGitSource falls back to kit-proxied gh only after anonymous Git trans
     case "$*" in *'git clone'*) exit 1 ;; *) exit 0 ;; esac
   `);
   const logPath = path.join(stubDir, 'invocation.log');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   const taskHandle = { ...testSbxRuntimeFields(), backend_id: BACKEND_ID, job_id: 'job-git-fallback', sandbox_id: 'wf-task', scratch_dir: taskScratch };
   const cloneHandle = { ...testSbxRuntimeFields(), backend_id: BACKEND_ID, job_id: 'job-git-fallback-git', sandbox_id: 'wf-clone', scratch_dir: cloneScratch };
@@ -422,8 +422,8 @@ test('cloneGitSource falls back to kit-proxied gh only after anonymous Git trans
     assert.ok(anonymous >= 0, 'must try anonymous Git transport first');
     assert.ok(authenticated > anonymous, 'gh must only run after anonymous clone fails');
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     delete process.env.WF_STUB_LOG;
     await rm(stubDir, { recursive: true, force: true });
     await rm(taskScratch, { recursive: true, force: true });
@@ -434,7 +434,7 @@ test('cloneGitSource falls back to kit-proxied gh only after anonymous Git trans
 // --- live-sbx-dependent behavior: stub executable or skip -------------------
 
 async function sbxOnPath() {
-  if (process.env.FARAVAN_LIVE_SBX_TESTS !== '1') return false;
+  if (process.env.SPAREKIN_LIVE_SBX_TESTS !== '1') return false;
   try {
     await execFile('sbx', ['version']);
     return true;
@@ -471,8 +471,8 @@ fi
 }
 
 test('probeCapabilities reports unavailable (never throws) when sbx is missing', async () => {
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = '/nonexistent/path/to/sbx-that-does-not-exist';
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = '/nonexistent/path/to/sbx-that-does-not-exist';
   try {
     const backend = new DockerSbxBackend();
     const report = await backend.probeCapabilities();
@@ -481,8 +481,8 @@ test('probeCapabilities reports unavailable (never throws) when sbx is missing',
     assert.ok(Array.isArray(report.missing_prerequisites) && report.missing_prerequisites.length > 0);
     assert.match(report.install_hint, /^https:\/\//);
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
   }
 });
 
@@ -517,8 +517,8 @@ test('prepare() admits a job only with host disk headroom, and stops one whose d
     exit 0
   `);
   const logPath = path.join(stubDir, 'invocation.log');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   const calls = async () => (await import('node:fs/promises').then((m) => m.readFile(logPath, 'utf8').catch(() => ''))).split('\n').filter(Boolean);
   try {
@@ -544,8 +544,8 @@ test('prepare() admits a job only with host disk headroom, and stops one whose d
     await draining.destroy(handle);
     assert.ok((await calls()).some((c) => /^rm /.test(c)), 'and removed');
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     delete process.env.WF_STUB_LOG;
   }
 });
@@ -558,8 +558,8 @@ test('Codex proxy preparation creates its workspace without starting the default
   `);
   const logPath = path.join(stubDir, 'invocation.log');
   const marker = path.join(stubDir, 'agent-started-before-policy');
-  const previous = { bin: process.env.FARAVAN_SBX_BIN, log: process.env.WF_STUB_LOG, marker: process.env.WF_AGENT_EARLY_MARKER };
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previous = { bin: process.env.SPAREKIN_SBX_BIN, log: process.env.WF_STUB_LOG, marker: process.env.WF_AGENT_EARLY_MARKER };
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   process.env.WF_AGENT_EARLY_MARKER = marker;
   let backend, handle;
@@ -577,7 +577,7 @@ test('Codex proxy preparation creates its workspace without starting the default
     assert.ok(creation.includes('--cpus 2 --memory 4096m --skills off'), 'keep the existing resource and skills controls');
   } finally {
     if (handle) await backend.destroy(handle);
-    for (const [key, value] of Object.entries({ FARAVAN_SBX_BIN: previous.bin, WF_STUB_LOG: previous.log, WF_AGENT_EARLY_MARKER: previous.marker })) {
+    for (const [key, value] of Object.entries({ SPAREKIN_SBX_BIN: previous.bin, WF_STUB_LOG: previous.log, WF_AGENT_EARLY_MARKER: previous.marker })) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
     await rm(stubDir, { recursive: true, force: true });
@@ -599,8 +599,8 @@ test('prepare() invokes `sbx create` with the AGENT before the scratch-dir PATH,
     exit 0
   `);
   const logPath = path.join(stubDir, 'invocation.log');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   try {
     const backend = new DockerSbxBackend();
@@ -627,8 +627,8 @@ test('prepare() invokes `sbx create` with the AGENT before the scratch-dir PATH,
     assert.ok(!invocation.includes(process.cwd()), 'sbx run must never receive the repo checkout as workspace');
     await rm(handle.scratch_dir, { recursive: true, force: true });
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     delete process.env.WF_STUB_LOG;
     await rm(stubDir, { recursive: true, force: true });
   }
@@ -649,8 +649,8 @@ test('start() drives the entrypoint via `sbx exec SANDBOX -- sh -c ENTRYPOINT`, 
     exit 0
   `);
   const logPath = path.join(stubDir, 'invocation.log');
-  const previousBin = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   process.env.WF_STUB_LOG = logPath;
   try {
     const backend = new DockerSbxBackend();
@@ -663,8 +663,8 @@ test('start() drives the entrypoint via `sbx exec SANDBOX -- sh -c ENTRYPOINT`, 
     // After the agent runs, the backend reads what the sandbox actually reached (S5.5).
     assert.ok(calls.slice(1).every(call => call === 'policy log wf-startexec --json'), calls.join(' | '));
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     delete process.env.WF_STUB_LOG;
     await rm(stubDir, { recursive: true, force: true });
   }
@@ -781,13 +781,13 @@ async function withPolicyStub(mode, fn, backendOptions = {}) {
     "})();",
   ].join('\n');
   await writeFile(bin, script, { mode: 0o755 });
-  const previous = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = bin;
+  const previous = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = bin;
   const backend = new DockerSbxBackend(backendOptions);
   const calls = async () => (await readFile(logPath, 'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse);
   try { await fn({ backend, calls }); } finally {
-    if (previous === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previous;
+    if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previous;
     await rm(dir, { recursive: true, force: true });
   }
 }
@@ -935,14 +935,27 @@ test('admission declines unenforceable limits and legacy opaque policy before si
   assert.equal(admitDockerJob(tooSmall).code, 'limits_unenforceable');
 });
 
+test('FARAVAN_SBX_HOME takes priority while SPAREKIN_SBX_HOME remains an alias', () => {
+  const saved = {faravan:process.env.FARAVAN_SBX_HOME, sparekin:process.env.SPAREKIN_SBX_HOME};
+  try {
+    process.env.FARAVAN_SBX_HOME = '/tmp/faravan-sbx';
+    process.env.SPAREKIN_SBX_HOME = '/tmp/sparekin-sbx';
+    assert.equal(_internal.selectSbxHome({home:'/home/test',pathExists:()=>true}).home, '/tmp/faravan-sbx');
+    delete process.env.FARAVAN_SBX_HOME;
+    assert.equal(_internal.selectSbxHome({home:'/home/test',pathExists:()=>true}).home, '/tmp/sparekin-sbx');
+  } finally {
+    if (saved.faravan === undefined) delete process.env.FARAVAN_SBX_HOME; else process.env.FARAVAN_SBX_HOME=saved.faravan;
+    if (saved.sparekin === undefined) delete process.env.SPAREKIN_SBX_HOME; else process.env.SPAREKIN_SBX_HOME=saved.sparekin;
+  }
+});
 
 async function withRecordedSbx(body, work) {
   const dir = await writeStub('v1-evidence', 'echo "$@" >> "$WF_STUB_LOG"\n' + body);
-  const keys = ['FARAVAN_SBX_BIN', 'WF_STUB_LOG', 'FARAVAN_SBX_HOME'];
+  const keys = ['SPAREKIN_SBX_BIN', 'WF_STUB_LOG', 'SPAREKIN_SBX_HOME'];
   const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
-  process.env.FARAVAN_SBX_BIN = path.join(dir, 'sbx');
+  process.env.SPAREKIN_SBX_BIN = path.join(dir, 'sbx');
   process.env.WF_STUB_LOG = path.join(dir, 'argv.log');
-  process.env.FARAVAN_SBX_HOME = dir;
+  process.env.SPAREKIN_SBX_HOME = dir;
   try { await work(dir, () => readFile(path.join(dir, 'argv.log'), 'utf8')); }
   finally {
     for (const key of keys) if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
@@ -1172,18 +1185,18 @@ test('parseNetworkPolicyDecision reads the JSON body when sbx exits 1 for a deni
 });
 
 test('sbx commands get a closed stdin, so an agent that reads stdin cannot hang the run (live 2026-10-18)', { timeout: 20_000 }, async () => {
-  const previousBin = process.env.FARAVAN_SBX_BIN;
+  const previousBin = process.env.SPAREKIN_SBX_BIN;
   // The stub reads stdin to EOF before answering, like `codex exec` did
   // ("Reading additional input from stdin..."). An open pipe never reaches EOF.
   const stubDir = await writeStub('stdin-reader', 'cat >/dev/null; echo "[]"');
-  process.env.FARAVAN_SBX_BIN = path.join(stubDir, 'sbx');
+  process.env.SPAREKIN_SBX_BIN = path.join(stubDir, 'sbx');
   try {
     const started = Date.now();
     assert.equal(await new DockerSbxBackend()._sandboxExists('wf-anything'), false);
     assert.ok(Date.now() - started < 10_000, 'stdin reached EOF instead of waiting for the 30 s timeout');
   } finally {
-    if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-    else process.env.FARAVAN_SBX_BIN = previousBin;
+    if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+    else process.env.SPAREKIN_SBX_BIN = previousBin;
     await rm(stubDir, { recursive: true, force: true });
   }
 });
@@ -1519,7 +1532,7 @@ test('a host sbx process that exits 125 without a guest start signal is not exec
       return true;
     });
     const calls = (await log()).trim().split('\n');
-    assert.ok(calls.some(line => line.includes("/node' '/tmp/faravan-guard-") && line.includes('agent --run')),
+    assert.ok(calls.some(line => line.includes("/node' '/tmp/sparekin-guard-") && line.includes('agent --run')),
       'the guarded launch command reached the sbx executable');
     assert.equal(starts,0,'a host transport spawn does not prove guest execution');
   });
@@ -1584,7 +1597,7 @@ for (const listing of ['unknown', 'present']) {
 }
 
 test('identity refresh survives a cold sandbox boot longer than thirty seconds', async () => {
-  const { probeFaravanIdentity } = await import('../lib/executor.mjs');
+  const { probeSparekinIdentity } = await import('../lib/executor.mjs');
   const timers = manualTimers(), stub = workspaceRunner();
   let elapsed = 0;
   const backend = new DockerSbxBackend({ deadlineTimers: timers, monotonic: () => elapsed,
@@ -1594,12 +1607,12 @@ test('identity refresh survives a cold sandbox boot longer than thirty seconds',
         elapsed = 35000;
         timers.advance(elapsed);
       }
-      if (args[0] === 'exec' && args.at(-1).includes('FARAVAN_INSTALLED'))
-        return {code:0, stdout:'FARAVAN_INSTALLED=1\n{"loggedIn":true,"authMethod":"claude.ai"}\n', stderr:''};
+      if (args[0] === 'exec' && args.at(-1).includes('SPAREKIN_INSTALLED'))
+        return {code:0, stdout:'SPAREKIN_INSTALLED=1\n{"loggedIn":true,"authMethod":"claude.ai"}\n', stderr:''};
       return response;
     } });
   backend.lenderCapabilities = async () => ({available:true});
-  const report = await probeFaravanIdentity({harnessNames:['claude-code-subscription'],
+  const report = await probeSparekinIdentity({harnessNames:['claude-code-subscription'],
     backendFactory:() => backend, readDockerAccount:async () => null});
   assert.equal(elapsed,35000,'cold boot delay was injected into provider creation');
   assert.equal(report.providers[0].installed, true);
@@ -1608,9 +1621,9 @@ test('identity refresh survives a cold sandbox boot longer than thirty seconds',
 });
 
 test('identity refresh probes workspace once and stops all provider probes when it fails', async () => {
-  const { probeFaravanIdentity } = await import('../lib/executor.mjs');
+  const { probeSparekinIdentity } = await import('../lib/executor.mjs');
   let probes = 0, factories = 0, gates = 0;
-  const report = await probeFaravanIdentity({
+  const report = await probeSparekinIdentity({
     readDockerAccount: async () => 'example',
     backendFactory: () => {
       factories++;
@@ -1722,8 +1735,8 @@ for (const phase of ['prepare', 'start', 'cleanup']) {
 }
 
 test('prepare failures keep messages, stable codes and cleanup receipts', async () => {
-  const previous = process.env.FARAVAN_SANDBOX_READY_TIMEOUT_MS;
-  process.env.FARAVAN_SANDBOX_READY_TIMEOUT_MS = '-1';
+  const previous = process.env.SPAREKIN_SANDBOX_READY_TIMEOUT_MS;
+  process.env.SPAREKIN_SANDBOX_READY_TIMEOUT_MS = '-1';
   try {
     for (const ready of [false, true]) {
       const backend = new DockerSbxBackend({ deadlineTimers: manualTimers(),
@@ -1747,8 +1760,8 @@ test('prepare failures keep messages, stable codes and cleanup receipts', async 
       });
     }
   } finally {
-    if (previous === undefined) delete process.env.FARAVAN_SANDBOX_READY_TIMEOUT_MS;
-    else process.env.FARAVAN_SANDBOX_READY_TIMEOUT_MS = previous;
+    if (previous === undefined) delete process.env.SPAREKIN_SANDBOX_READY_TIMEOUT_MS;
+    else process.env.SPAREKIN_SANDBOX_READY_TIMEOUT_MS = previous;
   }
 });
 
@@ -1816,7 +1829,7 @@ test('destroy never removes policies when sandbox disappearance is unverified',a
 // A lent job's check sandbox must not carry the lender's provider access. Omitting providerAccess keeps today's check.
 // Every test points the sbx home and scratch root at a temp directory, so no real credential or provider config is read.
 
-const PROVIDER_CHECK_ENV = ['FARAVAN_SBX_HOME', 'FARAVAN_SCRATCH_ROOT'];
+const PROVIDER_CHECK_ENV = ['FARAVAN_SBX_HOME', 'SPAREKIN_SCRATCH_ROOT'];
 
 async function withTempCheckHome(t) {
   const home = await mkdtemp(path.join(os.tmpdir(), 'wf-check-home-'));
@@ -2108,7 +2121,7 @@ test('a provider-free check refuses when a provider deny is missing from the pol
 test('a provider-free check of an image without a known provider is refused before any sbx command', async (t) => {
   await withTempCheckHome(t);
   const { backend, runner } = providerCheckBackend();
-  await assert.rejects(backend.prepareCheck(providerCheckAgent({ image: 'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000', authStrategy: 'docker-native-oauth', scope: 'borrowed' }),
+  await assert.rejects(backend.prepareCheck(providerCheckAgent({ image: 'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000', authStrategy: 'docker-native-oauth', scope: 'borrowed' }),
     { providerAccess: false }), { code: 'policy_unenforceable' });
   assert.equal(startedSandbox(runner), false, 'no sandbox is created');
 });
@@ -2734,11 +2747,11 @@ test('disk collection: unrelated scratch entries do not hide retained job roots'
   const { backend } = providerCheckBackend();
   const scratch = path.join(home, 'scratch');
   await mkdir(scratch);
-  const original = process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT = scratch;
+  const original = process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT = scratch;
   t.after(() => {
-    if (original === undefined) delete process.env.FARAVAN_SCRATCH_ROOT;
-    else process.env.FARAVAN_SCRATCH_ROOT = original;
+    if (original === undefined) delete process.env.SPAREKIN_SCRATCH_ROOT;
+    else process.env.SPAREKIN_SCRATCH_ROOT = original;
   });
   for (let i = 0; i < 20_001; i++) fs.writeFileSync(path.join(scratch, `unrelated-${i}`), '');
   await mkdir(path.join(scratch, 'wf-job-wf-00000000000000a1-example'));
@@ -2750,9 +2763,9 @@ test('disk collection: an unreadable retained-job root makes the adapter fail cl
   const { backend } = providerCheckBackend();
   const scratchFile = path.join(home, 'scratch-is-a-file');
   await writeFile(scratchFile, 'x');
-  const saved = process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT = scratchFile;
-  t.after(() => { process.env.FARAVAN_SCRATCH_ROOT = saved; });
+  const saved = process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT = scratchFile;
+  t.after(() => { process.env.SPAREKIN_SCRATCH_ROOT = saved; });
   const adapters = backend.diskSweepAdapters();
   const ledger = createDiskLedger({ file: path.join(home, 'ledger.json') });
   const OLDDIGEST = 'c'.repeat(64), CURDIGEST = 'a'.repeat(64);

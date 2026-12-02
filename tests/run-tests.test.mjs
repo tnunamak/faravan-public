@@ -134,7 +134,7 @@ test('the watchdog also removes the short home and sandbox homes used by a kille
   const sandboxHelper = new URL('./helpers/short-sbx-home.mjs', import.meta.url).href;
   const backend = new URL('../lib/docker-backend.mjs', import.meta.url).href;
   const script = `
-    delete process.env.FARAVAN_TEST_HOME;
+    delete process.env.FEDERATION_TEST_HOME;
     await import(${JSON.stringify(homeHelper)});
     const {selectSbxHome} = await import(${JSON.stringify(backend)});
     const fallback = selectSbxHome({dataHome:'/long-profile-data-directory-for-run-tests'}).home;

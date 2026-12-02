@@ -2,7 +2,7 @@ import './helpers/no-browser.mjs';
 import {testSbxRuntimeFields} from './helpers/sandbox-receipt-fixture.mjs';
 import test,{beforeEach,afterEach} from 'node:test';
 // Each test declares its overrides explicitly; inherited homes are never test fixtures.
-beforeEach(()=>{for(const key of ['FARAVAN_SBX_HOME','FARAVAN_SBX_HOME','FARAVAN_HOME','FARAVAN_HOME','FARAVAN_DATA_HOME','FARAVAN_DATA_HOME'])delete process.env[key];});
+beforeEach(()=>{for(const key of ['FARAVAN_SBX_HOME','SPAREKIN_SBX_HOME','FARAVAN_HOME','SPAREKIN_HOME','FARAVAN_DATA_HOME','SPAREKIN_DATA_HOME'])delete process.env[key];});
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -16,7 +16,7 @@ beforeEach(()=>{testHome=mkdtempSync(join(tmpdir(),'preflight-profile-'));});
 afterEach(()=>{rmSync(testHome,{recursive:true,force:true});});
 
 const execFileAsync = promisify(execFile);
-const CLI = join(process.cwd(), 'bin', 'faravan');
+const CLI = join(process.cwd(), 'bin', 'sparekin');
 
 function result(overrides = {}) {
   return { code: 0, stdout: '', stderr: '', ...overrides };
@@ -124,32 +124,52 @@ test('darwin doctor checks that the sbx keychains path resolves to the account k
   assert.equal(missing.sbx_keychain.automatic, true);
 });
 
-test('sandbox home follows the product data home and its current override', () => {
-  const previous = process.env.FARAVAN_SBX_HOME;
+test('sbxHome uses the short default and honors Faravan with the Sparekin alias', () => {
+  const previous = { faravan: process.env.FARAVAN_SBX_HOME, sparekin: process.env.SPAREKIN_SBX_HOME };
+  delete process.env.FARAVAN_SBX_HOME;
+  delete process.env.SPAREKIN_SBX_HOME;
   try {
-    assert.equal(_internal.selectSbxHome({home:'/h',dataHome:'/h/Faravan',override:'',userHome:null}).home, '/h/Faravan/sbx');
-    process.env.FARAVAN_SBX_HOME = '/fixture/sbx';
-    assert.equal(_internal.sbxHome(), '/fixture/sbx');
+    assert.equal(_internal.sbxHome(), join(homedir(), '.wfsbx'));
+    process.env.FARAVAN_SBX_HOME = '/tmp/faravan-sbx-override';
+    assert.equal(_internal.sbxHome(), '/tmp/faravan-sbx-override');
+    process.env.SPAREKIN_SBX_HOME = '/tmp/wf-sbx-override';
+    assert.equal(_internal.sbxHome(), '/tmp/faravan-sbx-override');
+    delete process.env.FARAVAN_SBX_HOME;
+    assert.equal(_internal.sbxHome(), '/tmp/wf-sbx-override');
   } finally {
-    if (previous === undefined) delete process.env.FARAVAN_SBX_HOME;
-    else process.env.FARAVAN_SBX_HOME = previous;
+    if (previous.faravan === undefined) delete process.env.FARAVAN_SBX_HOME;
+    else process.env.FARAVAN_SBX_HOME = previous.faravan;
+    if (previous.sparekin === undefined) delete process.env.SPAREKIN_SBX_HOME;
+    else process.env.SPAREKIN_SBX_HOME = previous.sparekin;
   }
 });
 
+test('sbx home migration preserves a fitting legacy home but replaces an overlong one without moving it', () => {
+  const fittingHome = '/home/a';
+  const fittingLegacy = join(fittingHome, '.waspflow', 'sbx-home');
+  assert.equal(_internal.selectSbxHome({ home: fittingHome, override: '', pathExists: (candidate) => candidate === fittingLegacy }).home, fittingLegacy);
+
+  const longHome = '/home/this-user-name-makes-the-old-sandbox-home-too-long';
+  const longLegacy = join(longHome, '.waspflow', 'sbx-home');
+  const selection = _internal.selectSbxHome({ home: longHome, override: '', pathExists: (candidate) => candidate === longLegacy, userHome: null });
+  assert.equal(selection.home, join(longHome, '.wfsbx'));
+  assert.equal(selection.migration, 'legacy_home_too_long');
+  assert.equal(_internal.selectSbxHome({ home: longHome, override: '/tmp/explicit-sbx-home', pathExists: () => true }).home, '/tmp/explicit-sbx-home');
+});
 
 test('an app HOME too long for the sandbox socket gets a short sandbox home in the account home', () => {
   const macHome = '/Users/sam/Library/Application Support/Faravan Preview 20261025/Home';
-  const selection = _internal.selectSbxHome({ home: macHome, dataHome: macHome, override: '', pathExists: () => false, userHome: '/Users/sam' });
+  const selection = _internal.selectSbxHome({ home: macHome, override: '', pathExists: () => false, userHome: '/Users/sam' });
   assert.match(selection.home, /^\/Users\/sam\/\.fsbx\/[0-9a-f]{6}$/);
   assert.ok(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(selection.home)) <= 103);
   assert.equal(_internal.socketPathLengthCheck(selection.home).ok, true);
   // Each app HOME gets its own folder, and the same HOME always gets the same one.
-  assert.equal(_internal.selectSbxHome({ home: macHome, dataHome: macHome, override: '', pathExists: () => false, userHome: '/Users/sam' }).home, selection.home);
-  assert.notEqual(_internal.selectSbxHome({ home: macHome + '2', dataHome: macHome + '2', override: '', pathExists: () => false, userHome: '/Users/sam' }).home, selection.home);
+  assert.equal(_internal.selectSbxHome({ home: macHome, override: '', pathExists: () => false, userHome: '/Users/sam' }).home, selection.home);
+  assert.notEqual(_internal.selectSbxHome({ home: macHome + '2', override: '', pathExists: () => false, userHome: '/Users/sam' }).home, selection.home);
   // A HOME that already fits keeps its .wfsbx, and an account home too long to help changes nothing.
-  assert.equal(_internal.selectSbxHome({ home: '/home/a', dataHome: '/home/a/Faravan', override: '', pathExists: () => false, userHome: '/home/a' }).home, '/home/a/Faravan/sbx');
+  assert.equal(_internal.selectSbxHome({ home: '/home/a', override: '', pathExists: () => false, userHome: '/home/a' }).home, '/home/a/.wfsbx');
   const tooLong = '/home/' + 'x'.repeat(40);
-  assert.equal(_internal.selectSbxHome({ home: macHome, dataHome: macHome, override: '', pathExists: () => false, userHome: tooLong }).home, join(macHome, 'sbx'));
+  assert.equal(_internal.selectSbxHome({ home: macHome, override: '', pathExists: () => false, userHome: tooLong }).home, join(macHome, '.wfsbx'));
 });
 
 for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
@@ -157,7 +177,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
     const home = '/t/' + 'é'.repeat(15);
     const candidate = join(home, '.wfsbx');
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(candidate)), 115);
-    const options = { home, override: '', channelPlatform: platform, dataHome: join(home, '.spare' + 'kin'), pathExists: () => false, userHome: '/u' };
+    const options = { home, override: '', channelPlatform: platform, dataHome: join(home, '.sparekin'), pathExists: () => false, userHome: '/u' };
     const selection = _internal.selectSbxHome(options);
     assert.match(selection.home, /^\/u\/\.fsbx\/[0-9a-f]{6}$/);
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(selection.home)), 90);
@@ -172,7 +192,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
     const defaultHome = join(home, '.wfsbx');
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(legacy)), 109);
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(defaultHome)), 97);
-    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.spare' + 'kin'), pathExists: candidate => candidate === legacy, userHome: null });
+    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.sparekin'), pathExists: candidate => candidate === legacy, userHome: null });
     assert.deepEqual(selection, { home: defaultHome, migration: 'legacy_home_too_long' });
     assert.equal(_internal.socketPathLengthCheck(selection.home, platform).ok, true);
   });
@@ -182,7 +202,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
     const userHome = '/u/' + 'é'.repeat(8);
     const candidate = join(home, '.wfsbx');
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(join(userHome, '.fsbx', '123456'))), 107);
-    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.spare' + 'kin'), pathExists: () => false, userHome });
+    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.sparekin'), pathExists: () => false, userHome });
     assert.deepEqual(selection, { home: candidate, migration: null });
     assert.equal(_internal.socketPathLengthCheck(selection.home, platform).ok, false);
   });
@@ -191,7 +211,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
     const home = '/t/' + 'a'.repeat(19);
     const defaultHome = join(home, '.wfsbx');
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(defaultHome)), 104);
-    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.spare' + 'kin'), pathExists: candidate => candidate === defaultHome, userHome: '/u' });
+    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.sparekin'), pathExists: candidate => candidate === defaultHome, userHome: '/u' });
     if (platform === 'linux') assert.equal(selection.home, defaultHome);
     else assert.match(selection.home, /^\/u\/\.fsbx\/[0-9a-f]{6}$/);
     assert.equal(selection.migration, null);
@@ -215,7 +235,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
     const userHome = '/u/' + 'a'.repeat(13);
     const candidate = join(home, '.wfsbx');
     assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(join(userHome, '.fsbx', '123456'))), 104);
-    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.spare' + 'kin'), pathExists: () => false, userHome });
+    const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.sparekin'), pathExists: () => false, userHome });
     if (platform === 'linux') {
       assert.equal(path.dirname(selection.home), join(userHome, '.fsbx'));
       assert.match(path.basename(selection.home), /^[0-9a-f]{6}$/);
@@ -230,7 +250,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
       const legacy = join(home, '.waspflow', 'sbx-home');
       const defaultHome = join(home, '.wfsbx');
       assert.equal(Buffer.byteLength(_internal.containerdSocketPathForSbxHome(legacy)), length);
-      const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.spare' + 'kin'), pathExists: candidate => candidate === legacy, userHome: null });
+      const selection = _internal.selectSbxHome({ home, override: '', channelPlatform: platform, dataHome: join(home, '.sparekin'), pathExists: candidate => candidate === legacy, userHome: null });
       assert.deepEqual(selection, { home: keepLegacy ? legacy : defaultHome, migration: keepLegacy ? 'using_legacy_home' : 'legacy_home_too_long' });
       assert.equal(_internal.socketPathLengthCheck(selection.home, platform).ok, true);
     }
@@ -238,7 +258,7 @@ for (const [platform, limit] of [['darwin', 103], ['linux', 104]]) {
 }
 
 test('channel data home gets its own sbx home when HOME overrides are unset', () => {
-  const channel = { id: 'faravan', name: 'Faravan', dataFolder: 'Faravan', bundleId: 'com.faravan.app', helperBundleId: 'com.faravan.app.notify', launchAgentLabel: 'com.faravan.agent', linuxPrefix: 'faravan' };
+  const channel = { id: 'preview', name: 'Faravan Preview', dataFolder: 'Faravan Preview', bundleId: 'com.sparekin.preview.one', helperBundleId: 'com.sparekin.preview.one.notify', launchAgentLabel: 'com.sparekin.preview.one.agent', linuxPrefix: 'faravan-preview-one' };
   const dataHome = '/users/a/.local/share/Faravan Preview';
   const selected = _internal.selectSbxHome({
     home: '/users/a', override: '', channel, channelPlatform: 'linux', channelEnv: { XDG_DATA_HOME: '/users/a/.local/share' }, dataHome: undefined, pathExists: () => false,
@@ -560,7 +580,7 @@ test('Windows preflight routes HypervisorPlatform recovery through installer rep
 
 test('doctor --json returns a structured setup_required event, never a stack trace', async () => {
   await assert.rejects(execFileAsync(process.execPath, [CLI, 'doctor', '--json'], {
-    env: { ...process.env, FARAVAN_SBX_BIN: '/definitely/missing/sbx' },
+    env: { ...process.env, SPAREKIN_SBX_BIN: '/definitely/missing/sbx' },
   }), (error) => {
     const event = JSON.parse(error.stdout);
     assert.equal(event.schema_version, 1);
@@ -662,14 +682,14 @@ test('inconclusive KVM is a nonblocking CHECK, never PASS', async () => {
   const kvm = checks.find(item => item.name === 'kvm_access');
   assert.equal(kvm.ok, true);
   assert.equal(kvm.status, 'inconclusive');
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   const lines = cli.preflightHumanLines({ ok: true, checks });
   assert.ok(lines.some(line => line.startsWith('CHECK kvm_access:')));
   assert.ok(!lines.some(line => line.startsWith('PASS kvm_access:')));
 });
 
 test('doctor JSON tests a real workspace path by default; --quick skips it', async () => {
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   const preflight = { ok: true, backend_id: 'docker-sbx', checks: _internal.preflightChecks(healthyInputs()) };
   let probes = 0;
   const backendFactory = () => ({
@@ -701,7 +721,7 @@ test('doctor JSON tests a real workspace path by default; --quick skips it', asy
 });
 
 test('doctor never starts a workspace after failed preflight and reports workspace failure plainly', async () => {
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   let probes = 0;
   const backend = {
     probeCapabilities: async () => ({ preflight: { ok: false, backend_id: 'docker-sbx',
@@ -789,7 +809,7 @@ test('a second install keeps its sandbox identity beside its own data dir; the d
   // A long data dir is fitted to the socket limit, still one sandbox home per data dir.
   assert.notEqual(second('/home/u/.faravan-preview-x/state'), '/home/u/.wfsbx');
   assert.notEqual(second('/home/u/.faravan-preview-x/state'), second('/home/u/.faravan-preview-y/state'));
-  assert.equal(_internal.selectSbxHome({ home: '/home/u', override: '', dataHome: '/home/u/.spare' + 'kin', pathExists: () => false, userHome: '/home/u' }).home, '/home/u/.wfsbx');
+  assert.equal(_internal.selectSbxHome({ home: '/home/u', override: '', dataHome: '/home/u/.sparekin', pathExists: () => false, userHome: '/home/u' }).home, '/home/u/.wfsbx');
   assert.equal(_internal.selectSbxHome({ home: '/home/u', override: '', dataHome: '', pathExists: () => false, userHome: '/home/u' }).home, '/home/u/.wfsbx');
   assert.equal(_internal.selectSbxHome({ home: '/home/u', override: '/x/sbx', dataHome: '/home/u/other', pathExists: () => false }).home, '/x/sbx');
 });
@@ -1023,7 +1043,7 @@ test('an unreadable daemon inventory during an update restart starts no daemon',
   assert.equal(report.recovered,false);
   assert.equal(stub.calls.some(c=>c.args[0]==='daemon'&&c.args[1]!=='status'||c.command==='systemd-run'),false);
 });
-for(const key of ['FARAVAN_SBX_HOME','FARAVAN_SBX_HOME'])test(`confirmation cannot authorize an unproven overridden home (${key})`,async()=>{
+for(const key of ['FARAVAN_SBX_HOME','SPAREKIN_SBX_HOME'])test(`confirmation cannot authorize an unproven overridden home (${key})`,async()=>{
   const previous=process.env[key];process.env[key]=join(testHome,'shared-sbx');
   try {
     const stub=outdatedDaemonStub(),backend=new DockerSbxBackend({home:testHome});

@@ -7,18 +7,18 @@ import {join} from 'node:path';
 import {startApp} from '../lib/v1/app.mjs';
 import assert from 'node:assert/strict';
 
-const home=await mkdtemp(join(tmpdir(),'faravan-browser-'));
+const home=await mkdtemp(join(tmpdir(),'sparekin-browser-'));
 let app,browser;
 try {
-  app=await startApp({home,resumeLending:false,chatgptStartTunnel:async()=>({url:'https://faravan.example',close:async()=>{}})});
-  const localHeaders={'x-faravan-session-token':app.token,'content-type':'application/json'};
+  app=await startApp({home,resumeLending:false,chatgptStartTunnel:async()=>({url:'https://sparekin.example',close:async()=>{}})});
+  const localHeaders={'x-sparekin-session-token':app.token,'content-type':'application/json'};
   await fetch(app.origin+'/api/chatgpt/start',{method:'POST',headers:localHeaders,body:'{}'});
   const config=JSON.parse(await readFile(join(home,'v1/chatgpt-connect.json')));
   const endpoint='http://127.0.0.1:'+config.port;
   const client=await fetch(endpoint+'/oauth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
     client_name:'ChatGPT browser check',redirect_uris:['https://chatgpt.com/connector_platform_oauth_redirect'],token_endpoint_auth_method:'none'})}).then(r=>r.json());
   const params=new URLSearchParams({client_id:client.client_id,redirect_uri:client.redirect_uris[0],response_type:'code',state:'browser-check',
-    resource:'https://faravan.example/mcp',scope:'read act',code_challenge:createHash('sha256').update('v'.repeat(64)).digest('base64url'),code_challenge_method:'S256'});
+    resource:'https://sparekin.example/mcp',scope:'read act',code_challenge:createHash('sha256').update('v'.repeat(64)).digest('base64url'),code_challenge_method:'S256'});
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   const page=await browser.newPage();let blockedCallback=false;
   page.on('console',message=>{if(message.text().includes('form-action'))blockedCallback=true;});
@@ -48,7 +48,7 @@ try {
   assert.equal((await fetch(app.origin+'/api/chatgpt/status',{headers:localHeaders}).then(r=>r.json())).pairing_until,null,'consent closes pairing');
   const code=new URL(page.url()).searchParams.get('code');
   const tokens=await fetch(endpoint+'/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({
-    grant_type:'authorization_code',client_id:client.client_id,code,redirect_uri:client.redirect_uris[0],code_verifier:'v'.repeat(64),resource:'https://faravan.example/mcp'})}).then(r=>r.json());
+    grant_type:'authorization_code',client_id:client.client_id,code,redirect_uri:client.redirect_uris[0],code_verifier:'v'.repeat(64),resource:'https://sparekin.example/mcp'})}).then(r=>r.json());
   const tool=async(name,args={})=>{
     const reply=await fetch(endpoint+'/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tokens.access_token,
       accept:'application/json, text/event-stream','mcp-protocol-version':'2025-11-25'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}).then(r=>r.json());

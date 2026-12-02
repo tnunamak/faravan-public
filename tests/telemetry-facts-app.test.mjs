@@ -75,7 +75,7 @@ test('consent and identity changes invalidate restricted event streams without e
   assert.equal((text.match(/event: telemetry\n/g)??[]).length,2,text);
   assert.ok(text.includes('"refresh":true'));assert.ok(!text.includes('"installId"'));assert.ok(!text.includes('"remoteEnabled"'));
   const replayAbort=new AbortController();t.after(()=>replayAbort.abort());
-  const replay=await boundedFetch(app.origin+'/api/events',{headers:{'x-faravan-session-token':app.token,'faravan-telemetry':'off'},signal:replayAbort.signal});
+  const replay=await boundedFetch(app.origin+'/api/events',{headers:{'x-faravan-session-token':app.token,'sparekin-telemetry':'off'},signal:replayAbort.signal});
   const replayReader=replay.body.getReader();let replayText='';
   while((replayText.match(/event: telemetry\n/g)??[]).length<2){const {value,done}=await replayReader.read();if(done)break;replayText+=new TextDecoder().decode(value);}
   replayAbort.abort();assert.ok(!replayText.includes('"installId"'));assert.ok(!replayText.includes('"remoteEnabled"'));
@@ -126,7 +126,7 @@ test('successful plan saves emit provider-specific unverified profile properties
 });
 test('saved job submission and terminal observation keep requested and executed evidence separate', {timeout:120000},async t=>{
   const f=await appFixture(t);const {telemetry,rows}=observer();const {owner,lender,circle}=await f.connect({}, {telemetry});
-  const {jobDigest}=await api(owner.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes','faravan-surface':'cli'},body:{circle:circle.id,prompt:'canary-private-prompt',noSource:true,result:{kind:'message'},harness:'codex',model:'gpt-5.4'}});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes','faravan-surface':'cli'},body:{circle:circle.id,prompt:'canary-private-prompt',noSource:true,result:{kind:'message'},harness:'codex',model:'gpt-5.4'}});
   await waitFor(()=>rows.some(r=>r.name==='job_requested'),'submission observation');
   const requested=rows.find(r=>r.name==='job_requested');assert.ok(requested);assert.equal(requested.properties.requested_model,'gpt-5.4');
   const raw=f.jobs.get(jobDigest);const at=new Date(Math.floor(Date.now()/1000)*1000).toISOString().replace('.000Z','Z');
@@ -152,7 +152,7 @@ for(const restriction of ['off','gpc','reset'])test('deferred setup completion r
   const f=await appFixture(t);const {telemetry,rows}=observer();let kvmOk=false;
   const base=(await f.start('backend')).backend;
   const {app}=await f.start('provenance',{telemetry,bootId:async()=>null,resumeHook:{install:async()=>false,remove:async()=>{}},backendFactory:async()=>Object.assign(Object.create(base),{protectionSummary:async()=>({preflight:{checks:[{name:'kvm_access',ok:kvmOk}]}})})});
-  await api(app,'/api/setup/progress',{method:'POST',body:{step:'kvm'},headers:restriction==='off'?{'faravan-telemetry':'off'}:restriction==='gpc'?{'sec-gpc':'1'}:{}});
+  await api(app,'/api/setup/progress',{method:'POST',body:{step:'kvm'},headers:restriction==='off'?{'sparekin-telemetry':'off'}:restriction==='gpc'?{'sec-gpc':'1'}:{}});
   if(restriction==='reset')await api(app,'/api/telemetry/reset-id',{method:'POST',body:{}});
   rows.length=0;kvmOk=true;await api(app,'/api/readiness?refresh=true');
   await new Promise(resolve=>setTimeout(resolve,75));assert.deepEqual(rows.filter(row=>row.name==='onboarding_step_changed'),[]);
@@ -162,7 +162,7 @@ for(const restriction of ['off','gpc','reset'])test('deferred setup completion r
 test('a provisional expired claim does not hide a later successful borrower result', {timeout:120000},async t=>{
   const f=await appFixture(t);const {telemetry,rows}=observer();const seen=[];telemetry.observe=(kind,data)=>{if(kind==='event:job')seen.push(data.state);};
   const {owner,lender,circle}=await f.connect({}, {telemetry});
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'private',noSource:true,result:{kind:'message'},harness:'codex',model:'gpt-5.4'}});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'private',noSource:true,result:{kind:'message'},harness:'codex',model:'gpt-5.4'}});
   await f.complete(jobDigest,'owner',{output:{kind:'message'},receipt:{model:'gpt-5.4',harness:'codex',candidate_format:'tree'}});
   const raw=f.jobs.get(jobDigest),completedAttempt=structuredClone(raw.current_attempt);
   raw.state='failed';raw.current_attempt={...completedAttempt,state:'released',reason:'lease_expired'};
@@ -177,7 +177,7 @@ test('restored setup progress has no transferable telemetry provenance', {timeou
   const f=await appFixture(t);const {telemetry,rows}=observer();let kvmOk=false;
   const base=(await f.start('backend')).backend;
   const extra={telemetry,bootId:async()=>null,resumeHook:{install:async()=>false,remove:async()=>{}},backendFactory:async()=>Object.assign(Object.create(base),{protectionSummary:async()=>({preflight:{checks:[{name:'kvm_access',ok:kvmOk}]}})})};
-  const first=await f.start('restored',extra);await api(first.app,'/api/setup/progress',{method:'POST',body:{step:'kvm'},headers:{'faravan-telemetry':'off'}});
+  const first=await f.start('restored',extra);await api(first.app,'/api/setup/progress',{method:'POST',body:{step:'kvm'},headers:{'sparekin-telemetry':'off'}});
   await first.app.close();rows.length=0;kvmOk=true;const second=await f.start('restored',extra);await api(second.app,'/api/readiness?refresh=true');
   await new Promise(resolve=>setTimeout(resolve,75));assert.deepEqual(rows.filter(row=>row.name==='onboarding_step_changed'),[]);
   kvmOk=false;await api(second.app,'/api/setup/progress',{method:'POST',body:{step:'kvm'}});kvmOk=true;await api(second.app,'/api/readiness?refresh=true');
@@ -193,7 +193,7 @@ async function heldSubmission(t,{start}) {
   rows.length=0;held=true;
   const refresh=api(owner.app,'/api/agents/refresh',{method:'POST',body:{}});
   await waitFor(()=>gate,'the mutation lane is held');
-  const submit=api(owner.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes','faravan-surface':'cli'},body:{circle:circle.id,prompt:'private',noSource:true,result:{kind:'message'},harness:'codex',model:'gpt-5.4'}});
+  const submit=api(owner.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes','faravan-surface':'cli'},body:{circle:circle.id,prompt:'private',noSource:true,result:{kind:'message'},harness:'codex',model:'gpt-5.4'}});
   await new Promise(resolve=>setTimeout(resolve,100));
   return {owner,rows,release:async()=>{held=false;gate();await refresh;return submit;}};
 }

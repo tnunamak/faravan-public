@@ -1,5 +1,5 @@
 export function updatesVM(data={}, checkFailed=false) {
-  const managed=data.owner!=='faravan';
+  const managed=data.owner!=='sparekin';
   let explanation=data.owner==='apt'?'Managed by apt. Install updates with your system package manager.':data.owner==='brew'?'Managed by Homebrew. Install updates with Homebrew.':data.owner==='disabled'?'Automatic updates are turned off on this computer.':managed?'Update management is unknown for this build.':'Updates install by themselves between jobs.';
   let headline='Update status unknown';
   if(data.state==='checking')headline='Checking for updates…';

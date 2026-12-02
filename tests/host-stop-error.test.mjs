@@ -20,7 +20,7 @@ const run = async (t, type) => {
   const dir = await mkdtemp(join(tmpdir(), 'spk-stop-error-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const command = fakeCommand();
-  return spawnHostOperation({dir, home: '/srv/app', bin: '/srv/app/bin/faravan', runtime: process.execPath, args: ['--stop'], type,
+  return spawnHostOperation({dir, home: '/srv/app', bin: '/srv/app/bin/sparekin', runtime: process.execPath, args: ['--stop'], type,
     spawnProcess: command.spawn, timeoutMs: 2000, stopWaitMs: 500});
 };
 

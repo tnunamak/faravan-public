@@ -27,7 +27,7 @@ dest="$(cd "$dest" && pwd -P)"
 # Keep the package scope explicit: only Faravan entry points and their Node
 # modules are staged, never the rest of the Waspflow control plane.
 # A read loop rather than `xargs -r`, which BSD xargs on macOS does not document.
-find "$repo_root/bin" -maxdepth 1 -type f -name 'faravan*' -print0 |
+find "$repo_root/bin" -maxdepth 1 -type f -name 'sparekin*' -print0 |
   while IFS= read -r -d '' path; do install -m 0755 "$path" "$dest/bin/"; done
 
 # bin/faravan is a symlink to the shim. The find above matches regular files only, so copy the link itself.
@@ -53,8 +53,8 @@ else
   bash "$repo_root/scripts/build-pi-payload.sh" --check "$pi_dest"
   node "$package_dir/check-staged-runtime.mjs" --pi-payload "$pi_dest" "$pi_pin"
 fi
-# bin/faravan-detect-sbx enforces the sbx version range from this profile.
-install_data "$repo_root/profiles/faravan-docker.json" "$dest/profiles/faravan-docker.json"
+# bin/sparekin-detect-sbx enforces the sbx version range from this profile.
+install_data "$repo_root/profiles/sparekin-docker.json" "$dest/profiles/sparekin-docker.json"
 (cd "$repo_root" && find docs/protocol -maxdepth 1 -type f -name '*.schema.json' -print0 | while IFS= read -r -d '' path; do install_data "$path" "$dest/$path"; done)
 # S5.2 evidence for `safety.credential_proxy_verified`; without it the flag stays false.
 install_data "$repo_root/docs/security/credential-proxy-evidence.json" "$dest/docs/security/credential-proxy-evidence.json"

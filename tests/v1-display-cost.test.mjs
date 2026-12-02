@@ -24,10 +24,10 @@ test('probe digest follows atomic replacements, in-place edits, deletion and rec
 
 test('circle transport reuses a connection while every response and authorization header is fresh',async t=>{
   let connections=0;const proofs=[];
-  const server=createServer((req,res)=>{proofs.push(req.headers['faravan-proof']);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({n:proofs.length}));});
+  const server=createServer((req,res)=>{proofs.push(req.headers['sparekin-proof']);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({n:proofs.length}));});
   server.on('connection',()=>connections++);server.listen(0,'127.0.0.1');await once(server,'listening');
   const transport=createCircleTransport();t.after(async()=>{transport.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
-  for(let i=0;i<8;i++)assert.equal((await (await transport.fetch('http://127.0.0.1:'+server.address().port,{headers:{'Faravan-Proof':String(i)}})).json()).n,i+1);
+  for(let i=0;i<8;i++)assert.equal((await (await transport.fetch('http://127.0.0.1:'+server.address().port,{headers:{'Sparekin-Proof':String(i)}})).json()).n,i+1);
   assert.equal(connections,1);assert.deepEqual(proofs,Array.from({length:8},(_,i)=>String(i)));
   await assert.rejects(transport.fetch('http://127.0.0.1:'+server.address().port,{signal:AbortSignal.abort()}));
 });

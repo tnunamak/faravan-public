@@ -103,10 +103,10 @@ async function macArtifact(options,scratch) {
   return {file,...await verifyMacApp(join(unpacked,'Faravan.app'),options)};
 }
 export async function verifyMacApp(app,options) {
-  const res=join(app,'Contents/Resources/faravan');
+  const res=join(app,'Contents/Resources/sparekin');
   checkIdentity(await readFile(join(res,'VERSION'),'utf8'),JSON.parse(await readFile(join(res,'installed-source.json'),'utf8')),options);
   const channel=JSON.parse(await readFile(join(res,'channel.json'),'utf8'));
-  const arch=macArchitecture(await readFile(join(app,'Contents/MacOS/faravan-launch')));
+  const arch=macArchitecture(await readFile(join(app,'Contents/MacOS/sparekin-launch')));
   await verifyApp(app,{arch:arch==='x64'?'x86_64':arch});
   const plist=parsePlist(await readFile(join(app,'Contents/Info.plist'),'utf8'));
   if(plist.CFBundleIdentifier!==channel.bundleId||plist.CFBundleVersion!==options.version||plist.CFBundleShortVersionString!==options.version)
@@ -204,7 +204,7 @@ export async function main(args=process.argv.slice(2)) {
   const scratch=await mkdtemp(join(scratchRoot,'run-'));
   try {
     if(options.promote)return await promote(options.promote,scratch,{dryRun:options.dryRun});
-    if(process.env.FARAVAN_NODE_BIN)throw Error('Release builds refuse the unpinned FARAVAN_NODE_BIN development runtime');
+    if(process.env.SPAREKIN_NODE_BIN)throw Error('Release builds refuse the unpinned SPAREKIN_NODE_BIN development runtime');
     if(process.platform!=='linux'||process.arch!=='x64')throw Error('Build Linux packages on a Linux x64 machine');
     options.commit=(await output('git',['rev-parse','--verify',options.commit+'^{commit}'],{cwd:sourceRoot})).trim();
     // Resolve the Mac input before spending time building Linux; Linux-only is explicit.
@@ -217,12 +217,12 @@ export async function main(args=process.argv.slice(2)) {
     await logged('bash',['packaging/build.sh'],{cwd:source,env});
     // build.sh invokes linux-download.sh for preview versions.
     const dist=join(source,'packaging/dist'),tarball=join(dist,'faravan-linux-x64-'+options.version+'.tar.gz');
-    const deb=join(dist,'faravan_'+options.version+'_amd64.deb');
-    const readTar=path=>output('tar',['-xOf',tarball,'usr/lib/faravan/'+path]);
+    const deb=join(dist,'sparekin_'+options.version+'_amd64.deb');
+    const readTar=path=>output('tar',['-xOf',tarball,'usr/lib/sparekin/'+path]);
     checkIdentity(await readTar('VERSION'),JSON.parse(await readTar('installed-source.json')),options);
     const channel=JSON.parse(await readTar('channel.json'));
     const debTree=join(scratch,'deb');await output('dpkg-deb',['--extract',deb,debTree]);
-    const debRoot=join(debTree,'usr/lib/faravan');
+    const debRoot=join(debTree,'usr/lib/sparekin');
     checkIdentity(await readFile(join(debRoot,'VERSION'),'utf8'),JSON.parse(await readFile(join(debRoot,'installed-source.json'),'utf8')),options);
     const debVersion=(await output('dpkg-deb',['--field',deb,'Version'])).trim();
     const expectedDeb=(await output('bash',['-c','. packaging/deb-version.sh; deb_full_version "$PACKAGE_VERSION"'],{cwd:source,env})).trim();

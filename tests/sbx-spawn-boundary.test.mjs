@@ -6,8 +6,8 @@ import {parse} from 'acorn';
 import {spawnSbxChild} from '../lib/docker-backend.mjs';
 import {createSbxRuntime,hostDefaultSbxRuntime,withSbxRuntime,describeSbxRuntime} from '../lib/sbx-runtime.mjs';
 for(const mode of ['buffered','spawn','sync','callback','execve'])for(const valid of [true,false])test(`${mode} requires a qualified runtime immediately before the process primitive (${valid?'accepted':'refused'})`,t=>{
- const configured=process.env.FARAVAN_SBX_BIN;process.env.FARAVAN_SBX_BIN='/configured/sbx';
- t.after(()=>{if(configured===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=configured;});
+ const configured=process.env.SPAREKIN_SBX_BIN;process.env.SPAREKIN_SBX_BIN='/configured/sbx';
+ t.after(()=>{if(configured===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=configured;});
  const events=[];let allowed=valid;
  const runtime=createSbxRuntime({path:'/qualified/sbx',fence:()=>{events.push('fence');if(!allowed)throw Object.assign(new Error('Unavailable'),{code:'claude_account_unavailable'});}});
  const launch=(...args)=>{events.push('spawn');assert.equal(args[0],'/qualified/sbx');return 'child';};

@@ -8,31 +8,31 @@ import { channelDataHome, channelIdentity } from '../lib/channel-identity.mjs';
 
 test('missing and stable channel metadata preserve the stable profile', () => {
   const stable = channelIdentity('/no-installed-channel/lib/local-state.mjs');
-  assert.equal(stable.id, 'faravan');
-  assert.equal(channelDataHome({ channel: stable, home: '/Users/a', platform: 'darwin' }), '/Users/a/Library/Application Support/Faravan');
+  assert.equal(stable.id, 'stable');
+  assert.equal(channelDataHome({ channel: stable, home: '/Users/a', platform: 'darwin' }), null);
 });
 
 test('channel metadata is found beside installed app code and selects each OS data folder', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'faravan-channel-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const code = path.join(root, 'Contents/Resources/faravan/lib');
+  const code = path.join(root, 'Contents/Resources/sparekin/lib');
   await mkdir(code, { recursive: true });
-  await writeFile(path.join(root, 'Contents/Resources/faravan/channel.json'), JSON.stringify({ id: 'faravan', name: 'Faravan', dataFolder: 'Faravan', bundleId:'com.faravan.app', helperBundleId:'com.faravan.app.notify', launchAgentLabel:'com.faravan.agent', linuxPrefix:'faravan' }));
+  await writeFile(path.join(root, 'Contents/Resources/sparekin/channel.json'), JSON.stringify({ id: 'preview', name: 'Faravan Preview', dataFolder: 'Faravan Preview', bundleId:'com.sparekin.preview', helperBundleId:'com.sparekin.preview.notify', launchAgentLabel:'com.sparekin.preview.agent', linuxPrefix:'faravan-preview' }));
   const channel = channelIdentity(path.join(code, 'local-state.mjs'));
-  assert.equal(channel.id, 'faravan');
-  assert.equal(channelDataHome({ channel, home: '/Users/a', platform: 'darwin' }), '/Users/a/Library/Application Support/Faravan');
-  assert.equal(channelDataHome({ channel, home: '/home/a', platform: 'linux', env: {} }), '/home/a/.local/share/Faravan');
-  assert.equal(channelDataHome({ channel, home: 'C:\\Users\\a', platform: 'win32', env: { LOCALAPPDATA: 'C:\\Users\\a\\AppData\\Local' } }), 'C:\\Users\\a\\AppData\\Local\\Faravan');
+  assert.equal(channel.id, 'preview');
+  assert.equal(channelDataHome({ channel, home: '/Users/a', platform: 'darwin' }), '/Users/a/Library/Application Support/Faravan Preview');
+  assert.equal(channelDataHome({ channel, home: '/home/a', platform: 'linux', env: {} }), '/home/a/.local/share/Faravan Preview');
+  assert.equal(channelDataHome({ channel, home: 'C:\\Users\\a', platform: 'win32', env: { LOCALAPPDATA: 'C:\\Users\\a\\AppData\\Local' } }), 'C:\\Users\\a\\AppData\\Local\\Faravan Preview');
 });
 
 test('a channel.json above the app root is ignored', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'faravan-channel-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const code = path.join(root, 'Contents/Resources/faravan/lib');
+  const code = path.join(root, 'Contents/Resources/sparekin/lib');
   await mkdir(code, { recursive: true });
   await writeFile(path.join(root, 'channel.json'), JSON.stringify({ id: 'stray', dataFolder: 'Stray' }));
   await writeFile(path.join(root, 'Contents/Resources/channel.json'), JSON.stringify({ id: 'stray', dataFolder: 'Stray' }));
-  assert.equal(channelIdentity(path.join(code, 'local-state.mjs')).id, 'faravan');
+  assert.equal(channelIdentity(path.join(code, 'local-state.mjs')).id, 'stable');
 });
 
 test('JS and Go channel fixture contract rejects malformed identity and path fields', async () => {
@@ -44,7 +44,7 @@ test('JS and Go channel fixture contract rejects malformed identity and path fie
       await mkdir(path.dirname(modulePath), {recursive:true});
       await writeFile(path.join(root, 'channel.json'), JSON.stringify(channel));
       if (valid) {
-        assert.equal(channelIdentity(modulePath).id, 'faravan', name);
+        assert.equal(channelIdentity(modulePath).id, channel.id, name);
       } else {
         assert.throws(() => channelIdentity(modulePath), name);
       }

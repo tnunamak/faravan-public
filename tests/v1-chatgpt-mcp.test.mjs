@@ -8,12 +8,12 @@ import {createHash} from 'node:crypto';
 import {startChatgptGateway,createRemoteCalls} from '../lib/v1/chatgpt-mcp.mjs';
 import {createChatgptOAuth} from '../lib/v1/chatgpt-oauth.mjs';
 
-const issuer='https://faravan.example',redirect='http://127.0.0.1:43210/callback';
+const issuer='https://sparekin.example',redirect='http://127.0.0.1:43210/callback';
 const data=value=>value.structuredContent??JSON.parse(value.content[0].text.split('---\n')[1].split('\n---')[0]);
 const verifier='v'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url');
 const authParams=client=>new URLSearchParams({client_id:client.client_id,redirect_uri:redirect,response_type:'code',scope:'read act',state:'test-state',resource:issuer+'/mcp',code_challenge:challenge,code_challenge_method:'S256'});
 const tokenParams=(client,code)=>({client_id:client.client_id,grant_type:'authorization_code',code,redirect_uri:redirect,code_verifier:verifier,resource:issuer+'/mcp'});
-async function temporary(t){const home=await mkdtemp(join(tmpdir(),'faravan-oauth-'));t.after(()=>rm(home,{recursive:true,force:true}));return home;}
+async function temporary(t){const home=await mkdtemp(join(tmpdir(),'sparekin-oauth-'));t.after(()=>rm(home,{recursive:true,force:true}));return home;}
 function grant(oauth,scope='read act') {
   oauth.openPairing();
   const client=oauth.register({redirect_uris:[redirect],token_endpoint_auth_method:'none'});
@@ -142,7 +142,7 @@ test('remote policy: read scope, human rejection, local root guard, bounded wait
 
 test('remote invitation and circle reads use read scope without local approval and hide resolved links',async t=>{
   const home=await temporary(t),oauth=createChatgptOAuth({home,origin:issuer,localOrigin:()=> 'http://127.0.0.1:1'});
-  const read=grant(oauth,'read'),seen=[],invite='faravan://join#invite='+'S'.repeat(80);
+  const read=grant(oauth,'read'),seen=[],invite='sparekin://join#invite='+'S'.repeat(80);
   const remote=createRemoteCalls({oauth,ops:{call:async(id,input,options)=>{
     seen.push({id,input,options});
     if(id==='circles.preview_join')return {name:'Friends',origin:'https://friends.example',ownerName:'Ana',members:[],membersComplete:true,resolvedLink:invite};
@@ -163,7 +163,7 @@ test('remote invitation and circle reads use read scope without local approval a
   }
   const preview=data(await remote.call(read.grant,'circles_preview_join',{link:invite,includeResolvedLink:true}));
   assert.equal(preview.name,'Friends');
-  assert.doesNotMatch(JSON.stringify(preview),/invite|faravan:\/\/join|S{20}/i);
+  assert.doesNotMatch(JSON.stringify(preview),/invite|sparekin:\/\/join|S{20}/i);
   assert.deepEqual(data(await remote.call(read.grant,'circles_check',{circle:'friends'})),{state:'approved'});
   assert.deepEqual(data(await remote.call(read.grant,'circles_presence',{circle:'friends'})),{lenders:[]});
   assert.deepEqual(seen.map(call=>call.id),['circles.preview_join','circles.check','circles.presence']);

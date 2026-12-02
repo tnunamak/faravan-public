@@ -14,7 +14,7 @@ import {randomUUID} from 'node:crypto';
 const golden=JSON.parse(await readFile(new URL('../docs/protocol/vectors/golden.json',import.meta.url),'utf8'));
 
 async function fixture(t, {legacy = false} = {}) {
-  const root=await mkdtemp(join(tmpdir(),'faravan-multiple-host-'));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-multiple-host-'));
   const original=join(root,'fixture-home'),home=join(root,'host'),ownerHome=join(root,'owner');
   const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));
   const port=probe.address().port;await new Promise(r=>probe.close(r));
@@ -43,7 +43,7 @@ async function fixture(t, {legacy = false} = {}) {
   const seams={portInUse:async()=>server?.listening===true,processExists:()=>true,openDevice:async()=>device,
     // The HTTP server runs inside the test process; model only its separate coordinator identity.
     identityOptions:{platform:'linux',readlink:file=>file.endsWith('/exe')?process.execPath:'pid:[test]',readFile:file=>file.endsWith('/cmdline')?
-      ['node',new URL('../bin/faravan-coordinator',import.meta.url).pathname,'--host-config',configPath].join('\0')+'\0':
+      ['node',new URL('../bin/sparekin-coordinator',import.meta.url).pathname,'--host-config',configPath].join('\0')+'\0':
       file.endsWith('/boot_id')?'test-boot':process.pid+' (node) '+['S',...Array(18).fill('0'),'42'].join(' ')},
     startServer:async()=>start(true),stopServer:async()=>{stops++;server.closeAllConnections();await new Promise(r=>server.close(r));},
     waitReady:async()=>JSON.parse(await readFile(join(home,'status.json'),'utf8'))};

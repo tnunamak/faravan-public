@@ -5,7 +5,7 @@ import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 import { HARNESS_ADAPTERS } from '../lib/harnesses/index.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const hdr = lender => ({'content-type':'application/json','x-faravan-session-token':lender.app.token});
+const hdr = lender => ({'content-type':'application/json','x-sparekin-session-token':lender.app.token});
 
 async function lendableFixture(t, options = {}) {
   const native = HARNESS_ADAPTERS.find(adapter => adapter.spec.harness_id === 'codex');

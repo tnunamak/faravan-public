@@ -36,7 +36,7 @@ test('stages documented bootstrap and immutable package metadata without signed-
 });
 test('the staged universal Mac ZIP opens from a signed envelope with its exact architecture', async t => {
   const input = await fixture(t);
-  const name = 'Faravan-0.1.0-universal-unsigned.zip';
+  const name = 'Sparekin-0.1.0-universal-unsigned.zip';
   const [artifact] = input.artifacts;
   Object.assign(artifact, { name, platform: 'darwin', arch: 'universal', kind: 'zip' });
   await stageRelease(input);

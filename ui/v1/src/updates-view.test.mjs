@@ -13,13 +13,13 @@ test('updates names package owner and never offers an app restart',()=>{
   assert.match(html,/1.0.0/);assert.doesNotMatch(html,/Restart anyway|Check now/);
 });
 test('a staged update waits for the named person',()=>{
-  const vm=updatesVM({owner:'faravan',state:'staged',candidate:'1.1.0',waitingFor:'Ana'});
+  const vm=updatesVM({owner:'sparekin',state:'staged',candidate:'1.1.0',waitingFor:'Ana'});
   assert.equal(vm.headline,"Updating after Ana’s job");assert.equal(vm.canCheck,true);
 });
 
 test('P1-1 failed freshness overrides current and successful retry restores it',async()=>{
   let fails=true,finish;
-  const data={owner:'faravan',state:'current',currentVersion:'1.0.0',checkedAt:'2026-10-30T10:00:00Z'};
+  const data={owner:'sparekin',state:'current',currentVersion:'1.0.0',checkedAt:'2026-10-30T10:00:00Z'};
   assert.equal(updatesVM({...data,error:'failed'}).headline,'Update status unknown');
   const view=await mount(h(Updates,{initial:data,api:{get:async()=>data,post:async()=>{if(fails)throw Error('failed');return new Promise(resolve=>{finish=resolve;});}}}));
   await click(view.button('Check now'));
@@ -33,8 +33,8 @@ test('P1-1 failed freshness overrides current and successful retry restores it',
   assert.equal(view.$('h2').textContent,'You’re up to date');
 });
 test('P2-1 unsupported state with candidate is unknown rather than availability assurance',()=>{
-  assert.equal(updatesVM({owner:'faravan',state:'unrecognized',candidate:'2.0'}).headline,'Update status unknown');
-  assert.equal(updatesVM({owner:'faravan',candidate:'2.0'}).headline,'Update status unknown');
+  assert.equal(updatesVM({owner:'sparekin',state:'unrecognized',candidate:'2.0'}).headline,'Update status unknown');
+  assert.equal(updatesVM({owner:'sparekin',candidate:'2.0'}).headline,'Update status unknown');
 });
 test('P2-2 missing metadata does not invent development or Git provenance',()=>{
   assert.equal(updatesVM({}).explanation,'Update management is unknown for this build.');
@@ -44,7 +44,7 @@ test('P2-2 missing metadata does not invent development or Git provenance',()=>{
 });
 test('P2-3 initial failure is unavailable and retries are single flight',async()=>{
   let calls=0,rejectRetry;
-  const view=await mount(h(Updates,{api:{get:()=>{calls++;return calls===1?Promise.reject(Error('failed')):calls===3?Promise.resolve({owner:'faravan',state:'current'}):new Promise((resolve,reject)=>{rejectRetry=reject;});}}}));
+  const view=await mount(h(Updates,{api:{get:()=>{calls++;return calls===1?Promise.reject(Error('failed')):calls===3?Promise.resolve({owner:'sparekin',state:'current'}):new Promise((resolve,reject)=>{rejectRetry=reject;});}}}));
   await flush();
   assert.equal(view.$('h2').textContent,'Update status unavailable');
   await click(view.button('Try again'));
@@ -58,7 +58,7 @@ test('P2-3 initial failure is unavailable and retries are single flight',async()
   assert.equal(view.$('h2').textContent,'You’re up to date');
 });
 
-const current={owner:'faravan',state:'current',currentVersion:'1'};
+const current={owner:'sparekin',state:'current',currentVersion:'1'};
 test('R1 older mount reads cannot overwrite a newer manual failure',async()=>{
   let old;
   const view=await mount(h(Updates,{initial:current,api:{get:()=>new Promise(resolve=>{old=resolve;}),post:async()=>({...current,error:'failed'})}}));
@@ -169,7 +169,7 @@ test('sweep rollback and candidate-less availability have consistent copy',()=>{
 
 test('followup applied and restarting updates cannot start another check', () => {
   for (const state of ['applied','restarting']) {
-    const data={owner:'faravan',state,currentVersion:'1.0.0'};
+    const data={owner:'sparekin',state,currentVersion:'1.0.0'};
     const vm=updatesVM(data);
     assert.equal(vm.canCheck,false,state);
     assert.equal(vm.headline,'Faravan is restarting');
@@ -177,7 +177,7 @@ test('followup applied and restarting updates cannot start another check', () =>
     assert.match(html,/Faravan is restarting/);
     assert.doesNotMatch(html,/Check now/);
   }
-  assert.equal(updatesVM({owner:'faravan',state:'staged'}).canCheck,true);
+  assert.equal(updatesVM({owner:'sparekin',state:'staged'}).canCheck,true);
 });
 
 function ownedUpdatesApi() {
@@ -208,7 +208,7 @@ test('advisory JSON-equal snapshots do not cancel or duplicate a held read',asyn
   const api=ownedUpdatesApi();
   const view=await mount(h(Updates,{api,initial:current}));
   await view.rerender(h(Updates,{api,initial:JSON.parse(JSON.stringify(current))}));
-  await view.rerender(h(Updates,{api,initial:{currentVersion:'1',state:'current',owner:'faravan'}}));
+  await view.rerender(h(Updates,{api,initial:{currentVersion:'1',state:'current',owner:'sparekin'}}));
   assert.equal(api.reads.length,1);
   api.reads[0].resolve(available('confirmed'));await flush();
   assert.equal(api.reads.length,1);

@@ -63,7 +63,7 @@ test('S4: a ChildProcess handle signals nothing once the process has been reaped
 // Every place that signals a number, not a handle, was read and has a reason. A new one fails here until it is read too.
 const SITES={
   'lib/auth-flow.mjs':[2,'group of a detached child, signalled while its pipes are open and by a cancel only before close'],
-  'lib/faravan-guard.mjs':[1,'inside the sandbox guest, not on the lender\'s machine'],
+  'lib/sparekin-guard.mjs':[1,'inside the sandbox guest, not on the lender\'s machine'],
   'lib/provider-generation-auth.mjs':[1,'group of the sign-in CLI; nothing is signalled after it is reaped'],
   'lib/github-auth.mjs':[1,'group of a child it started; its timer ends with the child'],
   'lib/sandbox-deadline.mjs':[1,'verified different-build guard replacement: bound payload, publisher identity and final synchronous PID check'],

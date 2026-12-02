@@ -14,7 +14,7 @@ let harness;
 test.beforeEach(async()=>{harness=await startDataHarness({worker});});
 test.afterEach(async()=>{await harness?.stop();});
 
-const post=(origin,path,body)=>fetch(origin+'/api/'+path,{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':origin===harness.owner?'synthetic-session-owner':'synthetic-session-lender'},body:JSON.stringify(body)});
+const post=(origin,path,body)=>fetch(origin+'/api/'+path,{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':origin===harness.owner?'synthetic-session-owner':'synthetic-session-lender'},body:JSON.stringify(body)});
 async function startLending(){
   for(const [path,body] of [['lending/limits',{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}],['agents/codex',{useForLending:true}],['agents/claude-code-subscription',{useForLending:true}],['lending/mode',{circle:harness.circle.id,mode:'ask'}],['lending/on',{circle:harness.circle.id}]]){const r=await post(harness.lender,path,body);expect(r.ok,path+': '+await r.clone().text()).toBeTruthy();}
 }
@@ -24,7 +24,7 @@ const jobUrl=async(link,job)=>(await link())+'#/job/'+encodeURIComponent(job.job
 // Raw server-side event rate: settle the replay first (cursor = newest id), then count only the NEW frames of a quiet stretch.
 async function readStream(origin,token,after,ms){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);let text='';
-  try{const response=await fetch(origin+'/api/events?after='+after,{signal:controller.signal,headers:{'x-faravan-session-token':token,Accept:'text/event-stream'}});
+  try{const response=await fetch(origin+'/api/events?after='+after,{signal:controller.signal,headers:{'x-sparekin-session-token':token,Accept:'text/event-stream'}});
     for await(const chunk of response.body)text+=Buffer.from(chunk).toString('utf8');}catch{}
   clearTimeout(timer);
   return text.split('\n\n').map(f=>f.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('')).filter(Boolean).map(d=>{try{return JSON.parse(d);}catch{return null;}}).filter(Boolean);
@@ -37,7 +37,7 @@ async function eventRate(origin,token,ms){
 
 async function rawReplay(origin,token,ms){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);let bytes=0,frames=0;
-  try{const response=await fetch(origin+'/api/events?after=0',{signal:controller.signal,headers:{'x-faravan-session-token':token,Accept:'text/event-stream'}});
+  try{const response=await fetch(origin+'/api/events?after=0',{signal:controller.signal,headers:{'x-sparekin-session-token':token,Accept:'text/event-stream'}});
     for await(const chunk of response.body){bytes+=chunk.length;frames+=String(Buffer.from(chunk)).split('\n\n').length-1;}}catch{}
   clearTimeout(timer);return {bytes,frames};
 }
@@ -98,7 +98,7 @@ test('a new tab after a long idle replays a bounded history and connects first t
 });
 
 async function runningJob(prompt){
-  const job=await submit(prompt),auth={'x-faravan-session-token':'synthetic-session-lender'};
+  const job=await submit(prompt),auth={'x-sparekin-session-token':'synthetic-session-lender'};
   let approvals=[];await expect.poll(async()=>{approvals=await (await fetch(harness.lender+'/api/approvals',{headers:auth})).json();return approvals.length;},{timeout:30_000}).toBeGreaterThan(0);
   await post(harness.lender,'approvals/'+approvals[0].id+'/accept',{});
   await harness.waitForAgentEmit();

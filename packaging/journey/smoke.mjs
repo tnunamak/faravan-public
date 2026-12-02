@@ -81,8 +81,8 @@ function childEnv(role) {
   return {...(role === 'owner' && OWNER_SBX_OVERRIDE ? {FARAVAN_SBX_HOME: OWNER_SBX_OVERRIDE} : {}),PATH: process.env.PATH, LANG: 'C.UTF-8', TZ: process.env.TZ ?? 'UTC',
     ...(process.env.JOURNEY_SBX_SHORT_HOME_BASE ? {FARAVAN_SBX_SHORT_HOME_BASE: process.env.JOURNEY_SBX_SHORT_HOME_BASE} : {}),
     TMPDIR: d.tmp, HOME: d.home, CODEX_HOME: d.codex, CLAUDE_CONFIG_DIR: d.claude,
-    FARAVAN_COORDINATOR_HOME: d.coordinator, XDG_RUNTIME_DIR: d.run, DBUS_SESSION_BUS_ADDRESS: 'disabled:',
-    DISPLAY: '', WAYLAND_DISPLAY: '', FARAVAN_NO_BROWSER: '1', FARAVAN_NO_UPDATE: '1'};
+    SPAREKIN_COORDINATOR_HOME: d.coordinator, XDG_RUNTIME_DIR: d.run, DBUS_SESSION_BUS_ADDRESS: 'disabled:',
+    DISPLAY: '', WAYLAND_DISPLAY: '', SPAREKIN_NO_BROWSER: '1', FARAVAN_NO_BROWSER: '1', SPAREKIN_NO_UPDATE: '1'};
 }
 
 // ---- processes ----------------------------------------------------------------------------------------------------
@@ -96,7 +96,7 @@ function withTimeout(promise, ms, label) {
 function spawnApp(role) {
   const layout = resolveInstallLayout(process.env, dirs[role].home);
   // Refuse a non-matching preview marker before starting an installed app.
-  const previewChannel = process.env.FARAVAN_INSTALL_ROOT ? parsePreviewInstallChannel(fs.readFileSync(layout.channelFile, 'utf8')) : null;
+  const previewChannel = process.env.SPAREKIN_INSTALL_ROOT ? parsePreviewInstallChannel(fs.readFileSync(layout.channelFile, 'utf8')) : null;
   const stateFile = join(dirs[role].faravan, 'v1', 'state.json');
   // A shared preview install cannot attest either role's data directory.
   // Require fresh state on first launch; the owner restart must reuse it.
@@ -181,8 +181,8 @@ async function startApp(role) {
 // ---- HTTP operations ----------------------------------------------------------------------------------------------
 async function op(role, id, input = {}, {write = false, confirm = false} = {}) {
   const app = procs[role];
-  const headers = {'x-faravan-session-token': app.token, 'content-type': 'application/json'};
-  if (confirm) headers['faravan-confirm'] = 'yes';
+  const headers = {'x-sparekin-session-token': app.token, 'content-type': 'application/json'};
+  if (confirm) headers['sparekin-confirm'] = 'yes';
   if (write) headers['idempotency-key'] = randomUUID();
   const response = await fetch(app.origin + '/api/ops/' + id, {method: 'POST', headers, body: JSON.stringify(input), signal: AbortSignal.timeout(60000)});
   const text = await response.text();
@@ -195,7 +195,7 @@ async function enrollSyntheticClaudeAccount() {
   const request = async (path, input) => {
     const response = await fetch(app.origin + '/api/accounts' + path, {
       method: input === undefined ? 'GET' : 'POST',
-      headers: {'x-faravan-session-token': app.token, 'content-type': 'application/json'},
+      headers: {'x-sparekin-session-token': app.token, 'content-type': 'application/json'},
       ...(input === undefined ? {} : {body: JSON.stringify(input)}),
       signal: AbortSignal.timeout(30000),
     });
@@ -223,7 +223,7 @@ let presenceTimer = null;
 async function reportOwnerAway() {
   const app = procs.owner;
   if (!app?.token) return;
-  await fetch(app.origin + '/api/desktop/presence', {method: 'POST', headers: {'x-faravan-session-token': app.token, 'content-type': 'application/json'},
+  await fetch(app.origin + '/api/desktop/presence', {method: 'POST', headers: {'x-sparekin-session-token': app.token, 'content-type': 'application/json'},
     body: JSON.stringify({idleSeconds: 900}), signal: AbortSignal.timeout(15000)}).catch(error => log('presence report failed', error.message));
 }
 function startPresence() {
@@ -379,7 +379,7 @@ async function checkUiPagesAndCircle() {
     await modelForm.getByRole('button', {name: 'Save', exact: true}).click();
     const selectedModel = await model.inputValue();
     const savedAgentsResponse = await fetch(procs.owner.origin + '/api/agents', {
-      headers: {'x-faravan-session-token': procs.owner.token}, signal: AbortSignal.timeout(15000)});
+      headers: {'x-sparekin-session-token': procs.owner.token}, signal: AbortSignal.timeout(15000)});
     if (!savedAgentsResponse.ok) throw new Error(`saved agent settings readback failed: HTTP ${savedAgentsResponse.status}`);
     const savedAgents = await savedAgentsResponse.json();
     const savedClaude = savedAgents.find(agent => agent.id === CLAUDE);

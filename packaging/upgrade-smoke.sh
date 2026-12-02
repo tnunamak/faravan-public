@@ -65,22 +65,22 @@ install_deb() {
   local status=0 output extra= package
   package="$(dpkg-deb -f "$([[ $1 == old ]] && echo "$old_deb" || echo "$new_deb")" Package)"
   if [ "$1" = new ] && [ -n "$transition_deb" ]; then extra=/tmp/transition.deb; fi
-  output="$(docker exec -u tester "$ct" sudo env FARAVAN_POSTINST_CLI_TIMEOUT=5 apt-get install -y "/tmp/$1.deb" ${extra:+"$extra"} 2>&1)" || status=$?
+  output="$(docker exec -u tester "$ct" sudo env SPAREKIN_POSTINST_CLI_TIMEOUT=5 apt-get install -y "/tmp/$1.deb" ${extra:+"$extra"} 2>&1)" || status=$?
   printf '%s\n' "$output" | grep -v '^(Reading database' || true
   [[ $status -eq 0 ]] || fail "apt-get install /tmp/$1.deb exited $status"
   local want
   want="$(dpkg-deb -f "$([[ $1 == old ]] && echo "$old_deb" || echo "$new_deb")" Version)"
   [[ "$(docker exec "$ct" dpkg-query -W -f='${Status} ${Version}' "$package")" == "install ok installed $want" ]] ||
-    fail "dpkg does not report faravan $want as installed and configured"
+    fail "dpkg does not report sparekin $want as installed and configured"
   if [ "$1" = old ]; then
-    old_home="$(tester env FARAVAN_NO_AUTOSTART=1 faravan app info --json | node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(0,"utf8")).home)')"
+    old_home="$(tester env SPAREKIN_NO_AUTOSTART=1 sparekin app info --json | node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(0,"utf8")).home)')"
   fi
 }
 # A deliberately hung old app must not hold the upgrade gate while its status endpoint never replies.
-app_version() { tester timeout 5s env FARAVAN_NO_AUTOSTART=1 faravan update status --json 2>/dev/null | sed -n 's/.*"currentVersion":"\([^"]*\)".*/\1/p'; }
-app_version_faravan() { tester timeout 5s env FARAVAN_NO_AUTOSTART=1 faravan update status --json 2>/dev/null | sed -n 's/.*"currentVersion":"\([^"]*\)".*/\1/p'; }
-main_pid() { unit show -p MainPID --value faravan-app.service; }
-expect_version="$(dpkg-deb --fsys-tarfile "$new_deb" | tar -xO ./usr/lib/faravan/VERSION | tr -d '\n')"
+app_version() { tester timeout 5s env SPAREKIN_NO_AUTOSTART=1 sparekin update status --json 2>/dev/null | sed -n 's/.*"currentVersion":"\([^"]*\)".*/\1/p'; }
+app_version_faravan() { tester timeout 5s env SPAREKIN_NO_AUTOSTART=1 faravan update status --json 2>/dev/null | sed -n 's/.*"currentVersion":"\([^"]*\)".*/\1/p'; }
+main_pid() { unit show -p MainPID --value sparekin-app.service; }
+expect_version="$(dpkg-deb --fsys-tarfile "$new_deb" | tar -xO ./usr/lib/sparekin/VERSION | tr -d '\n')"
 
 wait_for() { # wait_for DESCRIPTION COMMAND...
   local what=$1; shift
@@ -90,7 +90,7 @@ wait_for() { # wait_for DESCRIPTION COMMAND...
 app_is_new() { [[ "$(app_version)" == "$expect_version" ]]; }
 
 device_state_snapshot() {
-  tester /usr/lib/faravan/runtime/bin/node -e '
+  tester /usr/lib/sparekin/runtime/bin/node -e '
     const fs=require("node:fs"), path=require("node:path"), crypto=require("node:crypto");
     const home=process.argv[1], state=path.join(home,"v1/state.json"), key=path.join(home,"v1/device.pem");
     if(!fs.existsSync(state)) fs.writeFileSync(state,JSON.stringify({version:1,circles:[],activeCircle:null,ownerName:"Synthetic upgrade test"}),{mode:0o600,flag:"wx"});
@@ -112,8 +112,8 @@ check "$new_version > $old_version"
 echo "== fresh install behaves as before: enabled and started"
 start_container fresh
 install_deb new >/dev/null
-[[ "$(unit is-enabled faravan-app.service)" == enabled ]] || fail "not enabled"
-[[ "$(unit is-active faravan-app.service)" == active ]] || fail "not started"
+[[ "$(unit is-enabled sparekin-app.service)" == enabled ]] || fail "not enabled"
+[[ "$(unit is-active sparekin-app.service)" == active ]] || fail "not started"
 wait_for "the app to report $expect_version" app_is_new
 docker exec "$ct" test ! -e /var/lib/faravan/previous-package-version || fail "fresh install left an upgrade record"
 check "fresh install: enabled, running, reports $expect_version"
@@ -121,59 +121,59 @@ check "fresh install: enabled, running, reports $expect_version"
 echo "== upgrade, enabled and running: the app restarts on the new code"
 start_container enabled-running
 install_deb old >/dev/null
-[[ "$(unit is-active faravan-app.service)" == active ]] || fail "old version did not start"
+[[ "$(unit is-active sparekin-app.service)" == active ]] || fail "old version did not start"
 old_pid="$(main_pid)"
 [[ "$(app_version)" != "$expect_version" ]] || fail "the old app already reports the new version"
 wait_for "the old device identity" tester test -s "$old_home/v1/device.pem"
 old_device_state="$(device_state_snapshot)"
 upgrade
 grep -q "restarted on version $expect_version" <<<"$upgrade_output" || fail "output does not say the app restarted: $upgrade_output"
-[[ "$(unit is-enabled faravan-app.service)" == enabled ]] || fail "enablement lost"
-[[ "$(unit is-active faravan-app.service)" == active ]] || fail "not running after upgrade"
+[[ "$(unit is-enabled sparekin-app.service)" == enabled ]] || fail "enablement lost"
+[[ "$(unit is-active sparekin-app.service)" == active ]] || fail "not running after upgrade"
 [[ "$(main_pid)" != "$old_pid" ]] || fail "the app was not restarted (pid $old_pid)"
 app_is_new || fail "the running app reports '$(app_version)', expected $expect_version"
 [[ "$(device_state_snapshot)" == "$old_device_state" ]] || fail "committed state, home inode or device key changed"
 [[ "$(app_version_faravan)" == "$expect_version" ]] || fail "the faravan shim reports '$(app_version_faravan)', expected $expect_version"
-docker exec "$ct" test -x /usr/bin/faravan || fail "the legacy faravan command was not kept"
+docker exec "$ct" test -x /usr/bin/sparekin || fail "the legacy sparekin command was not kept"
 docker exec "$ct" test -x /usr/bin/faravan || fail "the Faravan command was not installed"
-default_home_info="$(tester env FARAVAN_NO_AUTOSTART=1 faravan app info --json 2>/dev/null)"
+default_home_info="$(tester env SPAREKIN_NO_AUTOSTART=1 faravan app info --json 2>/dev/null)"
 grep -qF "\"home\":\"$old_home\"" <<<"$default_home_info" ||
   fail "the upgraded command did not keep the existing $old_home home: $default_home_info"
-legacy_home=/home/tester/.faravan-compat
-legacy_home_info="$(tester env FARAVAN_HOME="$legacy_home" FARAVAN_NO_AUTOSTART=1 faravan app info --json 2>/dev/null)"
+legacy_home=/home/tester/.sparekin-compat
+legacy_home_info="$(tester env SPAREKIN_HOME="$legacy_home" SPAREKIN_NO_AUTOSTART=1 faravan app info --json 2>/dev/null)"
 grep -qF "\"home\":\"$legacy_home\"" <<<"$legacy_home_info" ||
-  fail "the Faravan command did not honor the existing FARAVAN_HOME setting: $legacy_home_info"
+  fail "the Faravan command did not honor the existing SPAREKIN_HOME setting: $legacy_home_info"
 check "restarted (pid $old_pid -> $(main_pid)); both commands and the existing home/env name still work"
 
 echo "== upgrade, startup disabled and app stopped: stays disabled and stopped"
 start_container disabled-stopped
 install_deb old >/dev/null
-unit disable --now faravan-app.service >/dev/null 2>&1
+unit disable --now sparekin-app.service >/dev/null 2>&1
 upgrade
-[[ "$(unit is-enabled faravan-app.service || true)" == disabled ]] || fail "the upgrade enabled startup again"
-[[ "$(unit is-active faravan-app.service || true)" != active ]] || fail "the upgrade started a stopped app"
+[[ "$(unit is-enabled sparekin-app.service || true)" == disabled ]] || fail "the upgrade enabled startup again"
+[[ "$(unit is-active sparekin-app.service || true)" != active ]] || fail "the upgrade started a stopped app"
 grep -q "not running, as you left it" <<<"$upgrade_output" || fail "output does not say the app was left stopped: $upgrade_output"
 check "still disabled, still stopped"
 
 echo "== upgrade, startup disabled but app running: stays disabled, runs the new code"
 start_container disabled-running
 install_deb old >/dev/null
-unit disable faravan-app.service >/dev/null 2>&1
-[[ "$(unit is-active faravan-app.service)" == active ]] || fail "the app stopped when startup was disabled"
+unit disable sparekin-app.service >/dev/null 2>&1
+[[ "$(unit is-active sparekin-app.service)" == active ]] || fail "the app stopped when startup was disabled"
 upgrade
-[[ "$(unit is-enabled faravan-app.service || true)" == disabled ]] || fail "the upgrade enabled startup again"
-[[ "$(unit is-active faravan-app.service)" == active ]] || fail "not running after upgrade"
+[[ "$(unit is-enabled sparekin-app.service || true)" == disabled ]] || fail "the upgrade enabled startup again"
+[[ "$(unit is-active sparekin-app.service)" == active ]] || fail "not running after upgrade"
 app_is_new || fail "the running app reports '$(app_version)', expected $expect_version"
 check "still disabled, restarted, reports $expect_version"
 
 echo "== upgrade, startup enabled but the person quit the app: not started behind their back"
 start_container enabled-stopped
 install_deb old >/dev/null
-tester faravan app quit --yes --json >/dev/null
-wait_for "the app to stop" bash -c "! docker exec -u tester -e XDG_RUNTIME_DIR=/run/user/1000 $ct systemctl --user is-active --quiet faravan-app.service"
+tester sparekin app quit --yes --json >/dev/null
+wait_for "the app to stop" bash -c "! docker exec -u tester -e XDG_RUNTIME_DIR=/run/user/1000 $ct systemctl --user is-active --quiet sparekin-app.service"
 upgrade
-[[ "$(unit is-enabled faravan-app.service)" == enabled ]] || fail "enablement lost"
-[[ "$(unit is-active faravan-app.service || true)" != active ]] || fail "the upgrade started an app the person had quit"
+[[ "$(unit is-enabled sparekin-app.service)" == enabled ]] || fail "enablement lost"
+[[ "$(unit is-active sparekin-app.service || true)" != active ]] || fail "the upgrade started an app the person had quit"
 check "still enabled, still stopped"
 
 # A stand-in for the running app in the unit. STUB_MODE says how it behaves:
@@ -186,7 +186,7 @@ use_stand_in_app() { # use_stand_in_app MODE
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
-const mode = process.env.STUB_MODE, dir = process.env.FARAVAN_HOME + '/v1', token = 'stand-in-token';
+const mode = process.env.STUB_MODE, dir = process.env.SPAREKIN_HOME + '/v1', token = 'stand-in-token';
 process.on('SIGTERM', () => { rmSync(dir + '/app.json', { force: true }); process.exit(0); });
 if (mode === 'none') setInterval(() => {}, 1000);
 else {
@@ -194,7 +194,7 @@ else {
   const server = createServer((request, response) => {
     if (mode === 'hang') return;
     const send = (status, body) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(body)); };
-    if (request.headers['x-faravan-session-token'] !== token) return send(401, { code: 'unauthorized' });
+    if (request.headers['x-sparekin-session-token'] !== token) return send(401, { code: 'unauthorized' });
     if (request.method === 'GET' && request.url === '/api/updates') return send(200, { currentVersion: 'stand-in' });
     if (request.method === 'POST' && /shutdown|app\.quit/.test(request.url)) return send(409, { code: 'job_running', message: 'A job is running.' });
     send(404, { code: 'not_found' });
@@ -204,23 +204,23 @@ else {
   });
 }
 EOF
-  docker exec -u tester "$ct" mkdir -p /home/tester/.config/systemd/user/faravan-app.service.d
-  docker exec -i -u tester "$ct" tee /home/tester/.config/systemd/user/faravan-app.service.d/stand-in.conf >/dev/null <<EOF
+  docker exec -u tester "$ct" mkdir -p /home/tester/.config/systemd/user/sparekin-app.service.d
+  docker exec -i -u tester "$ct" tee /home/tester/.config/systemd/user/sparekin-app.service.d/stand-in.conf >/dev/null <<EOF
 [Service]
 Environment=STUB_MODE=$1
-Environment=FARAVAN_HOME=$old_home
+Environment=SPAREKIN_HOME=$old_home
 ExecStart=
-ExecStart=/usr/lib/faravan/runtime/bin/node /tmp/stand-in-app.mjs
+ExecStart=/usr/lib/sparekin/runtime/bin/node /tmp/stand-in-app.mjs
 EOF
   unit daemon-reload
-  unit restart faravan-app.service
-  wait_for "the stand-in app" unit is-active --quiet faravan-app.service
+  unit restart sparekin-app.service
+  wait_for "the stand-in app" unit is-active --quiet sparekin-app.service
   [[ $1 == none ]] || wait_for "its discovery file" docker exec -u tester "$ct" test -s "$old_home/v1/app.json"
 }
 # After an upgrade over a stand-in app: it was left alone, still enabled, and nothing claims it restarted.
 expect_left_running() { # expect_left_running PID
   [[ "$(main_pid)" == "$1" ]] || fail "the upgrade restarted an app that could not be asked to quit"
-  [[ "$(unit is-enabled faravan-app.service)" == enabled ]] || fail "enablement lost"
+  [[ "$(unit is-enabled sparekin-app.service)" == enabled ]] || fail "enablement lost"
   ! grep -qiE "restarted on version|app restarted" <<<"$upgrade_output" || fail "output claims a restart that did not happen: $upgrade_output"
   ! app_is_new || fail "the app reports the new version, so it was restarted"
 }
@@ -233,7 +233,7 @@ stand_in_pid="$(main_pid)"
 upgrade
 expect_left_running "$stand_in_pid"
 grep -q "a job is running or a review is waiting" <<<"$upgrade_output" || fail "output does not name the refusal: $upgrade_output"
-grep -qF "faravan app quit --yes && systemctl --user restart faravan-app.service" <<<"$upgrade_output" || fail "output does not say how to restart: $upgrade_output"
+grep -qF "sparekin app quit --yes && systemctl --user restart sparekin-app.service" <<<"$upgrade_output" || fail "output does not say how to restart: $upgrade_output"
 check "refusal respected (pid $stand_in_pid kept), restart left pending with the command to run"
 
 for mode in hang none; do
@@ -245,24 +245,24 @@ for mode in hang none; do
   upgrade
   expect_left_running "$stand_in_pid"
   grep -q "did not answer" <<<"$upgrade_output" || fail "output does not say the app did not answer: $upgrade_output"
-  grep -qF "systemctl --user restart faravan-app.service" <<<"$upgrade_output" || fail "output does not say how to restart: $upgrade_output"
+  grep -qF "systemctl --user restart sparekin-app.service" <<<"$upgrade_output" || fail "output does not say how to restart: $upgrade_output"
   check "$mode: unit active (pid $stand_in_pid) but unanswered; left alone and reported as not restarted"
 done
 
-tray_pids() { docker exec "$ct" bash -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = faravan-tray ] && echo ${p#/proc/}; done; true'; }
+tray_pids() { docker exec "$ct" bash -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = sparekin-tray ] && echo ${p#/proc/}; done; true'; }
 # Stand-in trays: a copy of sleep that carries the tray's name, started in a desktop-like environment whose
 # PATH has no setsid on it (as in a real session).
 start_stand_in_tray() { # start_stand_in_tray [stubborn]
   local prefix=exec
   [[ ${1:-} == stubborn ]] && prefix='trap "" TERM; exec' # an ignored signal stays ignored across exec
-  docker exec -u tester "$ct" bash -c "setsid -f env -i PATH=/nonexistent DISPLAY=:99 HOME=/home/tester /bin/sh -c '$prefix /usr/lib/faravan/faravan-tray 600' </dev/null >/dev/null 2>&1"
+  docker exec -u tester "$ct" bash -c "setsid -f env -i PATH=/nonexistent DISPLAY=:99 HOME=/home/tester /bin/sh -c '$prefix /usr/lib/sparekin/sparekin-tray 600' </dev/null >/dev/null 2>&1"
   for _ in $(seq 1 20); do [[ $(tray_pids | wc -l) -ge ${tray_count:-1} ]] && break; sleep 0.2; done
 }
 
 echo "== upgrade restarts a running tray, in the same desktop session, though setsid is not on its PATH"
 start_container tray
 install_deb old >/dev/null
-docker exec "$ct" cp /bin/sleep /usr/lib/faravan/faravan-tray
+docker exec "$ct" cp /bin/sleep /usr/lib/sparekin/sparekin-tray
 start_stand_in_tray
 old_tray="$(tray_pids)"
 [[ -n "$old_tray" ]] || fail "the stand-in tray did not start"
@@ -273,13 +273,13 @@ grep -q "tray restarted" <<<"$upgrade_output" || fail "output does not say the t
 # The message is only allowed when a new tray process exists, from the installed binary, in the old session's environment.
 [[ -n "$new_tray" && "$new_tray" != "$old_tray" ]] || fail "output says the tray restarted but no new tray process runs: $upgrade_output"
 docker exec "$ct" bash -c "tr '\\0' '\\n' </proc/$new_tray/environ | grep -qx DISPLAY=:99" || fail "the new tray did not inherit the old tray's DISPLAY"
-[[ "$(docker exec "$ct" readlink "/proc/$new_tray/exe")" == /usr/lib/faravan/faravan-tray ]] || fail "the new tray is not the installed binary"
+[[ "$(docker exec "$ct" readlink "/proc/$new_tray/exe")" == /usr/lib/sparekin/sparekin-tray ]] || fail "the new tray is not the installed binary"
 check "old tray $old_tray replaced by $new_tray (same DISPLAY, installed binary, no setsid on the old PATH)"
 
 echo "== upgrade with two trays, one of which will not stop: not reported as restarted"
 start_container tray-stubborn
 install_deb old >/dev/null
-docker exec "$ct" cp /bin/sleep /usr/lib/faravan/faravan-tray
+docker exec "$ct" cp /bin/sleep /usr/lib/sparekin/sparekin-tray
 tray_count=1 start_stand_in_tray
 tray_count=2 start_stand_in_tray stubborn
 [[ $(tray_pids | wc -l) -eq 2 ]] || fail "two stand-in trays did not start"
@@ -305,7 +305,7 @@ if [ -n "$transition_deb" ]; then
       echo "== package rename: $order, $mode"
       start_container "$order-$mode"
       install_deb old >/dev/null
-      if [ "$mode" = disabled-stopped ]; then unit disable --now faravan-app.service >/dev/null 2>&1; fi
+      if [ "$mode" = disabled-stopped ]; then unit disable --now sparekin-app.service >/dev/null 2>&1; fi
       before_pid="$(main_pid)"
       if [ "$order" = transition-first ]; then
         docker exec "$ct" dpkg --unpack /tmp/transition.deb >/dev/null
@@ -314,18 +314,18 @@ if [ -n "$transition_deb" ]; then
         docker exec "$ct" dpkg --auto-deconfigure --unpack /tmp/new.deb >/dev/null
         docker exec "$ct" dpkg --unpack /tmp/transition.deb >/dev/null
       fi
-      docker exec -u tester "$ct" sudo env FARAVAN_POSTINST_CLI_TIMEOUT=5 apt-get -f install -y >/dev/null
+      docker exec -u tester "$ct" sudo env SPAREKIN_POSTINST_CLI_TIMEOUT=5 apt-get -f install -y >/dev/null
       if [ "$mode" = running ]; then
-        [[ "$(unit is-enabled faravan-app.service)" == enabled ]] || fail "startup choice lost"
+        [[ "$(unit is-enabled sparekin-app.service)" == enabled ]] || fail "startup choice lost"
         app_is_new || fail "new app is not running after $order"
         [[ "$(main_pid)" != "$before_pid" ]] || fail "old app was not restarted"
       else
-        [[ "$(unit is-enabled faravan-app.service || true)" == disabled ]] || fail "startup was enabled"
-        [[ "$(unit is-active faravan-app.service || true)" != active ]] || fail "stopped app was started"
+        [[ "$(unit is-enabled sparekin-app.service || true)" == disabled ]] || fail "startup was enabled"
+        [[ "$(unit is-active sparekin-app.service || true)" != active ]] || fail "stopped app was started"
       fi
       docker exec "$ct" test ! -e /var/lib/faravan/previous-package-version || fail "migration record leaked"
       [[ "$(docker exec "$ct" dpkg-query -W -f='${Status}' faravan)" == 'install ok installed' ]] || fail "payload not configured"
-      [[ "$(docker exec "$ct" dpkg-query -W -f='${Status}' faravan)" == 'install ok installed' ]] || fail "transition not configured"
+      [[ "$(docker exec "$ct" dpkg-query -W -f='${Status}' sparekin)" == 'install ok installed' ]] || fail "transition not configured"
       check "$order preserves $mode and clears its migration record"
     done
   done
@@ -342,11 +342,11 @@ if [ -n "$transition_deb" ]; then
   rm -rf -- "$work"
   docker exec "$ct" sh -c 'printf "%s\n" "deb [trusted=yes] file:/opt/rename-repo ./" > /etc/apt/sources.list.d/rename-test.list'
   docker exec "$ct" apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/rename-test.list -o Dir::Etc::sourceparts=- update >/dev/null
-  docker exec -u tester "$ct" sudo env FARAVAN_POSTINST_CLI_TIMEOUT=5 apt upgrade -y >/dev/null
+  docker exec -u tester "$ct" sudo env SPAREKIN_POSTINST_CLI_TIMEOUT=5 apt upgrade -y >/dev/null
   app_is_new || fail "apt upgrade did not restart on the candidate"
-  [[ "$(docker exec "$ct" dpkg-query -W -f='${Version}' faravan)" == "$new_version" ]] || fail "transition did not upgrade"
+  [[ "$(docker exec "$ct" dpkg-query -W -f='${Version}' sparekin)" == "$new_version" ]] || fail "transition did not upgrade"
   [[ "$(docker exec "$ct" dpkg-query -W -f='${Version}' faravan)" == "$new_version" ]] || fail "payload did not install"
-  check "apt upgrade installs faravan through faravan's exact dependency"
+  check "apt upgrade installs faravan through sparekin's exact dependency"
 fi
 
 echo "upgrade smoke passed: $passed checks ($old_version -> $new_version)"

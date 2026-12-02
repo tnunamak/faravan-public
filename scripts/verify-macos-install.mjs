@@ -14,7 +14,7 @@ if(process.platform!=='darwin')throw new Error('This acceptance smoke requires m
 const source=resolve(process.argv[2]??'');
 assert.ok(source.endsWith('/Faravan.app'),'Pass the built Faravan.app');
 const scratch=join(homedir(),'.tmp');await mkdir(scratch,{recursive:true});
-const work=await mkdtemp(join(scratch,'faravan-mac-acceptance-'));
+const work=await mkdtemp(join(scratch,'sparekin-mac-acceptance-'));
 let child,ownedBackend,residentTarget;
 const alive=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
 async function waitUntil(check,label,tries=150){for(let i=0;i<tries;i++){if(await check())return;await new Promise(done=>setTimeout(done,100));}throw new Error(label);}
@@ -22,13 +22,13 @@ try {
   const parent=join(work,'relocated app with spaces'),app=join(parent,'Faravan.app');
   await mkdir(parent);await run('ditto',[source,app]);
   const home=join(work,'state'),userHome=join(work,'user');await mkdir(home);await mkdir(userHome);
-  const cli=join(app,'Contents/MacOS/faravan'),node=join(app,'Contents/Resources/faravan/runtime/bin/node');
-  const env={...process.env,HOME:userHome,FARAVAN_HOME:home,FARAVAN_NO_BROWSER:'1',FARAVAN_NO_UPDATE:'1',PATH:'/usr/bin:/bin:/usr/sbin:/sbin'};
+  const cli=join(app,'Contents/MacOS/sparekin'),node=join(app,'Contents/Resources/sparekin/runtime/bin/node');
+  const env={...process.env,HOME:userHome,SPAREKIN_HOME:home,SPAREKIN_NO_BROWSER:'1',SPAREKIN_NO_UPDATE:'1',PATH:'/usr/bin:/bin:/usr/sbin:/sbin'};
   delete env.NODE_OPTIONS;delete env.NODE_PATH;
   const runtime=await run(node,['--version'],{env});assert.match(runtime.stdout,/^v\d+\./);
   // Resolve the production SDK from this relocated bundle, not the checkout.
   // Import/identity only: do not create a client or exercise a live provider.
-  const runtimeRoot=join(app,'Contents/Resources/faravan');
+  const runtimeRoot=join(app,'Contents/Resources/sparekin');
   await run(node,['--input-type=module','--eval',String.raw`
     import assert from 'node:assert/strict';
     import {readFileSync,realpathSync} from 'node:fs';
@@ -71,7 +71,7 @@ try {
     await new Promise(done=>setTimeout(done,100));
   }
   assert.ok(record,'installed app became ready');
-  const origin='http://127.0.0.1:'+record.port,headers={'x-faravan-session-token':record.token};
+  const origin='http://127.0.0.1:'+record.port,headers={'x-sparekin-session-token':record.token};
   assert.equal((await fetch(origin+'/api/status',{signal:AbortSignal.timeout(5000)})).status,401);
   const response=await fetch(origin+'/api/status',{headers,signal:AbortSignal.timeout(5000)});assert.equal(response.status,200);
   const status=await response.json();assert.equal(status.desktop.platform,'mac');assert.equal(status.lending.enabled,false);
@@ -84,9 +84,9 @@ try {
   if(process.argv.includes('--with-launcher')) {
     // On macOS an unmanaged --background registers a session LaunchAgent and returns (lib/v1/macos-session.mjs).
     // launchd then starts the resident launcher with --managed. That launcher owns the backend, and launchd restarts it after a crash.
-    const launcher=join(app,'Contents/MacOS/faravan-launch');
+    const launcher=join(app,'Contents/MacOS/sparekin-launch');
     const record=()=>readFile(join(home,'v1/app.json'),'utf8').then(JSON.parse,()=>null);
-    const trays=async backend=>(await run('pgrep',['-P',String(backend),'-f','faravan-tray']).catch(()=>({stdout:''}))).stdout.trim().split(/\s+/).filter(Boolean).map(Number);
+    const trays=async backend=>(await run('pgrep',['-P',String(backend),'-f','sparekin-tray']).catch(()=>({stdout:''}))).stdout.trim().split(/\s+/).filter(Boolean).map(Number);
     const residentPid=async()=>{const result=await run('launchctl',['print',residentTarget]).catch(()=>({stdout:''}));const pid=Number(result.stdout.match(/^\s*pid = (\d+)$/m)?.[1]);return pid>1?pid:null;};
     const parentOf=async pid=>Number((await run('ps',['-o','ppid=','-p',String(pid)]).catch(()=>({stdout:''}))).stdout.trim())||null;
     const readyAfter=async (previous,label)=>{let found,trayPids=[];await waitUntil(async()=>{found=await record();if(!found||found.pid===previous)return false;trayPids=await trays(found.pid);return trayPids.length===1;},label,300);return {backend:found.pid,trayPids};};
@@ -99,7 +99,7 @@ try {
     ownedBackend=first.backend;
     const resident=await residentPid();
     assert.ok(resident,'launchd runs the resident launcher');
-    assert.match((await run('ps',['-o','command=','-p',String(resident)])).stdout,/faravan-launch --background --managed/,'launchd started the launcher with --managed');
+    assert.match((await run('ps',['-o','command=','-p',String(resident)])).stdout,/sparekin-launch --background --managed/,'launchd started the launcher with --managed');
     let ancestor=first.backend;
     for(let i=0;i<4&&ancestor&&ancestor!==resident;i++)ancestor=await parentOf(ancestor);
     assert.equal(ancestor,resident,'the managed launcher owns the backend');

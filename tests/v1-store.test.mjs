@@ -51,7 +51,7 @@ test('an observed job deadline stays expired after clock rollback and reopen', t
   code(()=>f.claim(digest),'job_expired');
 });
 function fixture(t, extra = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-test-'));
   let now = start, sequence = 0;
   const options = { path: join(dir, 'store.sqlite'), circle, origin, rootFingerprint: fp[2],
     initialRoster: vectors.roster, clock: () => now,
@@ -155,7 +155,7 @@ function fixture(t, extra = {}) {
         f.ctx(device, 'POST', '/attempts/' + attempt.attempt_id + '/' + kind, body));
     },
     cancel(job, overrides = {}, device = 0) {
-      const envelope = p.signEnvelope('cancellation', { schema: 'faravan.cancellation.v1', circle,
+      const envelope = p.signEnvelope('cancellation', { schema: 'sparekin.cancellation.v1', circle,
         job_digest: p.digest(job.payload), author: fp[device], roster_epoch: f.epoch,
         created_at: iso(now), reason: 'test-only cancellation', ...overrides }, keys[device]);
       return store.cancel(envelope, f.ctx(device, 'POST',
@@ -1052,7 +1052,7 @@ test('v1 simultaneous complete/cancel connections serialize to one terminal outc
     const attempt = f.claim(digest).attempt;
     f.start(attempt);
     const result = f.result(job, attempt);
-    const cancel = p.signEnvelope('cancellation', { schema: 'faravan.cancellation.v1',
+    const cancel = p.signEnvelope('cancellation', { schema: 'sparekin.cancellation.v1',
       circle, job_digest: digest, author: fp[0], roster_epoch: 7,
       created_at: iso(f.now), reason: 'test-only competing cancellation' }, keys[0]);
     const outcomes = await raceClaims(t, f, digest, false, [
@@ -1306,7 +1306,7 @@ test('v1 retained result and cancellation acknowledgements survive body collecti
   const a=f.claim(p.digest(completed.payload)).attempt;f.start(a);
   const result=f.result(completed,a),resultAck=f.complete(result);
   const cancelled=f.job();f.publish(cancelled);
-  const cancellation=p.signEnvelope('cancellation',{schema:'faravan.cancellation.v1',circle,
+  const cancellation=p.signEnvelope('cancellation',{schema:'sparekin.cancellation.v1',circle,
     job_digest:p.digest(cancelled.payload),author:fp[0],roster_epoch:f.epoch,created_at:iso(f.now),reason:'retention test'},keys[0]);
   const cancel=()=>f.store.cancel(cancellation,f.ctx(0,'POST','/jobs/'+segment(cancellation.payload.job_digest)+'/cancel',cancellation));
   const cancellationAck=cancel();f.advance(30*86400+1);
@@ -1657,7 +1657,7 @@ test('v1 publication byte reservation survives maximum attempt growth and cursor
   assert.equal(a.generation, Number.MAX_SAFE_INTEGER);
   const attemptRoute = '/attempts/' + a.attempt_id;
   f.store.start(fp[1], a.attempt_id, a.generation, ctx(1, 'POST', attemptRoute + '/start', { generation: a.generation }));
-  const cancellation = p.signEnvelope('cancellation', { schema: 'faravan.cancellation.v1', circle, job_digest: digest, author: fp[0],
+  const cancellation = p.signEnvelope('cancellation', { schema: 'sparekin.cancellation.v1', circle, job_digest: digest, author: fp[0],
     roster_epoch: f.epoch, created_at: iso(f.now), reason }, keys[0]);
   f.store.cancel(cancellation, ctx(0, 'POST', '/jobs/' + segment(digest) + '/cancel', cancellation));
   const stopped_at = iso(f.now);

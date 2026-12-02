@@ -1,4 +1,4 @@
-// `faravan open-link` opens the local app at #/circles?join=<invitation>. The app reads the invitation
+// `sparekin open-link` opens the local app at #/circles?join=<invitation>. The app reads the invitation
 // once, removes it from the address bar, and only shows it for review; it never joins by itself.
 const PREFIX = '#/circles?join=';
 const MAX_LINK = 16384;

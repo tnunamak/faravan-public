@@ -17,7 +17,7 @@ async function setup(t) {
 async function completed(ctx,kind='message') {
   const {f,owner,lender,circle}=ctx,id=randomUUID();
   const message='# Verified answer '+id,content='Runtime file '+id+'\n';
-  const path='faravan-output/report.md';
+  const path='sparekin-output/report.md';
   const {jobDigest}=await api(owner.app,'/api/jobs',{method:'POST',
     body:{circle:circle.id,prompt:'Return synthetic report '+id,noSource:true,result:{kind}}});
   const candidate=resultArchive(content,path);
@@ -72,7 +72,7 @@ test('signed message/files, runtime downloads and duplicates preserve read-only/
     for(let repeat=0;repeat<2;repeat++) {
       const view=await api(ctx.owner.app,job.urls.changes);
       assert.equal(view.message.markdown,job.message);
-      assert.equal(view.files.find(row=>row.path==='faravan-output/report.md').text,job.content);
+      assert.equal(view.files.find(row=>row.path==='sparekin-output/report.md').text,job.content);
       const message=await raw(ctx,view.message.url);
       attachment(message,'text/markdown; charset=utf-8');
       assert.equal(await message.text(),job.message);
@@ -146,7 +146,7 @@ test('interrupted candidate transfer fails closed then retries the same expected
     if(interrupt&&request.req.method==='GET'&&request.route===route) {
       dropped++;
       request.res.writeHead(200,{'content-type':'application/octet-stream','content-length':job.candidate.length,
-        'faravan-media-type':'application/gzip'});
+        'sparekin-media-type':'application/gzip'});
       request.res.write(job.candidate.subarray(0,Math.max(1,Math.floor(job.candidate.length/2))));
       request.res.destroy();
       return true;

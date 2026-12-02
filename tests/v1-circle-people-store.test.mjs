@@ -13,7 +13,7 @@ const keys=golden.keys.map(k=>p.privateKeyFromSeed(Buffer.from(k.seed_hex,'hex')
 const baseRoster=golden.objects.roster.envelope,circle=baseRoster.payload.circle,origin='https://coordinator.example';
 const now=Date.parse('2026-10-09T12:00:00Z')/1000;
 function fixture(t,role='member',blocked=false,state='active',quotas={}) {
-  const dir=mkdtempSync(join(tmpdir(),'faravan-people-policy-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const dir=mkdtempSync(join(tmpdir(),'sparekin-people-policy-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const roster=p.signEnvelope('roster',{...baseRoster.payload,governance:{version:1,owner_person:fp[0],state,people:baseRoster.payload.members.map(m=>({person_id:m.key_id,role:m.key_id===fp[0]?'owner':role,blocked:m.key_id===fp[0]?false:blocked}))}},keys[2]);
   const store=openV1Store({path:join(dir,'store.sqlite'),circle,origin,rootFingerprint:fp[2],initialRoster:roster,clock:()=>now,quotas});t.after(()=>store.close());
   const ctx=(d,method,route,body,epoch=roster.payload.epoch)=>({proof:p.buildRequestProof({circle,roster_epoch:epoch,method,target:origin+'/v1/circles/'+circle+route,body:method==='GET'?Buffer.alloc(0):Buffer.from(p.canonicalize(body)),content_type:method==='GET'?'':'application/json',created:now,nonce:randomBytes(16).toString('base64url'),idempotency_key:method==='POST'?randomUUID():''},keys[d])});
@@ -67,7 +67,7 @@ test('queued blob cleanup survives a replacement reservation until release',t=>{
 });
 
 test('startup upload cleanup preserves bytes owned by a non-transport reservation',t=>{
-  const dir=mkdtempSync(join(tmpdir(),'faravan-shared-upload-'));
+  const dir=mkdtempSync(join(tmpdir(),'sparekin-shared-upload-'));
   const path=join(dir,'store.sqlite'),blobDir=join(dir,'blobs');
   const bytes=Buffer.from('retained shared upload\n');
   const ref={digest:p.digestBytes(bytes),bytes:bytes.length,media_type:'text/plain'};

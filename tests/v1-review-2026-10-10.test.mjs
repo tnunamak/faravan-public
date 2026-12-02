@@ -58,7 +58,7 @@ for (const unsupported of ['no WebCrypto', 'Ed25519 unavailable']) {
       subtle: { importKey: async () => { throw new Error('NotSupportedError'); } } };
     const view = render(page, `${origin}/i/${code}#${seed}`,
       async () => new Response(JSON.stringify(fake)), crypto);
-    await view.context.faravanJoinReady;
+    await view.context.sparekinJoinReady;
     assert.match(view.element('identity').textContent, /can’t check/);
     assert.doesNotMatch(view.element('heading').textContent, /Other circle/);
   });
@@ -86,7 +86,7 @@ test.todo('review: a queue serving the landing verifier must not recover the fra
   const real = publication(origin, seed); current = real;
   const response = await fetch(link), served = await response.text();
   const view = render(served, link, (url, options) => fetch(new URL(url, origin), options), webcrypto);
-  await view.context.captureReady; await view.context.faravanJoinReady;
+  await view.context.captureReady; await view.context.sparekinJoinReady;
   assert.equal(received, seed, 'the substituted queue received the seed over HTTP');
   current = publication(origin, received, 'Replacement circle');
   assert.notEqual(current.envelope.payload.root_fingerprint, real.envelope.payload.root_fingerprint);

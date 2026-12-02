@@ -1,7 +1,7 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { codexWindows } from '../lib/faravan-guard.mjs';
+import { codexWindows } from '../lib/sparekin-guard.mjs';
 
 const reading = (minutes, limit_id) => ({...(limit_id === undefined ? {} : {limit_id}),
   primary:{used_percent:12.3456, window_minutes:minutes, resets_at:1790000000}});

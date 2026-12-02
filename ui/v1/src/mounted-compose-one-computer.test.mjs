@@ -17,7 +17,7 @@ const INFO = {path:REPO.path,name:'SillyTavern',kind:'git',branch:'main',head:'8
 const SELF = {keyId:'self-key',self:true,label:'Tessa’s MacBook',agents:[{adapter:'claude-code-subscription',readiness:'ready'},{adapter:'codex',readiness:'ready'}]};
 const compose = lenders => ({circle:CIRCLE.id,name:'Tessa',hosted:true,networked:true,presence:'ok',host:{label:'Tessa’s MacBook',reachable:true},lenders,offers:[]});
 
-beforeEach(() => { resetPage('#/jobs/new'); installClock(START); localStorage.setItem('faravan-compose-first-send-notice-seen', 'yes'); });
+beforeEach(() => { resetPage('#/jobs/new'); installClock(START); localStorage.setItem('sparekin-compose-first-send-notice-seen', 'yes'); });
 afterEach(teardown);
 
 function api({lenders, suggest}) {

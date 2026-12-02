@@ -65,7 +65,7 @@ export function fileSbx(directory,{create=async()=>({code:0,materialize:true})}=
 export const receiptJob=(overrides={})=>({
   job_id:'job-receipt-1',
   execution_scope:'owner',
-  image:'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',
+  image:'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',
   entrypoint:'wf-guest-entrypoint',
   resources:{cpu:2,memory_mib:4096,storage_mib:2048,wall_seconds:3600,output_bytes:10485760,network_bytes:104857600,max_processes:256},
   inputs:[],
@@ -103,7 +103,7 @@ export async function writeCreateReceipt(directory,{jobId,name,ownerScope,home,s
   const id=randomUUID();
   await mkdir(directory,{recursive:true,mode:0o700});
   await writeFile(join(directory,id+'.json'),JSON.stringify({version:2,_cleanupId:id,owner_scope:ownerScope,sbx_home:home,job_id:jobId,sandbox_id:name,
-    sbx_runtime:runtime??describeSbxRuntime(hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary:process.env.FARAVAN_SBX_BIN??process.execPath,env:{...process.env,HOME:home},profileHome,ownerScope})),
+    sbx_runtime:runtime??describeSbxRuntime(hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary:process.env.SPAREKIN_SBX_BIN??process.execPath,env:{...process.env,HOME:home},profileHome,ownerScope})),
     scratch_dir:join(scratchRoot,'wf-job-'+name+'-'+randomUUID()),create:'dispatched',compute_created:created,create_settled:settled,
     compute_stopped:false,data_cleanup:'owned',policy_cleanup:'owned'}));
   return id;
@@ -116,8 +116,8 @@ export async function receiptedHandle(backend,{job_id,sandbox_id,created=true,se
   const {randomBytes}=await import('node:crypto');
   const {tmpdir}=await import('node:os');
   const name=sandbox_id??'wf-'+randomBytes(8).toString('hex');
-  const scratch_dir=await mkdtemp(join(process.env.FARAVAN_SCRATCH_ROOT||tmpdir(),'wf-job-'+name+'-'));
-  const runtime=hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary:process.env.FARAVAN_SBX_BIN??process.execPath,env:{...process.env,HOME:backend.sandboxOwnership().sbx_home},profileHome:backend._profileHome,ownerScope:backend.sandboxOwnership().owner_scope});
+  const scratch_dir=await mkdtemp(join(process.env.SPAREKIN_SCRATCH_ROOT||tmpdir(),'wf-job-'+name+'-'));
+  const runtime=hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary:process.env.SPAREKIN_SBX_BIN??process.execPath,env:{...process.env,HOME:backend.sandboxOwnership().sbx_home},profileHome:backend._profileHome,ownerScope:backend.sandboxOwnership().owner_scope});
   const handle={job_id,sandbox_id:name,scratch_dir,_sbxRuntime:runtime,sbx_runtime:describeSbxRuntime(runtime),...rest};
   backend.cleanupJournal.register(handle);
   backend.cleanupJournal.mark(handle,{create:'dispatched',compute_created:created,create_settled:settled});
@@ -126,12 +126,12 @@ export async function receiptedHandle(backend,{job_id,sandbox_id,created=true,se
 
 export function bindTestSbxRuntime(backend,handle){
  const ownership=backend.sandboxOwnership();
- const runtime=hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary:process.env.FARAVAN_SBX_BIN??process.execPath,env:{...process.env,HOME:ownership.sbx_home},profileHome:backend._profileHome,ownerScope:ownership.owner_scope});
+ const runtime=hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary:process.env.SPAREKIN_SBX_BIN??process.execPath,env:{...process.env,HOME:ownership.sbx_home},profileHome:backend._profileHome,ownerScope:ownership.owner_scope});
  Object.defineProperty(handle,'_sbxRuntime',{value:runtime,configurable:true});
  handle.sbx_runtime=describeSbxRuntime(runtime);return handle;
 }
 
-export function testSbxRuntimeFields(profileHome=configHome(),binary=process.env.FARAVAN_SBX_BIN??process.execPath){
+export function testSbxRuntimeFields(profileHome=configHome(),binary=process.env.SPAREKIN_SBX_BIN??process.execPath){
  const ownership={owner_scope:sandboxOwnerScope(),sbx_home:_internal.sbxHome()};
  const runtime=hostDefaultSbxRuntime({currentEnv:sbxChildEnv,binary,env:{...process.env,HOME:ownership.sbx_home},profileHome,ownerScope:ownership.owner_scope});
  return {_sbxRuntime:runtime,sbx_runtime:describeSbxRuntime(runtime)};

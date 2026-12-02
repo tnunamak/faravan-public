@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {onboardingVM, FIRST_TASKS} from './onboarding.mjs';
 import {setupVM} from './view-models.mjs';
 const storedPass = {id:'test-run',state:'passed',at:'2026-10-19T09:12:00Z',current:{runId:'test-run',at:'2026-10-19T09:12:00Z',
-  configuration:{versions:{faravan:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}};
+  configuration:{versions:{sparekin:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}};
 import {Setup, LendingChecks} from './setup.jsx';
 import {renderFixture, assertDomOrder, assertNoBannedWords, renderedText} from './render.test-helper.mjs';
 import {withLendingProjection} from './lending-projection.fixture.mjs';
@@ -527,7 +527,7 @@ test('post-agent check help names returned source and fresh dependencies', () =>
 });
 
 test('added branch keeps switch command and adds review checklist and safe editor links', () => {
-  const applied={branch:'faravan/result',repo:'/home/sam/project'};
+  const applied={branch:'sparekin/result',repo:'/home/sam/project'};
   const out=renderFixture(AppliedCard,{applied}), text=renderedText(out);
   assert.match(text,/git switch/);
   assert.match(text,/opening the editor does not switch branches/);

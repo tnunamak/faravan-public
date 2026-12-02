@@ -12,9 +12,9 @@ import {CODEX_HARNESS,CLAUDE_CODE_HARNESS} from '../lib/harnesses.mjs';
 import {freePort,fakeCodex,STATE,CODE} from './helpers/fake-codex-redirect.mjs';
 async function setup(t,provider='codex',fakeOptions={}) {
   const home=await mkdtemp(join(tmpdir(),'codex-redirect-'));
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+  const oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
   const {portOverride,...fakeFlags}=fakeOptions,port=portOverride??await freePort(),fake=await fakeCodex(home,port,{provider,...fakeFlags});
   const spec=provider==='codex'?CODEX_HARNESS:CLAUDE_CODE_HARNESS;
   const signin=createSignin({adapters:async()=>[{spec}],backend:()=>({}),onComplete:async()=>{},

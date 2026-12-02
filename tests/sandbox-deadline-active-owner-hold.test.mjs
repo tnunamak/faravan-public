@@ -11,9 +11,9 @@ import {readSbxOwner} from '../lib/sbx-daemon-owner.mjs';
 // allowed journal/ownership/lock graph. No backend, executor, sbx, Docker,
 // service manager, detached guard, provider or network is invoked.
 test('an overdue never-observed create with an active owner remains per-target debt after finish watching',async t=>{
-  assert.equal(process.env.HOME,process.env.FARAVAN_TEST_HOME);
+  assert.equal(process.env.HOME,process.env.FEDERATION_TEST_HOME);
   assert.ok(readSbxOwner(),'the no-browser prelude seeds a synthetic sandbox owner');
-  const root=fs.mkdtempSync(join(process.env.FARAVAN_TEST_HOME,'active-owner-deadline-'));
+  const root=fs.mkdtempSync(join(process.env.FEDERATION_TEST_HOME,'active-owner-deadline-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const directory=join(root,'cleanup'),scratchRoot=join(root,'scratch'),home=join(root,'sbx');
   fs.mkdirSync(scratchRoot);fs.mkdirSync(home);

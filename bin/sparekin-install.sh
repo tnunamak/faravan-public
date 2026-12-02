@@ -3,43 +3,43 @@
 # that this computer can run Faravan, and says why not, before anything is downloaded. Every download is checked against
 # its release's signed manifest (update.json and update.json.sig) before anything is unpacked or installed.
 # The check and the apt key handling need python3, base64 and OpenSSL 3 (for pkeyutl -rawin); the apt path also needs gpg and sudo.
-# FARAVAN_CHANNEL picks the release route:
+# SPAREKIN_CHANNEL picks the release route:
 # - preview (the default; the only public route): the public signed feed names the Linux tarball. Its whole tree is
 #   kept in the channel's own folder, which the app updates in place between jobs. The installer adds an applications
 #   menu entry and opens the app. This route always checks the signature.
 # - stable: the signed apt repository, so `apt upgrade` keeps it current. Fallbacks, in order: the release .deb, then a
 #   self-contained tarball under ~/.local (no root; it updates itself between jobs).
-#   FARAVAN_ALLOW_UNVERIFIED=1 skips the stable route's signature check, with a warning.
+#   SPAREKIN_ALLOW_UNVERIFIED=1 skips the stable route's signature check, with a warning.
 # URLs may be overridden for staging or an internal mirror.
 set -eu
 
-CHANNEL="${FARAVAN_CHANNEL:-preview}"
+CHANNEL="${SPAREKIN_CHANNEL:-preview}"
 # The app updates a preview install from this same feed (PREVIEW_FEED_URL in lib/v1/self-update.mjs).
-FEED_URL="${FARAVAN_FEED_URL:-https://tnunamak.github.io/faravan-updates/preview/update.json}"
-KVM_DEVICE="${FARAVAN_KVM_DEVICE:-/dev/kvm}"
+FEED_URL="${SPAREKIN_FEED_URL:-https://tnunamak.github.io/faravan-updates/preview/update.json}"
+KVM_DEVICE="${SPAREKIN_KVM_DEVICE:-/dev/kvm}"
 # The bundled Node.js Linux x64 build (packaging/node-runtime.env) needs glibc 2.28 or newer.
 MIN_GLIBC="2.28"
 # The Mac app's minimum (min_macos in packaging/macos/build-app.sh).
 MIN_MACOS="14.0"
 
-REPOSITORY="${FARAVAN_REPOSITORY:-tnunamak/faravan}"
+REPOSITORY="${SPAREKIN_REPOSITORY:-tnunamak/faravan}"
 # Version-stable asset names via the releases/latest/download redirect: no
 # GitHub API call, so shared-IP unauthenticated rate limits (403s from office
 # NAT, CI, containers) cannot break a tester's install. The API remains a
 # fallback for releases that only carry versioned asset names.
-DOWNLOAD_BASE="${FARAVAN_DOWNLOAD_BASE:-https://github.com/${REPOSITORY}/releases/latest/download}"
-API_URL="${FARAVAN_RELEASE_API:-https://api.github.com/repos/${REPOSITORY}/releases/latest}"
-INSTALL_ROOT="${FARAVAN_INSTALL_ROOT:-${HOME}/.local}"
-APT_CACHE_DIR="${FARAVAN_APT_CACHE_DIR:-/var/cache/apt/archives}"
-APT_BASE="${FARAVAN_APT_BASE:-https://sparekin.app/apt}"
+DOWNLOAD_BASE="${SPAREKIN_DOWNLOAD_BASE:-https://github.com/${REPOSITORY}/releases/latest/download}"
+API_URL="${SPAREKIN_RELEASE_API:-https://api.github.com/repos/${REPOSITORY}/releases/latest}"
+INSTALL_ROOT="${SPAREKIN_INSTALL_ROOT:-${HOME}/.local}"
+APT_CACHE_DIR="${SPAREKIN_APT_CACHE_DIR:-/var/cache/apt/archives}"
+APT_BASE="${SPAREKIN_APT_BASE:-https://sparekin.app/apt}"
 # The fingerprint of the archive signing key. The release process fills this in
 # when the real key exists (packaging/apt/README.md). While it is the placeholder
 # the apt path stays off, so the installer never trusts a key it cannot check.
-APT_KEY_FPR="${FARAVAN_APT_KEY_FPR:-REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT}"
-APT_KEYRING="${FARAVAN_APT_KEYRING:-/usr/share/keyrings/faravan-archive-keyring.gpg}"
-APT_SOURCES="${FARAVAN_APT_SOURCES:-/etc/apt/sources.list.d/faravan.sources}"
-# The .deb installs its launcher here; check that exact program, not whatever "faravan" comes first on PATH.
-PACKAGED_BIN="${FARAVAN_PACKAGED_BIN:-/usr/bin/faravan}"
+APT_KEY_FPR="${SPAREKIN_APT_KEY_FPR:-REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT}"
+APT_KEYRING="${SPAREKIN_APT_KEYRING:-/usr/share/keyrings/sparekin-archive-keyring.gpg}"
+APT_SOURCES="${SPAREKIN_APT_SOURCES:-/etc/apt/sources.list.d/sparekin.sources}"
+# The .deb installs its launcher here; check that exact program, not whatever "sparekin" comes first on PATH.
+PACKAGED_BIN="${SPAREKIN_PACKAGED_BIN:-/usr/bin/sparekin}"
 # Every release download is capped; 256 MiB is the update size limit in lib/v1/update-assets.mjs.
 MAX_DOWNLOAD_BYTES=268435456
 # The lowest stable release this installer accepts. A validly signed release below it is refused, so an old signed
@@ -75,7 +75,7 @@ if not isinstance(version, str) or not re.fullmatch(release + (r"-preview\.[0-9]
 if version_tuple(version.split("-")[0]) < version_tuple(minimum):
     refuse("the signed release is older than the minimum version this installer accepts")
 def linux_x64_stable(a):
-    return isinstance(a, dict) and a.get("platform") == "linux" and a.get("arch") == "x64" and a.get("channel") == "faravan"
+    return isinstance(a, dict) and a.get("platform") == "linux" and a.get("arch") == "x64" and a.get("channel") == "stable"
 def linux_x64_preview(a):
     return (isinstance(a, dict) and a.get("platform") == "linux" and a.get("arch") == "x64" and a.get("kind") == "tarball"
         and isinstance(a.get("channel"), str) and re.fullmatch("[a-z0-9][a-z0-9-]{0,63}", a["channel"]) and a["channel"] != "stable")
@@ -100,7 +100,7 @@ elif kind == "tarball":
             refuse("the signed update manifest has no linux x64 stable tarball entry matching the tarball")
 else:
     entry = data.get("deb")
-    if not isinstance(entry, dict) or entry.get("arch") != "x64" or entry.get("channel") != "faravan":
+    if not isinstance(entry, dict) or entry.get("arch") != "x64" or entry.get("channel") != "stable":
         refuse("the signed update manifest has no linux .deb entry for x86_64 on the stable channel")
 sha, size = entry.get("sha256"), entry.get("size")
 if not isinstance(sha, str) or not re.fullmatch("[a-f0-9]{64}", sha) or type(size) is not int or size < 1:
@@ -124,7 +124,7 @@ except Exception:
 if not isinstance(channel, dict) or channel.get("id") != sys.argv[2]:
     sys.exit("the download is not the channel its signed manifest entry names")
 prefix, name = channel.get("linuxPrefix"), channel.get("name")
-if not isinstance(prefix, str) or not re.fullmatch("[a-z0-9][a-z0-9-]{0,79}", prefix):
+if not isinstance(prefix, str) or not re.fullmatch("[a-z0-9][a-z0-9-]{0,79}", prefix) or prefix in ("faravan", "sparekin"):
     sys.exit("the download has an invalid channel folder name")
 if not isinstance(name, str) or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}", name):
     sys.exit("the download has an invalid channel name")
@@ -135,10 +135,11 @@ TMP_DIR=""
 GNUPG_HOME=""
 ROOT_DEB_DIR=""
 STUB_TMP=""
+FARAVAN_STUB_TMP=""
 STAGED_DIR=""
-RUNTIME_CURRENT="$INSTALL_ROOT/lib/faravan"
-RUNTIME_NEW="$INSTALL_ROOT/lib/faravan.new"
-RUNTIME_PREV="$INSTALL_ROOT/lib/faravan.prev"
+RUNTIME_CURRENT="$INSTALL_ROOT/lib/sparekin"
+RUNTIME_NEW="$INSTALL_ROOT/lib/sparekin.new"
+RUNTIME_PREV="$INSTALL_ROOT/lib/sparekin.prev"
 RUNTIME_TRANSACTION="no"
 RUNTIME_HAD_PREVIOUS="no"
 RUNTIME_PREVIOUS_MOVED="no"
@@ -156,7 +157,7 @@ plain_path() {
       return 1 ;;
   esac
 }
-plain_path "$INSTALL_ROOT" || die "FARAVAN_INSTALL_ROOT cannot contain spaces or shell metacharacters"
+plain_path "$INSTALL_ROOT" || die "SPAREKIN_INSTALL_ROOT cannot contain spaces or shell metacharacters"
 
 path_exists() { [ -e "$1" ] || [ -L "$1" ]; }
 
@@ -204,7 +205,7 @@ record_install_run() { # record_install_run OUTCOME [BUNDLE]
   [ "$(id -u)" -ne 0 ] || return 0
   now=$(date +%s%N 2>/dev/null || echo 0); duration=0
   if [ "$install_started" -gt 0 ] 2>/dev/null && [ "$now" -gt 0 ] 2>/dev/null; then duration=$(( (now - install_started) / 1000000 )); fi
-  bundle="${2:-$INSTALL_ROOT/lib/faravan}"
+  bundle="${2:-$INSTALL_ROOT/lib/sparekin}"
   "$bundle/runtime/bin/node" --input-type=module -e "$install_record" "$bundle/lib" tarball "$1" "$duration" >/dev/null 2>&1 || true
   return 0
 }
@@ -225,6 +226,7 @@ cleanup() {
     fi
   fi
   [ -z "$STUB_TMP" ] || rm -f "$STUB_TMP"
+  [ -z "$FARAVAN_STUB_TMP" ] || rm -f "$FARAVAN_STUB_TMP"
   [ -z "$STAGED_DIR" ] || rm -rf "$STAGED_DIR"
   if [ -n "$GNUPG_HOME" ] && command -v gpgconf >/dev/null 2>&1; then
     gpgconf --homedir "$GNUPG_HOME" --kill gpg-agent >/dev/null 2>&1 || true
@@ -248,7 +250,7 @@ preflight_linux_dependencies() {
   need python3
   need curl
   need tar
-  if [ "$CHANNEL" = stable ] && [ "${FARAVAN_ALLOW_UNVERIFIED:-}" = 1 ]; then
+  if [ "$CHANNEL" = stable ] && [ "${SPAREKIN_ALLOW_UNVERIFIED:-}" = 1 ]; then
     return 0
   fi
   need openssl
@@ -268,8 +270,8 @@ verify_release_file() {
   kind="$1"
   file="$2"
   base="${3%/*}"
-  if [ "${FARAVAN_ALLOW_UNVERIFIED:-}" = 1 ]; then
-    warn "FARAVAN_ALLOW_UNVERIFIED=1: installing the $kind without checking its signature"
+  if [ "${SPAREKIN_ALLOW_UNVERIFIED:-}" = 1 ]; then
+    warn "SPAREKIN_ALLOW_UNVERIFIED=1: installing the $kind without checking its signature"
     return 0
   fi
   verify_signed_manifest "$base/update.json" "$base/update.json.sig"
@@ -322,11 +324,11 @@ INSTALLED_VIA=""
 install_tarball() {
   INSTALLED_VIA="tarball"
   tar_url="$1"
-  tar_file="$TMP_DIR/faravan.tar.gz"
+  tar_file="$TMP_DIR/sparekin.tar.gz"
   unpacked="$TMP_DIR/unpacked"
-  stub="$INSTALL_ROOT/bin/faravan"
+  stub="$INSTALL_ROOT/bin/sparekin"
   say "Installing the portable Faravan bundle into $INSTALL_ROOT..."
-  # A self-update that was interrupted leaves its previous runtime in lib/faravan.prev. Put it back first, so a failed
+  # A self-update that was interrupted leaves its previous runtime in lib/sparekin.prev. Put it back first, so a failed
   # download below cannot leave the user with no runtime.
   if [ ! -d "$RUNTIME_CURRENT" ] && [ -d "$RUNTIME_PREV" ]; then
     mv -T "$RUNTIME_PREV" "$RUNTIME_CURRENT" || die "could not recover the previous runtime from $RUNTIME_PREV"
@@ -338,15 +340,19 @@ install_tarball() {
   if path_exists "$stub" && ! is_known_faravan_launcher "$stub"; then
     die "$stub already exists and is not this install's launcher; move it before installing Faravan"
   fi
+  if path_exists "$INSTALL_ROOT/bin/faravan" &&
+    ! grep -Fq "# faravan-tarball-shim: $INSTALL_ROOT" "$INSTALL_ROOT/bin/faravan"; then
+    die "$INSTALL_ROOT/bin/faravan already exists and is not this install's command shim; move it before installing Faravan"
+  fi
   tar -xzf "$tar_file" -C "$unpacked" || die "could not extract the portable bundle; the existing runtime was kept"
-  test -d "$unpacked/usr/lib/faravan" || die "release tarball does not contain the Faravan runtime"
+  test -d "$unpacked/usr/lib/sparekin" || die "release tarball does not contain the Faravan runtime"
 
   rm -rf "$RUNTIME_NEW" || die "could not clear the runtime staging directory; the existing runtime was kept"
-  if ! cp -a "$unpacked/usr/lib/faravan" "$RUNTIME_NEW"; then
+  if ! cp -a "$unpacked/usr/lib/sparekin" "$RUNTIME_NEW"; then
     rm -rf "$RUNTIME_NEW" || true
     die "could not stage the new runtime on the install filesystem; the existing runtime was kept"
   fi
-  if [ ! -x "$RUNTIME_NEW/runtime/bin/node" ] || [ ! -f "$RUNTIME_NEW/bin/faravan" ]; then
+  if [ ! -x "$RUNTIME_NEW/runtime/bin/node" ] || [ ! -f "$RUNTIME_NEW/bin/sparekin" ]; then
     rm -rf "$RUNTIME_NEW" || true
     die "release tarball is missing its executable runtime; the existing runtime was kept"
   fi
@@ -355,22 +361,22 @@ install_tarball() {
     die "could not mark the staged runtime; the existing runtime was kept"
   fi
 
-  STUB_TMP="$(mktemp "$INSTALL_ROOT/bin/.faravan.XXXXXX")" || {
+  STUB_TMP="$(mktemp "$INSTALL_ROOT/bin/.sparekin.XXXXXX")" || {
     rm -rf "$RUNTIME_NEW" || true
     die "could not create a temporary command stub; the existing runtime was kept"
   }
   if ! cat > "$STUB_TMP" <<EOF
 #!/bin/sh
-# A self-update moves the old tree to lib/faravan.prev while it puts the new one in place. If that was interrupted,
-# there is no lib/faravan: put the old tree back before starting.
-if [ ! -e "$INSTALL_ROOT/lib/faravan" ] && [ ! -L "$INSTALL_ROOT/lib/faravan" ] && [ -d "$INSTALL_ROOT/lib/faravan.prev" ]; then
-  mv -Tn "$INSTALL_ROOT/lib/faravan.prev" "$INSTALL_ROOT/lib/faravan"
-  if [ -e "$INSTALL_ROOT/lib/faravan.prev" ] || [ -L "$INSTALL_ROOT/lib/faravan.prev" ]; then
+# A self-update moves the old tree to lib/sparekin.prev while it puts the new one in place. If that was interrupted,
+# there is no lib/sparekin: put the old tree back before starting.
+if [ ! -e "$INSTALL_ROOT/lib/sparekin" ] && [ ! -L "$INSTALL_ROOT/lib/sparekin" ] && [ -d "$INSTALL_ROOT/lib/sparekin.prev" ]; then
+  mv -Tn "$INSTALL_ROOT/lib/sparekin.prev" "$INSTALL_ROOT/lib/sparekin"
+  if [ -e "$INSTALL_ROOT/lib/sparekin.prev" ] || [ -L "$INSTALL_ROOT/lib/sparekin.prev" ]; then
     printf '%s\n' 'Faravan could not restore the previous runtime safely.' >&2
     exit 1
   fi
 fi
-exec "$INSTALL_ROOT/lib/faravan/runtime/bin/node" "$INSTALL_ROOT/lib/faravan/bin/faravan" "\$@"
+exec "$INSTALL_ROOT/lib/sparekin/runtime/bin/node" "$INSTALL_ROOT/lib/sparekin/bin/sparekin" "\$@"
 EOF
   then
     rm -f "$STUB_TMP" || true
@@ -383,6 +389,32 @@ EOF
     STUB_TMP=""
     rm -rf "$RUNTIME_NEW" || true
     die "could not prepare the command stub; the existing runtime was kept"
+  fi
+
+  FARAVAN_STUB_TMP="$(mktemp "$INSTALL_ROOT/bin/.faravan.XXXXXX")" || {
+    rm -f "$STUB_TMP" || true
+    STUB_TMP=""
+    rm -rf "$RUNTIME_NEW" || true
+    die "could not create the Faravan command shim; the existing runtime was kept"
+  }
+  if ! cat > "$FARAVAN_STUB_TMP" <<EOF
+#!/bin/sh
+# faravan-tarball-shim: $INSTALL_ROOT
+exec "$INSTALL_ROOT/bin/sparekin" "\$@"
+EOF
+  then
+    rm -f "$STUB_TMP" "$FARAVAN_STUB_TMP" || true
+    STUB_TMP=""
+    FARAVAN_STUB_TMP=""
+    rm -rf "$RUNTIME_NEW" || true
+    die "could not write the Faravan command shim; the existing runtime was kept"
+  fi
+  if ! chmod 0755 "$FARAVAN_STUB_TMP"; then
+    rm -f "$STUB_TMP" "$FARAVAN_STUB_TMP" || true
+    STUB_TMP=""
+    FARAVAN_STUB_TMP=""
+    rm -rf "$RUNTIME_NEW" || true
+    die "could not prepare the Faravan command shim; the existing runtime was kept"
   fi
 
   if [ -d "$RUNTIME_CURRENT" ]; then
@@ -407,7 +439,7 @@ EOF
     runtime_failure "could not activate the new runtime"
   fi
   # The app must be able to start, not just print a version: --readiness runs the device code in a throwaway home.
-  if ! readiness=$("$RUNTIME_CURRENT/runtime/bin/node" "$RUNTIME_CURRENT/bin/faravan" --readiness 2>&1); then
+  if ! readiness=$("$RUNTIME_CURRENT/runtime/bin/node" "$RUNTIME_CURRENT/bin/sparekin" --readiness 2>&1); then
     [ -z "$readiness" ] || warn "$readiness"
     runtime_failure "the new runtime failed its readiness check"
   fi
@@ -415,35 +447,39 @@ EOF
     runtime_failure "could not replace the command stub"
   fi
   STUB_TMP=""
+  if ! mv -fT "$FARAVAN_STUB_TMP" "$INSTALL_ROOT/bin/faravan"; then
+    runtime_failure "could not replace the Faravan command shim"
+  fi
+  FARAVAN_STUB_TMP=""
 
   # The staged tree, verified executable, and atomically replaced stub now form one committed install.
   RUNTIME_TRANSACTION="no"
   RUNTIME_PREVIOUS_MOVED="no"
   # Record the install's normal data-home identity beside the installed channel.
   # The application still resolves its home through its standard HOME-based rules.
-  printf 'channel=faravan\ndata_home=%s/.local/share/Faravan\n' "$HOME" > "$INSTALL_ROOT/channel"
+  printf 'channel=stable\ndata_home=%s/.faravan\n' "$HOME" > "$INSTALL_ROOT/channel"
   chmod 0644 "$INSTALL_ROOT/channel"
   if path_exists "$RUNTIME_PREV" && ! rm -rf "$RUNTIME_PREV"; then
     warn "the new runtime is ready, but the old backup remains at $RUNTIME_PREV"
   fi
-  install_tray_autostart "$RUNTIME_CURRENT/faravan-tray" || warn "could not install the tray autostart entry"
-  install_app_launcher "$INSTALL_ROOT/bin/faravan" || warn "could not install the Faravan desktop launcher"
+  install_tray_autostart "$RUNTIME_CURRENT/sparekin-tray" || warn "could not install the tray autostart entry"
+  install_app_launcher "$INSTALL_ROOT/bin/sparekin" || warn "could not install the Faravan desktop launcher"
   install_link_handler "$stub" || warn "could not register the faravan:// link handler"
 }
 
 is_known_faravan_launcher() {
   launcher="$1"
-  grep -Fq "$INSTALL_ROOT/lib/faravan/runtime/bin/node" "$launcher" ||
-    { grep -Fq '"$INSTALL_ROOT/lib/faravan/runtime/bin/node"' "$launcher" &&
-      grep -Fq '"$INSTALL_ROOT/lib/faravan/bin/faravan"' "$launcher"; } ||
-    { grep -Fq "$INSTALL_ROOT/lib/faravan/current" "$launcher" &&
-      grep -Fq 'exec "$T/runtime/bin/node" "$T/bin/faravan"' "$launcher"; } ||
+  grep -Fq "$INSTALL_ROOT/lib/sparekin/runtime/bin/node" "$launcher" ||
+    { grep -Fq '"$INSTALL_ROOT/lib/sparekin/runtime/bin/node"' "$launcher" &&
+      grep -Fq '"$INSTALL_ROOT/lib/sparekin/bin/sparekin"' "$launcher"; } ||
+    { grep -Fq "$INSTALL_ROOT/lib/sparekin/current" "$launcher" &&
+      grep -Fq 'exec "$T/runtime/bin/node" "$T/bin/sparekin"' "$launcher"; } ||
     { grep -Fq "ROOT=\"$INSTALL_ROOT\"" "$launcher" &&
-      grep -Fq 'T="$ROOT/lib/faravan/current"' "$launcher" &&
-      grep -Fq 'exec "$T/runtime/bin/node" "$T/bin/faravan"' "$launcher"; } ||
-    grep -Fq "exec node \"$INSTALL_ROOT/lib/faravan/bin/faravan\"" "$launcher" ||
-    { grep -Fq 'FARAVAN_HOME="$HOME/.faravan-friend-preview"' "$launcher" &&
-      grep -Fq 'exec "$HOME/.local/share/faravan-friend-preview/usr/bin/faravan" "$@"' "$launcher"; }
+      grep -Fq 'T="$ROOT/lib/sparekin/current"' "$launcher" &&
+      grep -Fq 'exec "$T/runtime/bin/node" "$T/bin/sparekin"' "$launcher"; } ||
+    grep -Fq "exec node \"$INSTALL_ROOT/lib/sparekin/bin/sparekin\"" "$launcher" ||
+    { grep -Fq 'SPAREKIN_HOME="$HOME/.sparekin-friend-preview"' "$launcher" &&
+      grep -Fq 'exec "$HOME/.local/share/sparekin-friend-preview/usr/bin/sparekin" "$@"' "$launcher"; }
 }
 
 runtime_failure() {
@@ -461,27 +497,27 @@ runtime_failure() {
 }
 
 installed_package_version() {
-  package_record="$(dpkg-query -W -f='${db:Status-Status}\t${Version}\n' faravan 2>/dev/null || true)"
+  package_record="$(dpkg-query -W -f='${db:Status-Status}\t${Version}\n' sparekin 2>/dev/null || true)"
   printf '%s\n' "$package_record" | awk -F '\t' '$1 == "installed" { print $2; exit }'
 }
 
 installed_package_status() {
-  dpkg-query -W -f='${db:Status-Status}' faravan 2>/dev/null || true
+  dpkg-query -W -f='${db:Status-Status}' sparekin 2>/dev/null || true
 }
 
 restore_previous_package() {
   [ -n "$PREVIOUS_PACKAGE_VERSION" ] || return 1
 
   if command -v apt-get >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1 &&
-    sudo apt-get install -y --reinstall --no-download --allow-downgrades "faravan=$PREVIOUS_PACKAGE_VERSION"; then
+    sudo apt-get install -y --reinstall --no-download --allow-downgrades "sparekin=$PREVIOUS_PACKAGE_VERSION"; then
     [ "$(installed_package_version)" = "$PREVIOUS_PACKAGE_VERSION" ] && return 0
   fi
 
   package_arch=$(dpkg --print-architecture 2>/dev/null || true)
   if [ -n "$package_arch" ] && command -v dpkg-deb >/dev/null 2>&1; then
-    for cached_deb in "$APT_CACHE_DIR"/faravan_*_"$package_arch".deb; do
+    for cached_deb in "$APT_CACHE_DIR"/sparekin_*_"$package_arch".deb; do
       [ -f "$cached_deb" ] || continue
-      [ "$(dpkg-deb -f "$cached_deb" Package 2>/dev/null || true)" = faravan ] || continue
+      [ "$(dpkg-deb -f "$cached_deb" Package 2>/dev/null || true)" = sparekin ] || continue
       [ "$(dpkg-deb -f "$cached_deb" Version 2>/dev/null || true)" = "$PREVIOUS_PACKAGE_VERSION" ] || continue
       [ "$(dpkg-deb -f "$cached_deb" Architecture 2>/dev/null || true)" = "$package_arch" ] || continue
       if sudo dpkg -i "$cached_deb" && [ "$(installed_package_version)" = "$PREVIOUS_PACKAGE_VERSION" ]; then
@@ -511,25 +547,25 @@ recover_failed_deb_install() {
 
   # Remove a failed first package install, but do not purge data that may belong to a prior tarball install.
   if [ -n "$(installed_package_status)" ]; then
-    sudo dpkg --remove faravan >/dev/null 2>&1 ||
+    sudo dpkg --remove sparekin >/dev/null 2>&1 ||
       die "could not remove the incomplete first-time Debian install; user data was not purged and portable fallback was stopped. Resolve the app state, then retry."
   fi
   return 0
 }
 
-# The .deb ships /usr/share/applications/faravan-open-link.desktop. A tarball install registers the
-# faravan:// and legacy faravan:// handlers for this user, so an invitation page can hand the link to the app. Best effort:
+# The .deb ships /usr/share/applications/sparekin-open-link.desktop. A tarball install registers the
+# faravan:// and legacy sparekin:// handlers for this user, so an invitation page can hand the link to the app. Best effort:
 # without it the page still shows the paste steps.
 install_link_handler() {
   faravan_bin="$1"
   apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
   mkdir -p "$apps_dir"
-  desktop="$apps_dir/faravan-open-link.desktop"
+  desktop="$apps_dir/sparekin-open-link.desktop"
   if path_exists "$desktop" && ! grep -Fqx "Exec=$faravan_bin open-link %u" "$desktop"; then
     say "Kept the existing link-handler file at $desktop."
     return 0
   fi
-  desktop_tmp="$(mktemp "$apps_dir/.faravan-open-link.XXXXXX")" || return 1
+  desktop_tmp="$(mktemp "$apps_dir/.sparekin-open-link.XXXXXX")" || return 1
   if ! cat > "$desktop_tmp" <<EOF
 [Desktop Entry]
 Type=Application
@@ -538,14 +574,14 @@ Comment=Open a Faravan invitation link in the app
 Exec=$faravan_bin open-link %u
 Terminal=false
 NoDisplay=true
-MimeType=x-scheme-handler/faravan;x-scheme-handler/faravan;
+MimeType=x-scheme-handler/faravan;x-scheme-handler/sparekin;
 Categories=Network;
 EOF
   then rm -f "$desktop_tmp"; return 1; fi
   chmod 0644 "$desktop_tmp" && mv -fT "$desktop_tmp" "$desktop" || { rm -f "$desktop_tmp"; return 1; }
   if command -v xdg-mime >/dev/null 2>&1; then
-    xdg-mime default faravan-open-link.desktop x-scheme-handler/faravan >/dev/null 2>&1 || true
-    xdg-mime default faravan-open-link.desktop x-scheme-handler/faravan >/dev/null 2>&1 || true
+    xdg-mime default sparekin-open-link.desktop x-scheme-handler/faravan >/dev/null 2>&1 || true
+    xdg-mime default sparekin-open-link.desktop x-scheme-handler/sparekin >/dev/null 2>&1 || true
   fi
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$apps_dir" >/dev/null 2>&1 || true
@@ -557,7 +593,7 @@ install_app_launcher() {
   faravan_bin="$1"
   apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
   mkdir -p "$apps_dir"
-  cat > "$apps_dir/faravan.desktop" <<EOF
+  cat > "$apps_dir/sparekin.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Faravan
@@ -565,9 +601,9 @@ Comment=Open Faravan
 Exec=$faravan_bin
 Terminal=false
 Categories=Utility;Network;
-StartupWMClass=faravan
+StartupWMClass=sparekin
 EOF
-  chmod 0644 "$apps_dir/faravan.desktop"
+  chmod 0644 "$apps_dir/sparekin.desktop"
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$apps_dir" >/dev/null 2>&1 || true
   fi
@@ -586,12 +622,12 @@ install_tray_autostart() {
   fi
   autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
   mkdir -p "$autostart_dir"
-  desktop="$autostart_dir/faravan-tray.desktop"
+  desktop="$autostart_dir/sparekin-tray.desktop"
   if path_exists "$desktop" && ! grep -Fqx "Exec=$tray_bin" "$desktop"; then
     say "Kept the existing autostart file at $desktop."
     return 0
   fi
-  desktop_tmp="$(mktemp "$autostart_dir/.faravan-tray.XXXXXX")" || return 1
+  desktop_tmp="$(mktemp "$autostart_dir/.sparekin-tray.XXXXXX")" || return 1
   if ! cat > "$desktop_tmp" <<EOF
 [Desktop Entry]
 Type=Application
@@ -607,7 +643,7 @@ EOF
   chmod 0644 "$desktop_tmp" && mv -fT "$desktop_tmp" "$desktop" || { rm -f "$desktop_tmp"; return 1; }
   say "Installed the tray autostart entry; the icon returns after you log in."
   # Start it now too, so the user does not have to log out to see it once.
-  if [ -z "${FARAVAN_NO_TRAY_LAUNCH:-}" ] && command -v setsid >/dev/null 2>&1; then
+  if [ -z "${SPAREKIN_NO_TRAY_LAUNCH:-}" ] && command -v setsid >/dev/null 2>&1; then
     setsid "$tray_bin" >/dev/null 2>&1 < /dev/null &
   fi
 }
@@ -742,7 +778,7 @@ Name=$3
 Comment=Lend and borrow coding-agent time with people you trust
 Exec=$1/usr/bin/faravan
 TryExec=$1/usr/bin/faravan
-Icon=$1/usr/lib/faravan/public/v1/icon-512.png
+Icon=$1/usr/lib/sparekin/public/v1/icon-512.png
 Terminal=false
 Categories=Network;
 EOF
@@ -755,7 +791,7 @@ EOF
 
 # The public preview route. The signed feed names the Linux tarball; the whole tree is kept in the channel's own
 # folder under the XDG data home, where the app updates it in place between jobs. A preview never takes the stable
-# faravan command or ~/.local/lib/faravan. An existing install is kept as it is: it updates itself.
+# faravan command or ~/.local/lib/sparekin. An existing install is kept as it is: it updates itself.
 install_preview() {
   case "${XDG_DATA_HOME:-}" in /*) DATA_ROOT="$XDG_DATA_HOME" ;; *) DATA_ROOT="$HOME/.local/share" ;; esac
   plain_path "$DATA_ROOT" || die "Faravan installs into $DATA_ROOT, which has spaces or shell characters in its name; nothing was installed"
@@ -772,19 +808,19 @@ install_preview() {
   # Unpack beside the final folder, so the finished install is one rename on the same disk.
   STAGED_DIR="$(mktemp -d "$DATA_ROOT/.faravan-install.XXXXXX")" || die "could not create a folder in $DATA_ROOT; nothing was installed"
   tar -xzf "$tar_file" -C "$STAGED_DIR" || die "could not unpack Faravan; nothing was installed"
-  identity=$(python3 -I -c "$CHANNEL_CHECK_PY" "$STAGED_DIR/usr/lib/faravan/channel.json" "$channel" 2>&1) ||
+  identity=$(python3 -I -c "$CHANNEL_CHECK_PY" "$STAGED_DIR/usr/lib/sparekin/channel.json" "$channel" 2>&1) ||
     die "$identity; nothing was installed"
   prefix="$(printf '%s\n' "$identity" | sed -n 1p)"
   name="$(printf '%s\n' "$identity" | sed -n 2p)"
   target="$DATA_ROOT/$prefix"
   fresh=""
   if path_exists "$target"; then
-    grep -Fqx tarball "$target/usr/lib/faravan/.installed-via" 2>/dev/null ||
+    grep -Fqx tarball "$target/usr/lib/sparekin/.installed-via" 2>/dev/null ||
       die "$target already exists and is not a Faravan install; move it, then run this again"
     say "Faravan is already installed in $target; it updates itself."
   else
     # The app must be able to start on this computer, not just unpack: --readiness runs its device code in a throwaway home.
-    if ! readiness=$("$STAGED_DIR/usr/lib/faravan/runtime/bin/node" "$STAGED_DIR/usr/lib/faravan/bin/faravan" --readiness 2>&1); then
+    if ! readiness=$("$STAGED_DIR/usr/lib/sparekin/runtime/bin/node" "$STAGED_DIR/usr/lib/sparekin/bin/sparekin" --readiness 2>&1); then
       [ -z "$readiness" ] || warn "$readiness"
       die "Faravan could not start on this computer; nothing was installed"
     fi
@@ -807,7 +843,7 @@ install_preview() {
     # Preserve the retained-install error path above; only report success here.
     if [ -n "$fresh" ]; then
       say "Installed Faravan in $target."
-      record_install_run ok "$target/usr/lib/faravan"
+      record_install_run ok "$target/usr/lib/sparekin"
     fi
   else
     say "Faravan files and menu entry are installed in $target; first open has not been verified."
@@ -832,13 +868,13 @@ case "$CHANNEL" in
     install_preview
     exit 0 ;;
   stable) [ "$os" = Linux ] || die "the stable route installs Faravan on Linux only" ;;
-  *) die "FARAVAN_CHANNEL must be preview or stable" ;;
+  *) die "SPAREKIN_CHANNEL must be preview or stable" ;;
 esac
 
 TMP_DIR="$(mktemp -d)"
 PREVIOUS_PACKAGE_VERSION="$(installed_package_version)"
-deb_url="$(asset_url '_amd64.deb' 'faravan_amd64.deb' || true)"
-tar_url="$(asset_url '_linux_amd64.tar.gz' 'faravan_linux_amd64.tar.gz' || true)"
+deb_url="$(asset_url '_amd64.deb' 'sparekin_amd64.deb' || true)"
+tar_url="$(asset_url '_linux_amd64.tar.gz' 'sparekin_linux_amd64.tar.gz' || true)"
 
 # Adds the Faravan apt repository and installs from it. Returns 1, having
 # changed nothing that outlives the call, when it cannot be done safely.
@@ -846,8 +882,8 @@ install_via_apt() {
   command -v apt-get >/dev/null 2>&1 && command -v gpg >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1 || return 1
   case "$APT_KEY_FPR" in REPLACE_WITH_*) return 1 ;; esac
   curl -fsI "$APT_BASE/dists/stable/InRelease" --max-filesize "$MAX_DOWNLOAD_BYTES" >/dev/null 2>&1 || return 1
-  keyring="$TMP_DIR/faravan-archive-keyring.gpg"
-  download "$APT_BASE/faravan-archive-keyring.gpg" "$keyring" || return 1
+  keyring="$TMP_DIR/sparekin-archive-keyring.gpg"
+  download "$APT_BASE/sparekin-archive-keyring.gpg" "$keyring" || return 1
   # A scratch GnuPG home: reading the key must not touch the user's keyring.
   gnupg_home="$TMP_DIR/gnupg"
   GNUPG_HOME="$gnupg_home"
@@ -871,7 +907,7 @@ install_via_apt() {
     return 1
   fi
   # Install only the pinned key, exported by fingerprint from the scratch keyring.
-  pinned_keyring="$TMP_DIR/faravan-archive-pinned.gpg"
+  pinned_keyring="$TMP_DIR/sparekin-archive-pinned.gpg"
   if ! { gpg --batch --homedir "$gnupg_home" --import "$keyring" >/dev/null 2>&1 &&
     gpg --batch --homedir "$gnupg_home" --export "$actual" > "$pinned_keyring" 2>/dev/null && [ -s "$pinned_keyring" ]; }; then
     warn "could not export the Faravan apt key; not using the apt repository"
@@ -881,8 +917,8 @@ install_via_apt() {
   say "This install step needs administrator permission; your system may ask for your password."
   keyring_existed=no
   sources_existed=no
-  keyring_backup="$TMP_DIR/faravan-keyring.before"
-  sources_backup="$TMP_DIR/faravan-sources.before"
+  keyring_backup="$TMP_DIR/sparekin-keyring.before"
+  sources_backup="$TMP_DIR/sparekin-sources.before"
   [ ! -e "$APT_KEYRING" ] || keyring_existed=yes
   [ ! -e "$APT_SOURCES" ] || sources_existed=yes
   if [ "$keyring_existed" = yes ]; then sudo cp -p "$APT_KEYRING" "$keyring_backup" || return 1; fi
@@ -890,7 +926,7 @@ install_via_apt() {
   if sudo install -D -m 0644 "$pinned_keyring" "$APT_KEYRING" &&
     printf 'Types: deb\nURIs: %s\nSuites: stable\nComponents: main\nSigned-By: %s\n' "$APT_BASE" "$APT_KEYRING" |
       sudo tee "$APT_SOURCES" >/dev/null &&
-    sudo apt-get update && sudo apt-get install -y faravan; then
+    sudo apt-get update && sudo apt-get install -y sparekin; then
     return 0
   fi
   warn "could not install from the apt repository; removing it again"
@@ -905,8 +941,8 @@ install_via_apt() {
 
 remove_owned_portable_faravan() {
   removed=no
-  if path_exists "$INSTALL_ROOT/bin/faravan" && is_known_faravan_launcher "$INSTALL_ROOT/bin/faravan"; then
-    rm -f "$INSTALL_ROOT/bin/faravan"
+  if path_exists "$INSTALL_ROOT/bin/sparekin" && is_known_faravan_launcher "$INSTALL_ROOT/bin/sparekin"; then
+    rm -f "$INSTALL_ROOT/bin/sparekin"
     removed=yes
   fi
   if path_exists "$INSTALL_ROOT/bin/faravan" &&
@@ -914,20 +950,20 @@ remove_owned_portable_faravan() {
     rm -f "$INSTALL_ROOT/bin/faravan"
     removed=yes
   fi
-  if [ "$removed" = yes ] && [ -f "$INSTALL_ROOT/lib/faravan/.installed-via" ] &&
-    grep -Fqx 'tarball' "$INSTALL_ROOT/lib/faravan/.installed-via"; then
-    autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/faravan-tray.desktop"
-    handler="${XDG_DATA_HOME:-$HOME/.local/share}/applications/faravan-open-link.desktop"
-    if [ -f "$autostart" ] && grep -Fqx "Exec=$INSTALL_ROOT/lib/faravan/faravan-tray" "$autostart"; then
+  if [ "$removed" = yes ] && [ -f "$INSTALL_ROOT/lib/sparekin/.installed-via" ] &&
+    grep -Fqx 'tarball' "$INSTALL_ROOT/lib/sparekin/.installed-via"; then
+    autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sparekin-tray.desktop"
+    handler="${XDG_DATA_HOME:-$HOME/.local/share}/applications/sparekin-open-link.desktop"
+    if [ -f "$autostart" ] && grep -Fqx "Exec=$INSTALL_ROOT/lib/sparekin/sparekin-tray" "$autostart"; then
       rm -f "$autostart"
     fi
-    if [ -f "$handler" ] && grep -Fqx "Exec=$INSTALL_ROOT/bin/faravan open-link %u" "$handler"; then
+    if [ -f "$handler" ] && grep -Fqx "Exec=$INSTALL_ROOT/bin/sparekin open-link %u" "$handler"; then
       rm -f "$handler"
     fi
-    rm -rf "$INSTALL_ROOT/lib/faravan"
+    rm -rf "$INSTALL_ROOT/lib/sparekin"
   fi
   if [ "$removed" = yes ]; then
-    say "Removed the owned portable launchers and runtime; the package now provides faravan."
+    say "Removed the owned portable launchers and runtime; the package now provides sparekin and faravan."
   fi
 }
 
@@ -936,16 +972,16 @@ if install_via_apt; then
   remove_owned_portable_faravan
   say "Installed from the apt repository. 'sudo apt upgrade' will keep Faravan current."
 elif [ -n "$deb_url" ] && command -v dpkg >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1; then
-  deb_file="$TMP_DIR/faravan.deb"
+  deb_file="$TMP_DIR/sparekin.deb"
   say "Installing the Debian package..."
   say "This install step needs administrator permission; your system may ask for your password."
   download "$deb_url" "$deb_file" || die "could not download the Debian package"
   verify_release_file deb "$deb_file" "$deb_url"
   # dpkg runs as root, and this user can write the download. Install a root-owned copy, and check that copy too.
-  ROOT_DEB_DIR="$(sudo env -u TMPDIR mktemp -d /tmp/faravan.XXXXXX)" || die "could not create a root-owned directory for the Debian package; nothing was installed"
-  root_deb="$ROOT_DEB_DIR/faravan.deb"
+  ROOT_DEB_DIR="$(sudo env -u TMPDIR mktemp -d /tmp/sparekin.XXXXXX)" || die "could not create a root-owned directory for the Debian package; nothing was installed"
+  root_deb="$ROOT_DEB_DIR/sparekin.deb"
   sudo install -m 0644 -o root "$deb_file" "$root_deb" || die "could not copy the Debian package into a root-owned directory; nothing was installed"
-  if [ "${FARAVAN_ALLOW_UNVERIFIED:-}" != 1 ]; then check_release_file deb "$root_deb" sudo; fi
+  if [ "${SPAREKIN_ALLOW_UNVERIFIED:-}" != 1 ]; then check_release_file deb "$root_deb" sudo; fi
   if sudo dpkg -i "$root_deb"; then
     remove_owned_portable_faravan
     say "Installed the Debian package."

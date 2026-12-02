@@ -1,4 +1,4 @@
-// faravan-notify: shows one Faravan request notification with the action
+// sparekin-notify: shows one Faravan request notification with the action
 // Review, waits for the answer and prints "review" or
 // nothing (a dismissal or timeout). Borrower body clicks print "review" when
 // --open-on-click is present. The tray runs it and

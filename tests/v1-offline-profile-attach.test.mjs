@@ -21,7 +21,7 @@ const cases=[
   {name:'unpublished preparation after interrupted profile state write',staleProfile:true,publish:false},
 ];
 for(const {name,lanMode=false,ageDays=0,interrupted=false,queued=false,staleProfile=false,publish=true} of cases)test('offline profile attachment: '+name,async t=>{
-  const home=await mkdtemp(join(tmpdir(),'faravan-offline-profile-attach-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-offline-profile-attach-'));
   let seconds=Math.floor(Date.now()/1000);const clock=()=>seconds;
   let handler,store;
   const server=createServer((request,response)=>{

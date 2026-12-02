@@ -80,9 +80,9 @@ test('Mac data and all display routes leave consecutive preparation steps respon
   t.after(()=>{delete globalThis.__macUiReads;});
   const jobsAt=performance.now(),rows=await api(app,'/api/jobs'),jobsMs=performance.now()-jobsAt,jobsReads={...reads};
   assert.equal(rows.length,12);reads={};
-  const oldHome=process.env.FARAVAN_SBX_HOME,oldScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=join(f.root,'sbx');process.env.FARAVAN_SCRATCH_ROOT=join(f.root,'scratch');
-  t.after(()=>{if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldScratch;});
+  const oldHome=process.env.SPAREKIN_SBX_HOME,oldScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SBX_HOME=join(f.root,'sbx');process.env.SPAREKIN_SCRATCH_ROOT=join(f.root,'scratch');
+  t.after(()=>{if(oldHome===undefined)delete process.env.SPAREKIN_SBX_HOME;else process.env.SPAREKIN_SBX_HOME=oldHome;if(oldScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldScratch;});
   const policy=createSbxPolicy(),stub=sbxRunner(policy),active=new Set(),delays=[],steps=[];
   const backend=new DockerSbxBackend({home:join(f.root,'backend'),hostDisk:{free:async()=>({free:64*1024**3})},storage:{available:async()=>false,supported:async()=>false,release:async()=>{}},runCommand:async(args,options)=>{
     steps.push({at:performance.now(),command:args[0]});
@@ -97,7 +97,7 @@ test('Mac data and all display routes leave consecutive preparation steps respon
   const poll=(run,ms)=>{if(before){run();const id=setInterval(run,ms);return()=>clearInterval(id);}return visibleInterval(run,ms,{document});};
   const resources=['home','readiness','circles','agents','devices','approvals','activity','jobs','updates'];
   const streamStop=new AbortController();
-  const stream=await fetch(app.origin+'/api/events',{headers:{'x-faravan-session-token':app.token},signal:streamStop.signal});
+  const stream=await fetch(app.origin+'/api/events',{headers:{'x-sparekin-session-token':app.token},signal:streamStop.signal});
   const drain=stream.body.pipeTo(new WritableStream({write(){}})).catch(()=>{});
   t.after(async()=>{streamStop.abort();await drain;});
   const elu=performance.eventLoopUtilization(),started=performance.now();

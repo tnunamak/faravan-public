@@ -9,7 +9,7 @@ import {createMacAutostart, launchAgentPlist} from '../lib/v1/autostart.mjs';
 async function fixture(t) {
   const userHome=await mkdtemp(join(tmpdir(),'spk-login-'));
   t.after(()=>rm(userHome,{recursive:true,force:true}));
-  const launcher=join(userHome,'Apps & Tools','Faravan.app/Contents/MacOS/faravan-launch');
+  const launcher=join(userHome,'Apps & Tools','Faravan.app/Contents/MacOS/sparekin-launch');
   await mkdir(join(launcher,'..'),{recursive:true});await writeFile(launcher,'executable',{mode:0o755});
   const calls=[];let loaded=false;
   const options={environment:{},platform:'darwin',userHome,uid:501,launcher,run:async (cmd,args)=>{calls.push([cmd,...args]);
@@ -24,23 +24,23 @@ test('login is opt-in, uses GUI launchd, escapes paths and keeps Quit quit',asyn
   assert.equal((await f.agent.status()).enabled,false);assert.deepEqual(f.calls,[]);
   const view=await f.agent.setEnabled(true);
   assert.equal(view.enabled,true);
-  const xml=await readFile(join(f.userHome,'Library/LaunchAgents/com.faravan.agent.plist'),'utf8');
+  const xml=await readFile(join(f.userHome,'Library/LaunchAgents/com.sparekin.agent.plist'),'utf8');
   assert.match(xml,/Apps &amp; Tools/);assert.match(xml,/<string>--background<\/string>/);
   assert.match(xml,/<key>RunAtLoad<\/key><true\/>/);assert.match(xml,/<key>KeepAlive<\/key><dict><key>SuccessfulExit<\/key><false\/>/);
   assert.match(xml,/<string>\/dev\/null<\/string>/);
   assert.ok(f.calls.some(c=>c[1]==='bootstrap'&&c[2]==='gui/501'));
   await f.agent.setEnabled(false);
-  assert.ok(f.calls.some(c=>c[1]==='disable'&&c[2]==='gui/501/com.faravan.agent'));
+  assert.ok(f.calls.some(c=>c[1]==='disable'&&c[2]==='gui/501/com.sparekin.agent'));
   assert.equal(f.calls.at(-1)[1],'disable','off does not terminate the running app');
   assert.equal((await f.agent.status()).enabled,false);
 });
 test('preview login item uses its channel LaunchAgent label', async t => {
-  const f = await fixture(t), channel = { launchAgentLabel: 'com.faravan.preview.canary.agent' };
+  const f = await fixture(t), channel = { launchAgentLabel: 'com.sparekin.preview.canary.agent' };
   const preview = createMacAutostart({ ...f.options, channel });
   await preview.setEnabled(true);
-  const plist = join(f.userHome, 'Library/LaunchAgents/com.faravan.preview.canary.agent.plist');
-  assert.match(await readFile(plist, 'utf8'), /<string>com\.faravan\.preview\.canary\.agent<\/string>/);
-  assert.ok(f.calls.some(call => call.at(-1) === 'gui/501/com.faravan.preview.canary.agent'));
+  const plist = join(f.userHome, 'Library/LaunchAgents/com.sparekin.preview.canary.agent.plist');
+  assert.match(await readFile(plist, 'utf8'), /<string>com\.sparekin\.preview\.canary\.agent<\/string>/);
+  assert.ok(f.calls.some(call => call.at(-1) === 'gui/501/com.sparekin.preview.canary.agent'));
 });
 test('relocation is reported and enable repairs the absolute path',async t=>{
   const f=await fixture(t);await f.agent.setEnabled(true);
@@ -49,14 +49,14 @@ test('relocation is reported and enable repairs the absolute path',async t=>{
   const agent=createMacAutostart({...f.options,launcher:moved});
   assert.equal((await agent.status()).needsRepair,true);
   await agent.setEnabled(true);assert.equal((await agent.status()).needsRepair,false);
-  assert.match(await readFile(join(f.userHome,'Library/LaunchAgents/com.faravan.agent.plist'),'utf8'),/Moved Apps/);
+  assert.match(await readFile(join(f.userHome,'Library/LaunchAgents/com.sparekin.agent.plist'),'utf8'),/Moved Apps/);
 });
 test('missing installed app cannot register a stale login item; off can always disable one',async t=>{
   const f=await fixture(t);await f.agent.setEnabled(true);await rm(f.launcher);
   const view=await f.agent.status();assert.equal(view.available,false);
   await assert.rejects(f.agent.setEnabled(true),/installed Faravan.app/);
   await f.agent.setEnabled(false);assert.equal((await f.agent.status()).enabled,false);
-  assert.match(await readFile(join(f.userHome,'Library/LaunchAgents/com.faravan.agent.plist'),'utf8'),/<key>Disabled<\/key><true\/>/);
+  assert.match(await readFile(join(f.userHome,'Library/LaunchAgents/com.sparekin.agent.plist'),'utf8'),/<key>Disabled<\/key><true\/>/);
 });
 test('failed bootstrap rolls back file and does not report enabled',async t=>{
   const f=await fixture(t);
@@ -109,7 +109,7 @@ test('a disabled login item stays off after moving the app',async t=>{
 });
 test('repairing an existing loaded login item never bootouts its own app',async t=>{
   const f=await fixture(t);await f.agent.setEnabled(true);
-  const plist=join(f.userHome,'Library/LaunchAgents/com.faravan.agent.plist');
+  const plist=join(f.userHome,'Library/LaunchAgents/com.sparekin.agent.plist');
   await writeFile(plist,(await readFile(plist,'utf8')).replace('<dict>','<dict><!-- previous template -->'));
   const before=f.calls.length;await f.agent.setEnabled(true);
   assert.ok(!f.calls.slice(before).some(c=>c[1]==='bootout'||c[1]==='bootstrap'));
@@ -117,7 +117,7 @@ test('repairing an existing loaded login item never bootouts its own app',async 
 });
 test('translocated apps cannot register a temporary login path',async t=>{
   const f=await fixture(t);
-  const launcher=join(f.userHome,'AppTranslocation/random/Faravan.app/Contents/MacOS/faravan-launch');
+  const launcher=join(f.userHome,'AppTranslocation/random/Faravan.app/Contents/MacOS/sparekin-launch');
   await mkdir(join(launcher,'..'),{recursive:true});await writeFile(launcher,'x',{mode:0o755});
   const agent=createMacAutostart({...f.options,launcher});
   assert.equal((await agent.status()).available,false);
@@ -134,7 +134,7 @@ test('failed re-enable restores both the disabled plist and the launchd choice',
 });
 
 test('profile plist carries only explicit selectors and leaves defaults alone',()=>{
-  const launcher='/Applications/Faravan.app/Contents/MacOS/faravan-launch';
+  const launcher='/Applications/Faravan.app/Contents/MacOS/sparekin-launch';
   assert.doesNotMatch(launchAgentPlist(launcher,'test.profile',{}),/EnvironmentVariables/);
   assert.doesNotMatch(launchAgentPlist(launcher,'test.profile',{FARAVAN_HOME:'',CODEX_HOME:'',CLAUDE_CONFIG_DIR:''}),/EnvironmentVariables/);
   const environment={FARAVAN_HOME:'/owned/faravan',CODEX_HOME:'/owned/codex',CLAUDE_CONFIG_DIR:"/owned/claude's <&> profile"};
@@ -157,7 +157,7 @@ test('selected profile participates in login status and repair without replacing
   assert.equal((await agent.status()).needsRepair,true);
   const before=f.calls.length;
   await agent.setEnabled(true);
-  const plist=await readFile(join(f.userHome,'Library/LaunchAgents/com.faravan.agent.plist'),'utf8');
+  const plist=await readFile(join(f.userHome,'Library/LaunchAgents/com.sparekin.agent.plist'),'utf8');
   for(const key of ['FARAVAN_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR']){
     assert.ok(plist.includes('<key>'+key+'</key><string>'+environment[key]+'</string>'));
   }

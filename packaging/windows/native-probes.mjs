@@ -112,7 +112,7 @@ try {
     fs.writeFileSync(paths.config, JSON.stringify({...config, keep_awake:false, circle_id:circle.id,
       root_fingerprint:circle.pinnedRootFingerprint, v1_origin:circle.origin,
       provisioning_path:circle.provisioningPath, reachability:{kind:'url', publicUrl:circle.origin}}));
-    const coordinator = child([join(appRoot, 'bin', 'faravan-coordinator'), '--host-config', paths.config]);
+    const coordinator = child([join(appRoot, 'bin', 'sparekin-coordinator'), '--host-config', paths.config]);
     await until(() => {
       assert.equal(coordinator.process.exitCode, null, 'Coordinator exited; codes=' + coordinator.errorCodes());
       try { return JSON.parse(fs.readFileSync(config.status_path, 'utf8')).status === 'listening'; }
@@ -138,7 +138,7 @@ try {
       assert.ok(Number.isInteger(discovery.pid) && discovery.pid > 0);
       process.kill(discovery.pid, 0);
       const response = await fetch('http://127.0.0.1:' + discovery.port + '/api/status', {
-        headers:{'x-faravan-session-token':discovery.token},
+        headers:{'x-faravan-session-token':discovery.token, 'x-sparekin-session-token':discovery.token},
         signal:AbortSignal.timeout(10000), redirect:'error',
       });
       assert.equal(response.status, 200);

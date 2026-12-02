@@ -23,8 +23,8 @@ async function report(page){
  await page.route('**/api/jobs',r=>r.fulfill({json:[job]}));
  await page.route('**/api/jobs/**',r=>{
   const path=new URL(r.request().url()).pathname;
-  if(path.endsWith('/changes'))return r.fulfill({json:{format:'message',message:{url:'/api/jobs/x/message',markdown},files:[{path:'faravan-output/report.md',bytes:markdown.length,url:'/api/jobs/x/file'},{path:'faravan-output/plant-notes.csv',bytes:31,text:'Plant,Soil\nSedge,Moist',url:'/api/jobs/x/file'}],receipt:{candidate_format:'tree',harness:'claude-code-subscription'}}});
-  if(path.endsWith('/transcript'))return r.fulfill({json:{text:JSON.stringify({type:'result',result:'Research is in faravan-output/report.md.'})}});
+  if(path.endsWith('/changes'))return r.fulfill({json:{format:'message',message:{url:'/api/jobs/x/message',markdown},files:[{path:'sparekin-output/report.md',bytes:markdown.length,url:'/api/jobs/x/file'},{path:'sparekin-output/plant-notes.csv',bytes:31,text:'Plant,Soil\nSedge,Moist',url:'/api/jobs/x/file'}],receipt:{candidate_format:'tree',harness:'claude-code-subscription'}}});
+  if(path.endsWith('/transcript'))return r.fulfill({json:{text:JSON.stringify({type:'result',result:'Research is in sparekin-output/report.md.'})}});
   if(path.endsWith('/receipt'))return r.fulfill({json:{receipt:{candidate_format:'tree',harness:'claude-code-subscription'}}});
   if(path.endsWith('/retention'))return r.fulfill({json:{}});
   if(path.endsWith('/message') || path.endsWith('/file'))return r.fulfill({body:markdown,headers:{'content-disposition':'attachment; filename="message.md"'}});
@@ -131,7 +131,7 @@ test('download-only files keep the final message and whole-file download action'
 for(const sourceKind of ['none','folder'])test(`${sourceKind} result follow-up restores its source, enables Send and keeps the parent link`,async({page})=>{
  await report(page);
  const followup={parentJob:digest,parentResult:'sha256:'+'d'.repeat(64)};
- const base=sourceKind==='none'?{path:'',branch:'',commit:''}:{path:'/saved/does-not-need-to-exist',branch:'faravan/result',commit:'a'.repeat(40)};
+ const base=sourceKind==='none'?{path:'',branch:'',commit:''}:{path:'/saved/does-not-need-to-exist',branch:'sparekin/result',commit:'a'.repeat(40)};
  await page.route('**/api/jobs/**/continuation?*',r=>r.fulfill({json:{...followup,base,sourceKind,handoff:{scan:{status:'withheld'}}}}));
  await page.reload();
  await page.locator('.result-rail').getByRole('button',{name:'Send a follow-up job',exact:true}).click();

@@ -32,12 +32,12 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const [version,archive,url,homepage,out,...extra]=process.argv.slice(2);
   if(!out||extra.length)throw new Error('Usage: render.mjs VERSION ARCHIVE PUBLIC_HTTPS_URL PUBLIC_HOMEPAGE OUTPUT_TAP');
   const source=fileURLToPath(new URL('.',import.meta.url));
-  const template=await readFile(join(source,'Casks/faravan.rb.in'),'utf8');
+  const template=await readFile(join(source,'Casks/sparekin.rb.in'),'utf8');
   const sha256=createHash('sha256').update(await readFile(archive)).digest('hex');
   const cask=renderCask(template,{version,sha256,url,homepage});
   await mkdir(join(out,'Casks'),{recursive:true});
   await mkdir(join(out,'.github/workflows'),{recursive:true});
-  await writeFile(join(out,'Casks/faravan.rb'),cask,{flag:'wx'});
+  await writeFile(join(out,'Casks/sparekin.rb'),cask,{flag:'wx'});
   await cp(join(source,'.github/workflows/test.yml'),join(out,'.github/workflows/test.yml'));
   process.stdout.write('Prepared unpublished cask with SHA-256 '+sha256+'\n');
 }

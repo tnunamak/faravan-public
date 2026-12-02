@@ -40,7 +40,7 @@ const SCREENS = {
   'appearance': {hash: '#/you/appearance'},
   'notifications': {hash: '#/you/notifications'},
   'updates': {hash: '#/you/updates', fixtures: async page => {
-    await page.route('**/api/updates', route => route.fulfill({json: {owner: 'faravan', state: 'available', currentVersion: '1.0.0', candidate: '1.1.0',
+    await page.route('**/api/updates', route => route.fulfill({json: {owner: 'sparekin', state: 'available', currentVersion: '1.0.0', candidate: '1.1.0',
       checkedAt: new Date(now - 3600000).toISOString(), nextCheckAt: new Date(now + 5 * 3600000).toISOString(), notes: ['Keep your browser signed in after a restart'], automatic: true}}));
   }},
   'phone-off': {hash: '#/you/phone', fixtures: phone(off)},

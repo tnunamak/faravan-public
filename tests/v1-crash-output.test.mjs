@@ -36,10 +36,10 @@ for(const boundary of ['sandbox-removed','completion-committed','legacy-spool'])
     await crashProcess(t,worker,[f.root,'recovered','app-recover'],'recovered');
     const view=await f.owner.getJob(f.jobDigest);
     const transcript=Buffer.from(await f.owner.fetchTranscript(f.jobDigest,{attempt:view.current_attempt})).toString();
-    const context=transcript.split('\n').filter(Boolean).map(line=>JSON.parse(line)).find(row=>row.type==='faravan.job_context');
+    const context=transcript.split('\n').filter(Boolean).map(line=>JSON.parse(line)).find(row=>row.type==='sparekin.job_context');
     assert.ok(context,'verified transcript contains framing context');
     assert.equal(context.workspace_path,boundary==='legacy-spool'?'/workspace':'/workspace/repo');
-    assert.doesNotMatch(transcript,/faravan-lender-offline-|\/home\/|\/tmp\/|\/synthetic\/private/);
+    assert.doesNotMatch(transcript,/sparekin-lender-offline-|\/home\/|\/tmp\/|\/synthetic\/private/);
     assert.equal(transcript.includes(f.root),false);
     assert.equal(readFileSync(join(f.root,'executions'),'utf8'),'run\n');
   });

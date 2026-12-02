@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let timer = null, flash = null;
 const friction = createFriction({send: records => call('/phone/api/telemetry', {method: 'POST', body: {records}})});
-const PAIRED = 'faravan.phone.paired'; // a flag, never a credential: the session is an HttpOnly cookie
+const PAIRED = 'sparekin.phone.paired'; // a flag, never a credential: the session is an HttpOnly cookie
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);

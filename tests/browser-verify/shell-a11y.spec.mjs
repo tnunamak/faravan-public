@@ -135,7 +135,7 @@ test('theme: Dark is kept across a reload, System removes the override', async (
   expect(bg).toBe('rgb(17, 18, 22)');
   await page.getByRole('group', {name: 'Theme'}).getByRole('button', {name: 'System'}).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
-  expect(await page.evaluate(() => localStorage.getItem('faravan-theme'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('sparekin-theme'))).toBeNull();
 });
 
 test('session lost: Home and the computer chip stop saying Loading or Checking', async ({page}) => {

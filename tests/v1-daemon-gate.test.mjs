@@ -89,7 +89,7 @@ function fakeBackend() {
   return {log, gates,
     lenderCapabilities: async () => ({available: true, backend_id: 'docker-sbx', version: 'test'}),
     prepare: async () => { log.push('prepare'); await gates.prepare.promise; return {job_id: 'probe', sandbox_id: 'sbx-probe'}; },
-    start: async (_handle, {onLog} = {}) => { log.push('start'); onLog?.({stream: 'stdout', chunk: Buffer.from('{"faravan_probe":1}\n')}); return {code: 0}; },
+    start: async (_handle, {onLog} = {}) => { log.push('start'); onLog?.({stream: 'stdout', chunk: Buffer.from('{"sparekin_probe":1}\n')}); return {code: 0}; },
     requestStop: async () => ({delivered: true, fallback: null}),
     destroy: async () => { log.push('destroy'); await gates.destroy.promise; return {removed: true}; }};
 }

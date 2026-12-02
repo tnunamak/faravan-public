@@ -16,17 +16,17 @@ import {lenderFixture,until} from './helpers/v1-lender-fixture.mjs';
 // names no account, so its inventory runs on the host default runtime for the current HOME; a lender with one
 // account must be able to clear its own older record after an upgrade.
 let root,oldHome,oldScratch;
-beforeEach(async()=>{root=await mkdtemp('/tmp/lh-');oldHome=process.env.FARAVAN_HOME;oldScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_HOME=root;process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');seedSandboxOwner();});
+beforeEach(async()=>{root=await mkdtemp('/tmp/lh-');oldHome=process.env.FARAVAN_HOME;oldScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_HOME=root;process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');seedSandboxOwner();});
 afterEach(async()=>{if(oldHome===undefined)delete process.env.FARAVAN_HOME;else process.env.FARAVAN_HOME=oldHome;
-  if(oldScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldScratch;await rm(root,{recursive:true,force:true});});
+  if(oldScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldScratch;await rm(root,{recursive:true,force:true});});
 
 async function fixture({listing=[],ls,references=[],complete=true,pendingHome,migration=null,onScan,runtimeBound=true}={}) {
   const jobId='legacy-job',name=legacySandboxNameFor(jobId),directory=join(root,'v1'),journal=join(directory,'sandbox-cleanup');
   const scratch=join(root,'scratch','wf-job-'+name+'-'+randomUUID().slice(0,6));
   await mkdir(scratch,{recursive:true});await mkdir(journal,{recursive:true});
   const id=randomUUID();
-  const binding=runtimeBound?{sbx_runtime:describeSbxRuntime(hostDefaultSbxRuntime({binary:process.env.FARAVAN_SBX_BIN??process.execPath,env:{...process.env,HOME:_internal.sbxHome()},profileHome:root,ownerScope:sandboxOwnerScope()}))}:{};
+  const binding=runtimeBound?{sbx_runtime:describeSbxRuntime(hostDefaultSbxRuntime({binary:process.env.SPAREKIN_SBX_BIN??process.execPath,env:{...process.env,HOME:_internal.sbxHome()},profileHome:root,ownerScope:sandboxOwnerScope()}))}:{};
   await writeFile(join(journal,id+'.json'),JSON.stringify({...binding,version:1,_cleanupId:id,job_id:jobId,sandbox_id:name,scratch_dir:scratch,
     compute_stopped:false,data_cleanup:'owned',policy_cleanup:'owned',...(pendingHome?{sbx_home:pendingHome}:{})}));
   const calls=[];

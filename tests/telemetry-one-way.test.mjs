@@ -218,7 +218,7 @@ test('the graph scan sees the modules the rule is about (the check is not vacuou
   for (const name of ['lib/docker-backend.mjs', 'lib/v1/admission.mjs', 'lib/v1/lender.mjs', 'lib/v1/lending-pool.mjs', 'lib/v1/lending-manager.mjs', 'lib/v1/lending-policy.mjs']) assert.ok(lending.includes(name), `${name} is in the scan`);
   assert.ok([...GRAPH.keys()].filter(isTelemetry).length >= 10, 'the telemetry modules are in the scan');
   const importers = [...GRAPH].filter(([file, targets]) => !isTelemetry(file) && [...targets].some(isTelemetry)).map(([file]) => rel(file));
-  assert.ok(importers.includes('lib/v1/app.mjs') && importers.includes('bin/faravan'), `known importers found: ${importers}`);
+  assert.ok(importers.includes('lib/v1/app.mjs') && importers.includes('bin/sparekin'), `known importers found: ${importers}`);
 });
 
 test('the lending data modules telemetry may import import nothing', () => {
@@ -246,7 +246,7 @@ test('no module under lib/v1/telemetry/ imports a lender, lending, admission or 
   for (const [file, targets] of GRAPH) {
     if (!isTelemetry(file)) continue;
     for (const target of targets) if (isLending(target)) direct.push(`${rel(file)} imports ${rel(target)}`);
-    if (basename(file) === 'cli.mjs') continue; // the `faravan telemetry` command talks to the app through the ops client, which reaches the registry
+    if (basename(file) === 'cli.mjs') continue; // the `sparekin telemetry` command talks to the app through the ops client, which reaches the registry
     const path = reaches(file, isLending);
     if (path) transitive.push(path.join(' -> '));
   }
@@ -352,7 +352,7 @@ async function appJourney(t, {broken}) {
   const x = await telemetryApp(t, {level: null, extra: {telemetry: tele.tel, autostart: failingAutostart}});
   const seen = [];
   const call = async (method, path, body, status, {compareBody = true} = {}) => {
-    const response = await fetch(x.app.origin + path, {method, headers: {'x-faravan-session-token': x.app.token, 'content-type': 'application/json'}, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
+    const response = await fetch(x.app.origin + path, {method, headers: {'x-sparekin-session-token': x.app.token, 'content-type': 'application/json'}, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
     const text = await response.text();
     seen.push([method, path, response.status, compareBody ? text : '(not compared: readiness is still settling)']);
     if (status !== undefined) assert.equal(response.status, status, `${method} ${path}`);

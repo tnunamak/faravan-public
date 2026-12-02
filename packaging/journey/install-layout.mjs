@@ -3,11 +3,11 @@ import {join, resolve} from 'node:path';
 import {installedDataHome} from './evidence.mjs';
 
 export function resolveInstallLayout(env, home) {
-  const preview = Boolean(env.FARAVAN_INSTALL_ROOT);
-  const installRoot = preview ? resolve(env.FARAVAN_INSTALL_ROOT) : join(home, '.local', 'lib', 'faravan');
+  const preview = Boolean(env.SPAREKIN_INSTALL_ROOT);
+  const installRoot = preview ? resolve(env.SPAREKIN_INSTALL_ROOT) : join(home, '.local', 'lib', 'sparekin');
   return {
     installRoot,
-    nodeBin: preview && env.FARAVAN_NODE_BIN ? resolve(env.FARAVAN_NODE_BIN) : join(installRoot, 'runtime/bin/node'),
+    nodeBin: preview && env.SPAREKIN_NODE_BIN ? resolve(env.SPAREKIN_NODE_BIN) : join(installRoot, 'runtime/bin/node'),
     channelFile: preview ? join(installRoot, 'channel.json') : join(home, '.local', 'channel'),
     appModule: join(installRoot, 'lib/v1/app.mjs'),
   };
@@ -16,7 +16,7 @@ export function resolveInstallLayout(env, home) {
 // Where the installed app keeps its data: the installer names it in the channel marker (data_home), and a public build
 // names ~/.local/share/Faravan, not ~/.faravan. A preview install keeps its data at ~/.faravan.
 export function installedAppDataHome(env, home) {
-  if (env.FARAVAN_INSTALL_ROOT) return join(home, '.faravan');
+  if (env.SPAREKIN_INSTALL_ROOT) return join(home, '.faravan');
   const {channelFile} = resolveInstallLayout(env, home);
   const dataHome = installedDataHome(fs.readFileSync(channelFile, 'utf8'));
   if (!dataHome) throw new Error('install channel marker names no data home: ' + channelFile);

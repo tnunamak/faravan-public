@@ -183,7 +183,7 @@ func (d WindowsQuitDialog) Ask(ctx context.Context, prompt QuitPrompt) (QuitChoi
 type ZenityQuitDialog struct{ Run Runner }
 
 func ZenityQuitArgs(prompt QuitPrompt) []string {
-	args := []string{"--question", "--title=" + prompt.Title, "--text=" + prompt.Body, "--icon-name=faravan", "--no-markup",
+	args := []string{"--question", "--title=" + prompt.Title, "--text=" + prompt.Body, "--icon-name=sparekin", "--no-markup",
 		"--ok-label=" + prompt.Buttons[0].Label, "--cancel-label=Cancel"}
 	if len(prompt.Buttons) == 3 { args = append(args, "--extra-button="+prompt.Buttons[1].Label) }
 	return args
@@ -201,7 +201,7 @@ func (d ZenityQuitDialog) Ask(ctx context.Context, prompt QuitPrompt) (QuitChoic
 type KDialogQuitDialog struct{ Run Runner }
 
 func KDialogQuitArgs(prompt QuitPrompt) []string {
-	args := []string{"--title", prompt.Title, "--icon", "faravan"}
+	args := []string{"--title", prompt.Title, "--icon", "sparekin"}
 	if len(prompt.Buttons) == 3 {
 		return append(args, "--yes-label", prompt.Buttons[0].Label, "--no-label", prompt.Buttons[1].Label, "--cancel-label", "Cancel", "--yesnocancel", prompt.Body)
 	}

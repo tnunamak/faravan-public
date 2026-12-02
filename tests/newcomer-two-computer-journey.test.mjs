@@ -12,7 +12,7 @@ import {jobVM} from '../ui/v1/src/view-models.mjs';
 const answer = 'I changed the greeting to Hello from your friend.';
 const changedFile = 'Hello from your friend.\n';
 const wait = (check, label) => waitFor(check, label, 30000);
-const post = (app, path, body = {}) => api(app, path, {method:'POST', body, ...((path==='/api/jobs'||path.endsWith('/apply'))?{headers:{'faravan-confirm':'yes'}}:{})});
+const post = (app, path, body = {}) => api(app, path, {method:'POST', body, ...((path==='/api/jobs'||path.endsWith('/apply'))?{headers:{'sparekin-confirm':'yes'}}:{})});
 const children = () => process._getActiveHandles().filter(handle =>
   handle.constructor?.name === 'ChildProcess' && handle.exitCode === null && handle.signalCode === null);
 

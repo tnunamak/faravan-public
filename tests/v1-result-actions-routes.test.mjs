@@ -16,9 +16,9 @@ const gitInput = circle => ({circle:circle.id,git:'https://github.com/example/sy
 
 test('Apply to working tree: the route checks its input and the job; a refusal is a 409 with its code',testOptions,async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
-  const sent=await api(owner.app,'/api/jobs',{method:'POST',body:gitInput(circle),headers:{'faravan-confirm':'yes'}});
+  const sent=await api(owner.app,'/api/jobs',{method:'POST',body:gitInput(circle),headers:{'sparekin-confirm':'yes'}});
   // The client models a confirmed HTTP client, so input checks are reached past the confirmation rule.
-  const post=(body,status)=>api(owner.app,jobPath(sent.jobDigest)+'/working-tree',{method:'POST',body,status,headers:{'faravan-confirm':'yes'}});
+  const post=(body,status)=>api(owner.app,jobPath(sent.jobDigest)+'/working-tree',{method:'POST',body,status,headers:{'sparekin-confirm':'yes'}});
   await post({circle:circle.id,repo:'/x'},400);                                         // dry_run is required
   await post({circle:circle.id,dry_run:true,repo:'/x',surprise:1},400);                 // no unknown fields
   await post({circle:circle.id,dry_run:false,repo:'/x',files:'src/a.txt'},400);         // files is a list
@@ -31,7 +31,7 @@ test('Apply to working tree: the route checks its input and the job; a refusal i
 
 test('Remove this branch: only the recorded, untouched branch of this job is removed, and the record goes with it',testOptions,async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
-  const sent=await api(owner.app,'/api/jobs',{method:'POST',body:gitInput(circle),headers:{'faravan-confirm':'yes'}}),digest=sent.jobDigest;
+  const sent=await api(owner.app,'/api/jobs',{method:'POST',body:gitInput(circle),headers:{'sparekin-confirm':'yes'}}),digest=sent.jobDigest;
   const post=(body,status)=>api(owner.app,jobPath(digest)+'/remove-branch',{method:'POST',body,status});
   const view=()=>api(owner.app,jobPath(digest)+'?circle='+circle.id);
   await post({circle:circle.id},400);
@@ -43,18 +43,18 @@ test('Remove this branch: only the recorded, untouched branch of this job is rem
   const meta=createJobMetaStore(join(owner.home,'v1'));
   const branchAt=(name,message)=>{git(repo.dir,'switch','-q','-c',name);return writeFile(join(repo.dir,name.replace('/','-')+'.txt'),'x\n').then(()=>{
     git(repo.dir,'add','-A');git(repo.dir,'commit','-qm',message);const commit=git(repo.dir,'rev-parse','HEAD');git(repo.dir,'switch','-q','main');return commit;});};
-  const stranger=await branchAt('faravan/other','Not ours\n\nFaravan-Job: sha256:'+'b'.repeat(64));
-  await meta.setApplied(digest,{branch:'faravan/other',repo:repo.dir,commit:stranger,at:new Date().toISOString()});
+  const stranger=await branchAt('sparekin/other','Not ours\n\nSparekin-Job: sha256:'+'b'.repeat(64));
+  await meta.setApplied(digest,{branch:'sparekin/other',repo:repo.dir,commit:stranger,at:new Date().toISOString()});
   assert.equal((await post({circle:circle.id,dry_run:false},409)).apply_code,'not_our_commit');
-  assert.equal(git(repo.dir,'rev-parse','faravan/other'),stranger,'left alone');
+  assert.equal(git(repo.dir,'rev-parse','sparekin/other'),stranger,'left alone');
   assert.equal((await view()).applied.commit,stranger,'record kept');
 
-  const ours=await branchAt('faravan/ours','Result\n\nFaravan-Job: '+digest);
-  await meta.setApplied(digest,{branch:'faravan/ours',repo:repo.dir,commit:ours,at:new Date().toISOString()});
+  const ours=await branchAt('sparekin/ours','Result\n\nFaravan-Job: '+digest);
+  await meta.setApplied(digest,{branch:'sparekin/ours',repo:repo.dir,commit:ours,at:new Date().toISOString()});
   assert.equal((await post({circle:circle.id,dry_run:true})).status,'removable');
-  assert.equal(git(repo.dir,'rev-parse','faravan/ours'),ours,'a dry run removes nothing');
+  assert.equal(git(repo.dir,'rev-parse','sparekin/ours'),ours,'a dry run removes nothing');
   assert.equal((await post({circle:circle.id,dry_run:false})).status,'removed');
-  assert.equal(git(repo.dir,'branch','--list','faravan/ours'),'');
+  assert.equal(git(repo.dir,'branch','--list','sparekin/ours'),'');
   assert.equal((await view()).applied,null,'the job no longer says Added as a branch');
   assert.equal((await post({circle:circle.id,dry_run:false},409)).apply_code,'not_applied');
 });

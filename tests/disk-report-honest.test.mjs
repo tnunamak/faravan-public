@@ -243,7 +243,7 @@ test('with a damaged ledger and a low live reading, status says both, with unkno
 });
 
 test('doctor says both for a damaged ledger on a low drive', async t => {
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   const { home } = homeWithFile(t, DAMAGED);
   const backend = { probeCapabilities: async () => ({ preflight: { ok: true, backend_id: 'docker-sbx', checks: [] } }), testWorkspace: async () => ({ ok: true }) };
   const { result } = await cli.sandboxPreflight({ report: false, quick: true, home, backendFactory: () => backend, storeFree: async () => LOW });
@@ -253,7 +253,7 @@ test('doctor says both for a damaged ledger on a low drive', async t => {
 });
 
 test('Status and Doctor keep the current reading separate from disabled sweep history', async t => {
-  const {default:cli}=await import('../bin/faravan');
+  const {default:cli}=await import('../bin/sparekin');
   const cacheRoot=tmp('disabled-cache'), cache=path.join(cacheRoot,hex('7'));
   fs.mkdirSync(cache);
   const marker=path.join(cache,'sentinel');
@@ -341,7 +341,7 @@ test('Status JSON and Doctor keep the saved startup sweep honest when only sandb
   check(JSON.parse(await runStatus(home, ['--json'], storeFree)).disk);
   assert.equal(freeReads, 1);
 
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   const backend = {
     probeCapabilities: async () => ({ preflight: { ok: true, backend_id: 'docker-sbx', checks: [] } }),
     testWorkspace: async () => assert.fail('quick Doctor must not launch a workspace'),

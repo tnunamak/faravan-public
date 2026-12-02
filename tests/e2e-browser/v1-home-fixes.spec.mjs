@@ -8,7 +8,7 @@ import {freshLink} from '../helpers/fresh-link.mjs';
 let child,harness;
 const shots=process.env.HOME_FIX_SCREENSHOTS??'test-artifacts/home-fixes';
 test.beforeAll(async()=>{
-  child=spawn(process.execPath,[fileURLToPath(new URL('./v1-home-fixes-harness.mjs',import.meta.url))],{stdio:['ignore','pipe','inherit'],env:{...process.env,FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''}});
+  child=spawn(process.execPath,[fileURLToPath(new URL('./v1-home-fixes-harness.mjs',import.meta.url))],{stdio:['ignore','pipe','inherit'],env:{...process.env,SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''}});
   harness=JSON.parse(await Promise.race([once(createInterface({input:child.stdout}),'line').then(([line])=>line),once(child,'exit').then(([code])=>{throw new Error('harness exited '+code);})]));
   await mkdir(shots,{recursive:true});
 });

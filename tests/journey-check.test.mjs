@@ -28,16 +28,16 @@ const send = ['--send', '/fake/repo', '--prompt', 'Synthetic prompt', '--yes'];
 async function fake(argv = [], overrides = {}, dependencies = {}) {
   const values = {...canned(), ...overrides}, calls = [], lines = [];
   const code = await runJourney(argv, {
-    env: {FARAVAN_HOME: '/synthetic/home', FARAVAN_NO_AUTOSTART: '0'},
+    env: {SPAREKIN_HOME: '/synthetic/home', SPAREKIN_NO_AUTOSTART: '0'},
     hasNpmTest: async () => true,
     runner: async (file, args, options) => {
       assert.equal(file, 'faravan');
       assert.deepEqual(args.slice(0, 2), ['ops', 'call']);
       assert.equal(args[3], '--input'); assert.equal(args[5], '--json');
-      assert.equal(options.env.FARAVAN_HOME, '/synthetic/home');
+      assert.equal(options.env.SPAREKIN_HOME, '/synthetic/home');
+      assert.equal(options.env.SPAREKIN_NO_AUTOSTART, '1');
       assert.equal(options.env.FARAVAN_NO_AUTOSTART, '1');
-      assert.equal(options.env.FARAVAN_NO_AUTOSTART, '1');
-      assert.equal(options.env.FARAVAN_NO_BROWSER, '1');
+      assert.equal(options.env.SPAREKIN_NO_BROWSER, '1');
       assert.equal(options.env.FARAVAN_NO_BROWSER, '1');
       const op = args[2];
       const expectedTimeout = op === 'update.status' ? 10000 : op === 'jobs.send_and_wait' && args.includes('--yes') && args.includes('--input')
@@ -535,7 +535,7 @@ const {appendFileSync} = require('node:fs');
 const [group, verb, op, , inputText] = process.argv.slice(2);
 if (group !== 'ops' || verb !== 'call') process.exit(9);
 appendFileSync(process.env.STUB_CALLS_FILE, JSON.stringify({op, input: JSON.parse(inputText),
-  faravanNoBrowser: process.env.FARAVAN_NO_BROWSER, faravanNoBrowser: process.env.FARAVAN_NO_BROWSER}) + '\\n');
+  sparekinNoBrowser: process.env.SPAREKIN_NO_BROWSER, faravanNoBrowser: process.env.FARAVAN_NO_BROWSER}) + '\\n');
 const values = {
   'update.status': {owner:'development',state:'idle',automatic:false,currentVersion:'1.2.3'},
   'status.blockers': {can_lend: true, blockers: []},
@@ -554,7 +554,7 @@ process.stdout.write(JSON.stringify(values[op] ?? {}));
   await chmod(binary, 0o755);
   const table = [];
   const result = await runJourney(['--binary', binary, '--signin-probe', '--step-timeout-ms', '5000'], {
-    env: {...process.env, STUB_CALLS_FILE: callsFile, FARAVAN_NO_BROWSER: '1'},
+    env: {...process.env, STUB_CALLS_FILE: callsFile, SPAREKIN_NO_BROWSER: '1', FARAVAN_NO_BROWSER: '1'},
     write: line => table.push(line),
   });
   assert.equal(result, 0, table.join('\n'));
@@ -570,7 +570,7 @@ process.stdout.write(JSON.stringify(values[op] ?? {}));
   assert.match(wrapperOutput, /RESULT PASS first_fail=none/);
   assert.doesNotMatch(wrapperOutput, /private\/path|PRIVATE-CODE/);
   const wrappedCalls = (await readFile(callsFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
-  assert.ok(wrappedCalls.every(call => call.faravanNoBrowser === '1' && call.faravanNoBrowser === '1'));
+  assert.ok(wrappedCalls.every(call => call.sparekinNoBrowser === '1' && call.faravanNoBrowser === '1'));
 
   const jsonWrapper = execFileSync('sh', ['scripts/verify-installed.sh', binary, ...expect, '--expect-version', '1.2.3', '--json'], {
     env: {...process.env, STUB_CALLS_FILE: callsFile}, encoding: 'utf8', timeout: 70000,

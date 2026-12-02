@@ -20,37 +20,44 @@ license: MIT
 # The build script makes this staging tree so package contents can be inspected
 # before nFPM creates the Debian archive.
 contents:
-  - src: ./stage/usr/lib/faravan
-    dst: /usr/lib/faravan
+  - src: ./stage/usr/lib/sparekin
+    dst: /usr/lib/sparekin
     type: tree
+  - src: ./stage/usr/bin/sparekin
+    dst: /usr/bin/sparekin
   - src: ./stage/usr/bin/faravan
     dst: /usr/bin/faravan
-  - src: ./stage/usr/lib/systemd/user/faravan-app.service
-    dst: /usr/lib/systemd/user/faravan-app.service
-  - src: ./stage/usr/lib/systemd/user/faravan-tray.service
-    dst: /usr/lib/systemd/user/faravan-tray.service
-  - src: ./stage/usr/lib/systemd/user/faravan-coordinator.service
-    dst: /usr/lib/systemd/user/faravan-coordinator.service
-  - src: ./stage/etc/xdg/autostart/faravan-tray.desktop
-    dst: /etc/xdg/autostart/faravan-tray.desktop
-  # Registers the faravan:// scheme and legacy faravan:// alias so "I already have Faravan" on an invitation page opens the app.
-  - src: ./stage/usr/share/applications/faravan-open-link.desktop
-    dst: /usr/share/applications/faravan-open-link.desktop
-  - src: ./stage/usr/share/applications/faravan.desktop
-    dst: /usr/share/applications/faravan.desktop
-  - src: ./stage/usr/share/icons/hicolor/512x512/apps/faravan.png
-    dst: /usr/share/icons/hicolor/512x512/apps/faravan.png
+  - src: ./stage/usr/lib/systemd/user/sparekin-app.service
+    dst: /usr/lib/systemd/user/sparekin-app.service
+  - src: ./stage/usr/lib/systemd/user/sparekin-tray.service
+    dst: /usr/lib/systemd/user/sparekin-tray.service
+  - src: ./stage/usr/lib/systemd/user/sparekin-coordinator.service
+    dst: /usr/lib/systemd/user/sparekin-coordinator.service
+  - src: ./stage/etc/xdg/autostart/sparekin-tray.desktop
+    dst: /etc/xdg/autostart/sparekin-tray.desktop
+  # Registers the faravan:// scheme and legacy sparekin:// alias so "I already have Faravan" on an invitation page opens the app.
+  - src: ./stage/usr/share/applications/sparekin-open-link.desktop
+    dst: /usr/share/applications/sparekin-open-link.desktop
+  - src: ./stage/usr/share/applications/sparekin.desktop
+    dst: /usr/share/applications/sparekin.desktop
+  - src: ./stage/usr/share/icons/hicolor/512x512/apps/sparekin.png
+    dst: /usr/share/icons/hicolor/512x512/apps/sparekin.png
 
 # Python is used by runtime verification; apt must install it before configuration/start.
 depends:
   - python3
 
 # docker-sbx remains optional: doctor presents the actionable backend checks.
-# No dependency on a system Node.js: the package carries its own runtime in /usr/lib/faravan/runtime (D6).
+# No dependency on a system Node.js: the package carries its own runtime in /usr/lib/sparekin/runtime (D6).
 # nFPM 2.48.0 expands env vars in deb.fields, but not deb.breaks.
 # Keep the versioned Breaks field concrete in the resulting control archive.
+deb:
+  fields:
+    Breaks: sparekin (<< ${PACKAGE_DEB_FULL_VERSION})
 overrides:
   deb:
+    replaces:
+      - sparekin (<< ${PACKAGE_DEB_FULL_VERSION})
     suggests:
       - docker-sbx
 scripts:

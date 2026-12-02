@@ -1,5 +1,5 @@
 {
- "format": "faravan-telemetry-catalog",
+ "format": "federation-telemetry-catalog",
  "schema_version": 92,
  "bucket_sets": {"coverage":{"bounds":[0.25,0.5,0.75,0.9,1],"closed":true},"duration_s":{"bounds":[1,5,15,60,300,900,1800,3600,7200,21600,86400]},"pct10":{"bounds":[0,10,20,30,40,50,60,70,80,90,100],"closed":true},"points":{"bounds":[0,1,2,5,10,20,40]},"since_install":{"bounds":[3600,86400,604800,2592000],"labels":["1h","1d","7d","30d"]},"small":{"bounds":[0,1,2,3,5,10,20]},"wait_s":{"bounds":[60,300,1800,7200,21600,86400,259200]}},
  "enums": {
@@ -995,9 +995,9 @@
    {"value":"tray","since":1}
   ],
   "shipped_file": [
-   {"value":"bin/faravan","since":1},
-   {"value":"bin/faravan-coordinator","since":1},
-   {"value":"bin/faravan-detect-sbx","since":1},
+   {"value":"bin/sparekin","since":1},
+   {"value":"bin/sparekin-coordinator","since":1},
+   {"value":"bin/sparekin-detect-sbx","since":1},
    {"value":"lib/archive.mjs","since":1},
    {"value":"lib/auth-flow.mjs","since":1},
    {"value":"lib/channel-identity.mjs","since":13},
@@ -1087,8 +1087,8 @@
    {"value":"lib/source-filter.mjs","since":1},
    {"value":"lib/source-manifest.mjs","since":1},
    {"value":"lib/source-package.mjs","since":1},
-   {"value":"lib/faravan-guard-host.mjs","since":1},
-   {"value":"lib/faravan-guard.mjs","since":1},
+   {"value":"lib/sparekin-guard-host.mjs","since":1},
+   {"value":"lib/sparekin-guard.mjs","since":1},
    {"value":"lib/store-lock.mjs","since":65},
    {"value":"lib/tar-writer.mjs","since":1},
    {"value":"lib/v1/account launch.mjs","since":4,"until":84},
@@ -1408,7 +1408,7 @@
   "update_owner": [
    {"value":"apt","since":1},
    {"value":"brew","since":1},
-   {"value":"faravan","since":1}
+   {"value":"sparekin","since":1}
   ],
   "upgrade_outcome": [
    {"value":"abandoned","since":1},

@@ -11,7 +11,7 @@ const usageBody = (extra = {}) => ({
   seven_day: { utilization: 3, resets_at: '2026-10-30T05:00:00Z' },
   ...extra,
 });
-const probeLine = (status, body) => `{"faravan_probe":1,"status":${status},"body":${JSON.stringify(body)}}`;
+const probeLine = (status, body) => `{"sparekin_probe":1,"status":${status},"body":${JSON.stringify(body)}}`;
 
 test('a usage reading states extra usage only when the provider sends it explicitly', () => {
   assert.equal(meter.parseClaudeUsage(usageBody({ extra_usage: { is_enabled: false } }), T).extra_usage_state, 'disabled');

@@ -13,7 +13,7 @@ const digest = 'sha256:' + 'c'.repeat(64);
 const prompt = 'Send this through a busy host.', path = '/fixture/project';
 
 test('a Send refused by a busy host keeps Sending… and lands with the same draft id', async ({page}) => {
-  await page.addInitScript(id => localStorage.setItem('faravan-compose-circle', id), circle.id);
+  await page.addInitScript(id => localStorage.setItem('sparekin-compose-circle', id), circle.id);
   const calls = [];
   await page.route('**/api/circles', route => route.fulfill({json:[circle]}));
   await page.route('**/api/circles/*/compose', route => route.fulfill({json:{circle:circle.id, networked:true, host:{reachable:true}, lenders:[]}}));

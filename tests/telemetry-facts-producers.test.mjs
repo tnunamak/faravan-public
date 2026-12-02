@@ -102,7 +102,7 @@ test('local gaps have unknown cause and heartbeats are limited to five minutes',
 
 test('request-level OFF follows a terminal job; unknown prior-session borrower jobs fail closed',()=>{
   const rows=[];const facts=createTelemetryFacts({telemetry:{observeFact:(name,p)=>{rows.push({name,p});return true;}}});
-  facts.job('private-job',requestedJob({harness:'codex'}),{headers:{'faravan-telemetry':'off'},surface:'cli'});
+  facts.job('private-job',requestedJob({harness:'codex'}),{headers:{'sparekin-telemetry':'off'},surface:'cli'});
   facts.job('private-job',finishedJob({role:'borrower',outcome:'finished'}),{terminal:true,requireRequested:true});
   facts.job('prior-session-job',finishedJob({role:'borrower',outcome:'finished'}),{terminal:true,requireRequested:true});
   facts.drain();assert.deepEqual(rows,[]);

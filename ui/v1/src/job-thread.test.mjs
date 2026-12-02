@@ -12,7 +12,7 @@ import {renderFixture, renderedText, assertDomOrder, assertNoBannedWords} from '
 
 const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k),map};};
 const continuation={
-  handoff:{schema:'faravan.continuation.v1',mode:'summary',trust:'untrusted',objective:'Fix parsing',latest_instruction:'Keep the change small',changes:['Updated parser'],observed_checks:[{cmd:'npm test',exit:0,timed_out:false,observed_by:'sandbox'}],agent_claims:['Tests passed'],open_issues:[],next_steps:['Review the diff'],scan:{status:'passed'}},
+  handoff:{schema:'sparekin.continuation.v1',mode:'summary',trust:'untrusted',objective:'Fix parsing',latest_instruction:'Keep the change small',changes:['Updated parser'],observed_checks:[{cmd:'npm test',exit:0,timed_out:false,observed_by:'sandbox'}],agent_claims:['Tests passed'],open_issues:[],next_steps:['Review the diff'],scan:{status:'passed'}},
   parentJob:'sha256:parent',parentResult:'sha256:result',base:{path:'/work/project',branch:'review/123',commit:'a'.repeat(40)},
   thread:[
     {job_digest:'child',title:'Follow-up',parentJob:'sha256:parent',submittedAt:'2026-10-20T12:00:00Z',runs:[{attempt_id:'r2',state:'done',result_digest:'result-2'}]},
@@ -52,14 +52,14 @@ test('preparing a follow-up makes a blank delta draft at the recorded base',()=>
   assert.equal(draft.path,'/work/project');
   assert.deepEqual(draft.followup,{parentJob:'sha256:parent',parentResult:'sha256:result'});
   assert.deepEqual(draft.base,{...continuation.base,title:'Original'});
-  assert.equal(storage.getItem('faravan-compose-circle'),'c1');
+  assert.equal(storage.getItem('sparekin-compose-circle'),'c1');
   assert.equal(draft.sending,false);
   assert.match(draft.id,/^[A-Za-z0-9-]{8,64}$/);
 });
 
 test('an uncertain send cannot be replaced by a follow-up draft',()=>{
   const storage=memory(), prior=loadDraft(storage,'c1');
-  storage.setItem('faravan-compose-draft:c1',JSON.stringify({...prior,id:'draft-still-waiting',prompt:'Keep me',path:'/old',sending:true}));
+  storage.setItem('sparekin-compose-draft:c1',JSON.stringify({...prior,id:'draft-still-waiting',prompt:'Keep me',path:'/old',sending:true}));
   const result=prepareFollowupDraft(storage,'c1',continuation);
   assert.equal(result.ok,false);
   assert.match(result.error,/still waiting/);
@@ -128,7 +128,7 @@ test('runs have exactly one shared state word and the current job is marked rath
 
 });
 test('follow-up base copy keeps the branch readable and exposes only a short commit',()=>{
- assert.deepEqual(followupBaseVM({branch:'faravan/result',commit:'c'.repeat(40)}),{label:'Continues: Earlier job',commit:'ccccccc'});
+ assert.deepEqual(followupBaseVM({branch:'sparekin/result',commit:'c'.repeat(40)}),{label:'Continues: Earlier job',commit:'ccccccc'});
 });
 
 test('one-job threads hide the list and keep the continuation panel',()=>{
@@ -145,14 +145,14 @@ test('finished current-job fallback uses the job state when its run has no state
 });
 
 for(const previousKind of ['none','folder'])test(`no-project continuation replaces a stale ${previousKind} draft without acquiring a project`,()=>{
- const storage=memory();storage.setItem('faravan-compose-draft:c1',JSON.stringify({...loadDraft(storage,'c1'),sourceKind:previousKind,path:'/stale',verifyCmd:'npm test'}));
+ const storage=memory();storage.setItem('sparekin-compose-draft:c1',JSON.stringify({...loadDraft(storage,'c1'),sourceKind:previousKind,path:'/stale',verifyCmd:'npm test'}));
  const context={...continuation,sourceKind:'none',base:{path:'',branch:'',commit:''}};
  assert.equal(prepareFollowupDraft(storage,'c1',context).ok,true);
  const draft=loadDraft(storage,'c1');assert.equal(draft.sourceKind,'none');assert.equal(draft.path,'');assert.equal(draft.verifyCmd,'');
  assert.deepEqual(draftBody(draft,'c1'),{circle:'c1',prompt:'',draft_id:draft.id,followup:context.parentJob?{parentJob:context.parentJob,parentResult:context.parentResult}:null,result:{kind:'message'}});
 });
 test('a code continuation replaces an earlier no-project source choice',()=>{
- const storage=memory();storage.setItem('faravan-compose-draft:c1',JSON.stringify({...loadDraft(storage,'c1'),sourceKind:'none'}));
+ const storage=memory();storage.setItem('sparekin-compose-draft:c1',JSON.stringify({...loadDraft(storage,'c1'),sourceKind:'none'}));
  assert.equal(prepareFollowupDraft(storage,'c1',continuation).ok,true);
  assert.equal(loadDraft(storage,'c1').sourceKind,'folder');
  assert.equal(draftBody(loadDraft(storage,'c1'),'c1').result,undefined);
@@ -199,7 +199,7 @@ test('an older cancelled attempt is judged by its own stop evidence, and only a 
 });
 
 test('F4 unsent prompt survives Keep, requires explicit Replace, and survives storage failure',()=>{
- const storage=memory(),key='faravan-compose-draft:c1';
+ const storage=memory(),key='sparekin-compose-draft:c1';
  const original={...loadDraft(storage,'c1'),id:'draft-keep-123',prompt:'Do not lose my instructions'};
  storage.setItem(key,JSON.stringify(original));
  const blocked=prepareFollowupDraft(storage,'c1',continuation);

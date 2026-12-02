@@ -87,19 +87,19 @@ test('status and install are exposed as typed command_path operations', async t=
 });
 
 test('launcher discovery selects package, portable and macOS app shims',()=>{
-  assert.equal(launcherForCli('/usr/lib/faravan/bin/faravan'),'/usr/bin/faravan');
-  assert.equal(launcherForCli('/usr/lib/faravan/bin/faravan'),'/usr/bin/faravan');
-  assert.equal(launcherForCli('/home/ana/.local/lib/faravan/bin/faravan'),'/home/ana/.local/bin/faravan');
-  assert.equal(launcherForCli('/home/ana/.local/lib/faravan/bin/faravan'),'/home/ana/.local/bin/faravan');
-  assert.equal(launcherForCli('/Applications/Faravan.app/Contents/Resources/faravan/bin/faravan'),'/Applications/Faravan.app/Contents/MacOS/faravan');
-  assert.equal(launcherForCli('/Applications/Faravan.app/Contents/Resources/faravan/bin/faravan'),'/Applications/Faravan.app/Contents/MacOS/faravan');
-  assert.equal(launcherForCli('/Applications/Faravan.app/Contents/Resources/faravan/lib/v1/macos-launch.mjs'),'/Applications/Faravan.app/Contents/MacOS/faravan');
-  assert.equal(launcherForCli('/tmp/faravan-preview-20261029/usr/lib/faravan/bin/faravan'),'/tmp/faravan-preview-20261029/usr/bin/faravan');
+  assert.equal(launcherForCli('/usr/lib/sparekin/bin/sparekin'),'/usr/bin/faravan');
+  assert.equal(launcherForCli('/usr/lib/sparekin/bin/faravan'),'/usr/bin/faravan');
+  assert.equal(launcherForCli('/home/ana/.local/lib/sparekin/bin/sparekin'),'/home/ana/.local/bin/faravan');
+  assert.equal(launcherForCli('/home/ana/.local/lib/sparekin/bin/faravan'),'/home/ana/.local/bin/faravan');
+  assert.equal(launcherForCli('/Applications/Faravan.app/Contents/Resources/sparekin/bin/sparekin'),'/Applications/Faravan.app/Contents/MacOS/faravan');
+  assert.equal(launcherForCli('/Applications/Faravan.app/Contents/Resources/sparekin/bin/faravan'),'/Applications/Faravan.app/Contents/MacOS/faravan');
+  assert.equal(launcherForCli('/Applications/Faravan.app/Contents/Resources/sparekin/lib/v1/macos-launch.mjs'),'/Applications/Faravan.app/Contents/MacOS/faravan');
+  assert.equal(launcherForCli('/tmp/faravan-preview-20261029/usr/lib/sparekin/bin/sparekin'),'/tmp/faravan-preview-20261029/usr/bin/faravan');
 });
 
-test('first app launch installs the product command',async t=>{
-  const f=await fixture(t), channel={id:'faravan',name:'Faravan',dataFolder:'Faravan',bundleId:'com.faravan.app',helperBundleId:'com.faravan.app.notify',launchAgentLabel:'com.faravan.agent',linuxPrefix:'faravan'};
-  const cli=join(f.root,'faravan-preview-qa','usr/lib/faravan/bin/faravan'), launcher=join(f.root,'faravan-preview-qa','usr/bin/faravan'), dataHome=join(f.root,'preview-data');
+test('first preview app launch installs its channel-named CLI command',async t=>{
+  const f=await fixture(t), channel={id:'preview-qa',name:'Faravan Preview QA',dataFolder:'Faravan Preview QA',bundleId:'com.sparekin.preview.qa',helperBundleId:'com.sparekin.preview.qa.notify',launchAgentLabel:'com.sparekin.preview.qa.agent',linuxPrefix:'faravan-preview-qa'};
+  const cli=join(f.root,'faravan-preview-qa','usr/lib/sparekin/bin/sparekin'), launcher=join(f.root,'faravan-preview-qa','usr/bin/faravan'), dataHome=join(f.root,'preview-data');
   await Promise.all([mkdir(join(cli,'..'),{recursive:true}),mkdir(join(launcher,'..'),{recursive:true}),mkdir(dataHome)]);
   await writeFile(cli,'#!/bin/sh\nexit 0\n',{mode:0o755});
   await writeFile(launcher,'#!/bin/sh\nexit 0\n',{mode:0o755});
@@ -110,12 +110,12 @@ test('first app launch installs the product command',async t=>{
   assert.equal(result.installed,true);
   assert.equal(result.path,join(f.home,'.local/bin',channel.linuxPrefix));
   assert.equal(await realpath(result.path),await realpath(launcher));
-  assert.match(await readFile(join(f.home,'.profile'),'utf8'),/# Faravan command path/);
-  assert.equal(await realpath(join(f.home,'.local/bin/faravan')),await realpath(launcher));
+  assert.match(await readFile(join(f.home,'.profile'),'utf8'),/# Faravan command path \(faravan-preview-qa\)/);
+  await assert.rejects(lstat(join(f.home,'.local/bin/faravan')),{code:'ENOENT'});
 });
 
 test('a macOS command link runs the app-bundled Node runtime without PATH Node', {skip:process.platform==='win32'}, async t=>{
-  const f=await fixture(t), app=join(f.root,'Faravan.app'), contents=join(app,'Contents'), resources=join(contents,'Resources','faravan');
+  const f=await fixture(t), app=join(f.root,'Faravan.app'), contents=join(app,'Contents'), resources=join(contents,'Resources','sparekin');
   const cli=join(resources,'bin','faravan'), launcher=join(contents,'MacOS','faravan'), runtime=join(resources,'runtime','bin','node');
   const zdotdir=join(f.home,'zsh-config'), shell=join(f.pathDir,'zsh'), runtimeLog=join(f.root,'runtime-args.log');
   await Promise.all([mkdir(join(resources,'bin'),{recursive:true}),mkdir(join(resources,'runtime','bin'),{recursive:true}),mkdir(join(contents,'MacOS'),{recursive:true}),mkdir(zdotdir)]);
@@ -135,7 +135,7 @@ test('a macOS command link runs the app-bundled Node runtime without PATH Node',
 
   const result=spawnSync(installed.path,['--version'],{encoding:'utf8',env:{HOME:f.home,PATH:f.pathDir,FARAVAN_RUNTIME_LOG:runtimeLog}});
   assert.equal(result.status,0,result.stderr);
-  assert.equal(await readFile(runtimeLog,'utf8'),`bundled Node\n${contents}/MacOS/../Resources/faravan/bin/faravan\n--version\n`);
+  assert.equal(await readFile(runtimeLog,'utf8'),`bundled Node\n${contents}/MacOS/../Resources/sparekin/bin/sparekin\n--version\n`);
 });
 
 test('app launch repairs a broken user link silently', async t => {

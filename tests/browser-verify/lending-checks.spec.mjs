@@ -6,7 +6,7 @@ test.beforeAll(async()=>{harness=await startHarness();});
 test.afterAll(async()=>{await harness?.stop();});
 const at='2026-10-20T07:14:00Z';
 const passedRun={id:'run-1',state:'passed',at,current:{runId:'run-1',at,configuration:{
- versions:{faravan:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex'],
+ versions:{sparekin:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex'],
 }}};
 const passedRunAt=observed=>({...passedRun,at:observed,current:{...passedRun.current,at:observed}});
 async function fixture(page) {

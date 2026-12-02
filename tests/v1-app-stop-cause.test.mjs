@@ -22,8 +22,8 @@ if(process.argv[2]==='fixture') {
   async function stopApp(t,stop) {
     const home=await mkdtemp(join(tmpdir(),'faravan-stop-test-'));
     const child=fork(script,['fixture',home],{execArgv:[],stdio:['ignore','ignore','pipe','ipc'],
-      env:{...process.env,HOME:home,XDG_CONFIG_HOME:home,XDG_STATE_HOME:home,FARAVAN_HOME:home,
-        FARAVAN_NO_BROWSER:'1',FARAVAN_NO_UPDATE:'1',FARAVAN_RESIDENT_AUTOSTART:'0'}});
+      env:{...process.env,HOME:home,XDG_CONFIG_HOME:home,XDG_STATE_HOME:home,SPAREKIN_HOME:home,
+        SPAREKIN_NO_BROWSER:'1',SPAREKIN_NO_UPDATE:'1',SPAREKIN_RESIDENT_AUTOSTART:'0'}});
     const closed=once(child,'close');let stderr='';
     child.stderr.setEncoding('utf8').on('data',chunk=>{stderr+=chunk;});
     t.after(async()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');

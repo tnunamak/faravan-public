@@ -15,7 +15,7 @@ export async function installServingMember({f,owner,lender,circle}){
   target:circle.origin+'/v1/circles/'+circle.id+'/roster',body:Buffer.from(protocol.canonicalize(roster)),content_type:'application/json',
   artifact_media_type:'',idempotency_key:'',created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},
   owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey);
- const response=await fetch(circle.origin+'/v1/circles/'+circle.id+'/roster',{method:'PUT',headers:{'content-type':'application/json','faravan-proof':proof},body:protocol.canonicalize(roster)});
+ const response=await fetch(circle.origin+'/v1/circles/'+circle.id+'/roster',{method:'PUT',headers:{'content-type':'application/json','sparekin-proof':proof},body:protocol.canonicalize(roster)});
  assert.equal(response.status,200,'the owner-signed serving origin installs');
  await owner.app.device.rosterCache(circle.id).set({current:roster,history:[],highestAcceptedEpoch:roster.payload.epoch,highestAcceptedDigest:protocol.digest(roster.payload)});
  await lender.app.device.refreshRoster(circle.id);

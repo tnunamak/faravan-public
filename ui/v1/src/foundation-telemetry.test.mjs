@@ -85,7 +85,7 @@ test('corrupt policy and unavailable upload destination fail closed without reco
 
 test('environment restrictions never change durable saved policy and allowed callback cannot bypass OFF',t=>{
   const f=fixture(t),enabled=f.open();enabled.markNoticeShown();const saved=f.read();
-  for(const env of [{DO_NOT_TRACK:'1'},{FARAVAN_NO_TELEMETRY:'yes'}]){
+  for(const env of [{DO_NOT_TRACK:'1'},{SPAREKIN_NO_TELEMETRY:'yes'}]){
     const restricted=f.open({env});assert.equal(restricted.current().effective,'off');
     assert.equal(restricted.current().reason.kind,'env');noDispatch(restricted,saved.generation);
   }
@@ -109,7 +109,7 @@ test('rejected injected send followed by opt-out and retry cannot authorize stal
 test('switch and GPC forwarding emits only public allow-listed restriction headers',()=>{
   assert.equal(envSwitch({DO_NOT_TRACK:' false '}),null);
   assert.equal(envSwitch({DO_NOT_TRACK:' 1 '}),'DO_NOT_TRACK');
-  assert.equal(envSwitch({FARAVAN_NO_TELEMETRY:'yes'}),'FARAVAN_NO_TELEMETRY');
+  assert.equal(envSwitch({SPAREKIN_NO_TELEMETRY:'yes'}),'SPAREKIN_NO_TELEMETRY');
   assert.deepEqual(clientHeaders({DO_NOT_TRACK:'1'},'cli'),{[SURFACE_HEADER]:'cli',[OFF_HEADER]:'off'});
   assert.deepEqual(scopeOf({'sec-gpc':'1'}),{off:true});
   assert.deepEqual(scopeOf({'sec-gpc':'0'}),{off:false});

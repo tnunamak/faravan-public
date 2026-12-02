@@ -22,7 +22,7 @@ function fixture({home=false,initial=true,refresh=false,resumeFailure=false}={})
   const noop=()=>{},empty=()=>({});
   const c={Date,Intl,Map,Set,Promise,structuredClone,effectiveState,hostProfiles,hostReadSequence:new Map(),closed:false,
     settings:{activeCircle:'circle',intent:'on',enabled:true,limits:{},agents:{codex:true},desktop:{},modes:{}},
-    options:{platform:'linux'},minHostVersion:null,faravanVersion:'0.74.0',hostRateLimited:false,
+    options:{platform:'linux'},minHostVersion:null,sparekinVersion:'0.74.0',hostRateLimited:false,
     now:()=>1000,readinessChanged:noop,nudgeHeartbeat:noop,hostUnreachable:()=>true,versionAtLeast:()=>true,
     device:{selectCircle:async()=>circle,listCircles:async()=>{
       // Suspend at the actual circleState -> device.listCircles await, without changing product source.

@@ -19,7 +19,7 @@ function captureHeartbeats(f) {
   const beats = [];
   const original = f.override;
   f.override = async args => {
-    if (args.route === '/heartbeat') beats.push({signer: JSON.parse(Buffer.from(args.req.headers['faravan-proof'], 'base64url')).payload.key_id, body: args.body});
+    if (args.route === '/heartbeat') beats.push({signer: JSON.parse(Buffer.from(args.req.headers['sparekin-proof'], 'base64url')).payload.key_id, body: args.body});
     return original(args);
   };
   return beats;
@@ -92,7 +92,7 @@ test('a job the composer signs for a pair is claimed and run by a lender at that
   // takes offers from the coordinator's offer list, so this fake serves the job that way, as v1-lender-offers.test.mjs does.
   const offerHost = [...HOST_CAPABILITIES, MODEL_EFFORT_PAIRS_CAPABILITY, 'offers_v1'];
   let offered = false;
-  f.client.capabilities = async () => ({artifact_head: false, faravan: null, min_member: null, capabilities: offerHost});
+  f.client.capabilities = async () => ({artifact_head: false, sparekin: null, min_member: null, capabilities: offerHost});
   f.client.listOffers = async function* () {
     if (!offered) yield {job_digest: f.jobDigest, job: f.job, state: 'queued', published_at: '2026-10-09T12:00:00Z', current_attempt: null};
   };

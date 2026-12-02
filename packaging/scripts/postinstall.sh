@@ -3,10 +3,10 @@ set -eu
 
 # dpkg runs this as: postinst configure [PREVIOUS-VERSION]. PREVIOUS-VERSION is empty on a first install.
 action=${1:-configure}
-if [ "${DPKG_MAINTSCRIPT_PACKAGE:-faravan}" = faravan-test ]; then
-  purge_state_dir=${FARAVAN_REMOVAL_TEST_STATE_DIR:?}
+if [ "${DPKG_MAINTSCRIPT_PACKAGE:-sparekin}" = sparekin-test ]; then
+  purge_state_dir=${SPAREKIN_REMOVAL_TEST_STATE_DIR:?}
 else
-  purge_state_dir=/var/lib/faravan-removal
+  purge_state_dir=/var/lib/sparekin-removal
 fi
 purge_prepared_file=$purge_state_dir/purge-prepared
 case "$action" in
@@ -28,18 +28,18 @@ rm -f /var/lib/faravan/previous-package-version
 rm -f -- "$purge_prepared_file"
 rmdir "$purge_state_dir" 2>/dev/null || true
 
-unit=faravan-app.service
+unit=sparekin-app.service
 # Every call to the old app is bounded: a wedged app must not hold up apt. A quit may legitimately take up to a minute
-# (the app proves no sandbox is left before it lets go). FARAVAN_POSTINST_CLI_TIMEOUT shortens both, for tests.
-probe_timeout=${FARAVAN_POSTINST_CLI_TIMEOUT:-15}
-quit_timeout=${FARAVAN_POSTINST_CLI_TIMEOUT:-90}
-new_version=$(cat /usr/lib/faravan/VERSION 2>/dev/null || true)
+# (the app proves no sandbox is left before it lets go). SPAREKIN_POSTINST_CLI_TIMEOUT shortens both, for tests.
+probe_timeout=${SPAREKIN_POSTINST_CLI_TIMEOUT:-15}
+quit_timeout=${SPAREKIN_POSTINST_CLI_TIMEOUT:-90}
+new_version=$(cat /usr/lib/sparekin/VERSION 2>/dev/null || true)
 
-# Test seams, set only by tests: the session runtime directory, the faravan CLI, and the packaged node and lib that write
+# Test seams, set only by tests: the session runtime directory, the sparekin CLI, and the packaged node and lib that write
 # the install record. The defaults are the installed package. The session variables start empty (set -u).
-cli=${FARAVAN_POSTINST_CLI:-/usr/bin/faravan}
-runtime_node=${FARAVAN_POSTINST_NODE:-/usr/lib/faravan/runtime/bin/node}
-app_lib=${FARAVAN_POSTINST_LIB:-/usr/lib/faravan/lib}
+cli=${SPAREKIN_POSTINST_CLI:-/usr/bin/sparekin}
+runtime_node=${SPAREKIN_POSTINST_NODE:-/usr/lib/sparekin/runtime/bin/node}
+app_lib=${SPAREKIN_POSTINST_LIB:-/usr/lib/sparekin/lib}
 user_uid= user_name= user_home= runtime_dir=
 # The outcome for the install record (docs/design/TELEMETRY.md §3.4): the first thing that went wrong in this run.
 install_outcome=ok
@@ -68,19 +68,19 @@ find_user_session() {
     command -v runuser >/dev/null 2>&1 || return 1
     user_home=$(getent passwd "$user_name" | cut -d: -f6) || return 1
   fi
-  runtime_dir=${FARAVAN_POSTINST_RUNTIME_DIR:-/run/user/$user_uid}
+  runtime_dir=${SPAREKIN_POSTINST_RUNTIME_DIR:-/run/user/$user_uid}
   [ -d "$runtime_dir" ] && [ -S "$runtime_dir/bus" ] || return 1
   [ "$(stat -c %u "$runtime_dir")" = "$user_uid" ] || return 1
 }
 
-# Run a command as the session's user, inside that user's session bus. FARAVAN_NO_AUTOSTART keeps a
+# Run a command as the session's user, inside that user's session bus. SPAREKIN_NO_AUTOSTART keeps a
 # faravan command from starting an app of its own when it finds none running.
 as_user() {
   if [ -n "$user_name" ]; then
-    runuser -u "$user_name" -- env HOME="$user_home" XDG_RUNTIME_DIR="$runtime_dir" FARAVAN_NO_AUTOSTART=1 \
+    runuser -u "$user_name" -- env HOME="$user_home" XDG_RUNTIME_DIR="$runtime_dir" SPAREKIN_NO_AUTOSTART=1 \
       DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$@"
   else
-    env XDG_RUNTIME_DIR="$runtime_dir" FARAVAN_NO_AUTOSTART=1 DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$@"
+    env XDG_RUNTIME_DIR="$runtime_dir" SPAREKIN_NO_AUTOSTART=1 DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$@"
   fi
 }
 user_systemctl() { as_user systemctl --user "$@"; }
@@ -107,13 +107,13 @@ restart_pending() { # the app refused to quit, so it still runs and still owns i
   note_outcome deferred
   printf '%s\n' "Faravan $new_version is installed, but the running app is still the previous version: a job is running or a review is waiting." \
     'It was left running so no job is lost. When it is safe to restart, run:' \
-    "  faravan app quit --yes && systemctl --user restart $unit"
+    "  sparekin app quit --yes && systemctl --user restart $unit"
 }
 restart_unanswered() { # the app did not answer the quit, so nothing is known about its jobs
   note_outcome quit_unanswered
   printf '%s\n' "Faravan $new_version is installed, but the running app did not answer, so it is still the previous version." \
     'It was left running because Faravan could not check whether it is running a job. To restart it when it answers:' \
-    "  faravan app quit --yes && systemctl --user restart $unit" \
+    "  sparekin app quit --yes && systemctl --user restart $unit" \
     'To restart it now, which ends any job it is running:' \
     "  systemctl --user restart $unit"
 }
@@ -147,20 +147,20 @@ restart_app() {
   elif user_systemctl is-active --quiet "$unit"; then
     note_outcome restart_failed
     printf '%s\n' "Faravan $new_version is installed and the app was started again, but it has not reported that version (not verified)." \
-      'Check with: faravan update status --json'
+      'Check with: sparekin update status --json'
   else
     restart_failed
   fi
 }
 
-tray=${FARAVAN_POSTINST_TRAY:-/usr/lib/faravan/faravan-tray}
-proc_root=${FARAVAN_POSTINST_PROC_ROOT:-/proc}
+tray=${SPAREKIN_POSTINST_TRAY:-/usr/lib/sparekin/sparekin-tray}
+proc_root=${SPAREKIN_POSTINST_PROC_ROOT:-/proc}
 proc_start_time() { sed 's/.*) //' "$proc_root/$1/stat" 2>/dev/null | cut -d' ' -f20; }
 # This user's tray processes, one "PID STARTTIME" per line. A process counts only if the kernel names it
-# faravan-tray and it runs the installed binary (a replaced binary reads as "... (deleted)").
+# sparekin-tray and it runs the installed binary (a replaced binary reads as "... (deleted)").
 tray_list() {
   for proc in "$proc_root"/[0-9]*; do
-    [ "$(cat "$proc/comm" 2>/dev/null)" = faravan-tray ] || continue
+    [ "$(cat "$proc/comm" 2>/dev/null)" = sparekin-tray ] || continue
     [ "$(stat -c %u "$proc" 2>/dev/null)" = "$user_uid" ] || continue
     exe=$(readlink "$proc/exe" 2>/dev/null || true)
     case $exe in "$tray"|"$tray (deleted)") ;; *) continue ;; esac
@@ -177,7 +177,7 @@ new_tray_running() { # any tray process that is not one of $old_trays
 # right before the signal, so a recycled PID is not touched. A PID of another user cannot be signalled at all.
 stop_tray() { # stop_tray PID STARTTIME
   as_user sh -c '
-    [ "$(cat "$3/$1/comm" 2>/dev/null)" = faravan-tray ] || exit 1
+    [ "$(cat "$3/$1/comm" 2>/dev/null)" = sparekin-tray ] || exit 1
     [ "$(sed "s/.*) //" "$3/$1/stat" 2>/dev/null | cut -d" " -f20)" = "$2" ] || exit 1
     kill "$1"' sh "$1" "$2" "$proc_root"
 }
@@ -209,7 +209,7 @@ restart_tray() {
     as_user env -i XDG_RUNTIME_DIR="$runtime_dir" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
       "$@" PATH=/usr/sbin:/usr/bin:/sbin:/bin sh -c '
         systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS XDG_CURRENT_DESKTOP XDG_SESSION_TYPE &&
-        exec systemctl --user start faravan-tray.service
+        exec systemctl --user start sparekin-tray.service
       ' >/dev/null 2>&1 </dev/null || true
   done
   # "Restarted" needs every old tray gone and a new one running.
@@ -228,7 +228,7 @@ start_user_app() {
   user_systemctl daemon-reload || { note_outcome restart_failed; return 1; }
   # An upgrade from a preview install may leave the removed v0 daemon unit
   # enabled; prevent future startup without interrupting outstanding work.
-  user_systemctl disable faravan-daemon.service >/dev/null 2>&1 || true
+  user_systemctl disable sparekin-daemon.service >/dev/null 2>&1 || true
 
   if [ -z "$previous_version" ]; then
     user_systemctl enable --now "$unit" || { note_outcome restart_failed; return 1; }
@@ -242,9 +242,9 @@ start_user_app() {
   elif as_user timeout "$probe_timeout" "$cli" app info --json 2>/dev/null | grep -q '"running":true'; then
     note_outcome deferred
     printf '%s\n' "Faravan $new_version is installed, but an app you started yourself is still the previous version." \
-      'Quit it and open Faravan again:' '  faravan app quit --yes && faravan'
+      'Quit it and open Faravan again:' '  sparekin app quit --yes && sparekin'
   else
-    printf '%s\n' "Faravan updated to $new_version. The app is not running, as you left it. Run: faravan"
+    printf '%s\n' "Faravan updated to $new_version. The app is not running, as you left it. Run: sparekin"
   fi
   restart_tray
   return 0

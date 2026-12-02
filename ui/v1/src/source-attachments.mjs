@@ -4,7 +4,7 @@ const STORE='attachments';
 async function database() {
  if(!globalThis.indexedDB)throw Object.assign(new Error('This browser cannot save attachments. Use a browser with local storage enabled.'),{code:'attachment_storage'});
  return new Promise((resolve,reject)=>{
-  const request=indexedDB.open('faravan-source-drafts',1);
+  const request=indexedDB.open('sparekin-source-drafts',1);
   request.onupgradeneeded=()=>request.result.createObjectStore(STORE);
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(Object.assign(new Error('Could not open saved attachments. Check the browser’s storage settings.'),{code:'attachment_storage'}));

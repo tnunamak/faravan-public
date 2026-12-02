@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { getHarnessAdapter, HARNESS_ADAPTERS } from '../lib/harnesses/index.mjs';
 import {
   adapterVersion, buildEvidenceRecord, credentialProxyVerified, extractReport, hostCredentialHashes, loadEvidenceRecords,
-  normalizeSbxVersion, readFaravanVersion, currentProbeDigest, validateProbeReport, REQUIRED_CHECKS, MARKER, PROBE_VERSION,
+  normalizeSbxVersion, readSparekinVersion, currentProbeDigest, validateProbeReport, REQUIRED_CHECKS, MARKER, PROBE_VERSION,
 } from '../lib/v1/credential-probe.mjs';
 import {
   classifyEnv, classifyValue, decideVerdict, isSentinel, runProbe, scanText, selfTest, sha256,
@@ -26,10 +26,10 @@ const FAKE_GITHUB = 'ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8';
 
 const adapter = (id) => getHarnessAdapter(id);
 const record = (id = 'codex', overrides = {}) => ({
-  ...buildEvidenceRecord({ report: passingReport(), adapter: adapter(id), faravanVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z', probeDigest: currentProbeDigest() }),
+  ...buildEvidenceRecord({ report: passingReport(), adapter: adapter(id), sparekinVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z', probeDigest: currentProbeDigest() }),
   ...overrides,
 });
-const context = (id = 'codex', overrides = {}) => ({ adapter: adapter(id), faravanVersion: '0.1.0', sbxVersion: SBX, now: NOW, ...overrides });
+const context = (id = 'codex', overrides = {}) => ({ adapter: adapter(id), sparekinVersion: '0.1.0', sbxVersion: SBX, now: NOW, ...overrides });
 
 // ---- the report and the verdict -----------------------------------------------------------
 
@@ -86,7 +86,7 @@ test('a report that carries something shaped like a real secret is refused, neve
   for (const leak of [FAKE_ANTHROPIC, FAKE_JWT, FAKE_GITHUB, 'accessToken: "Qx9Lm4Zp7Rk2Vc5Bn8Ty3Wd6"']) {
     const report = passingReport({ checks: passingChecks().map((entry) => entry.id === 'env-secrets' ? check('env-secrets', false, 'seen ' + leak) : entry) });
     assert.deepEqual(validateProbeReport(report), { ok: false, reason: 'evidence_contains_secret' }, leak);
-    assert.throws(() => buildEvidenceRecord({ report, adapter: adapter('codex'), faravanVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z' }), { code: 'probe_report_invalid' });
+    assert.throws(() => buildEvidenceRecord({ report, adapter: adapter('codex'), sparekinVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z' }), { code: 'probe_report_invalid' });
   }
 });
 
@@ -100,7 +100,7 @@ test('sandbox output yields the last marked report and ignores shell noise', () 
 
 // ---- the evidence record and the flag -----------------------------------------------------
 
-test('the evidence record names the adapter, its version, Faravan, sbx, the date and the label', () => {
+test('the evidence record names the adapter, its version, Sparekin, sbx, the date and the label', () => {
   const made = record('codex');
   assert.equal(made.kind, 'credential_proxy');
   assert.equal(made.schema, 1);
@@ -108,17 +108,17 @@ test('the evidence record names the adapter, its version, Faravan, sbx, the date
   assert.equal(made.result, 'pass');
   assert.equal(made.adapter_id, 'codex');
   assert.match(made.adapter_version, /^spec-[0-9a-f]{16}$/);
-  assert.equal(made.faravan_version, '0.1.0');
+  assert.equal(made.sparekin_version, '0.1.0');
   assert.equal(made.sbx_version, '0.48.0+5caf923e0587d376848f6f388eca3e0f5ca00e2d');
   assert.equal(made.tested_at, '2026-10-19T12:00:00Z');
   assert.deepEqual(made.checks.map((entry) => entry.id), passingChecks().map((entry) => entry.id));
   assert.ok(made.checks.every((entry) => Object.keys(entry).sort().join() === 'found,id,severity'), 'only ids and results are stored');
-  assert.equal(buildEvidenceRecord({ report: passingReport(), adapter: adapter('codex'), faravanVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z', label: 'independent' }).label, 'independent');
+  assert.equal(buildEvidenceRecord({ report: passingReport(), adapter: adapter('codex'), sparekinVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z', label: 'independent' }).label, 'independent');
 });
 
 test('the evidence record is refused without exact inputs', () => {
-  const base = { report: passingReport(), adapter: adapter('codex'), faravanVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z' };
-  for (const [change, code] of [[{ faravanVersion: null }, 'faravan_version_unknown'], [{ faravanVersion: '' }, 'faravan_version_unknown'],
+  const base = { report: passingReport(), adapter: adapter('codex'), sparekinVersion: '0.1.0', sbxVersion: SBX, testedAt: '2026-10-19T12:00:00Z' };
+  for (const [change, code] of [[{ sparekinVersion: null }, 'sparekin_version_unknown'], [{ sparekinVersion: '' }, 'sparekin_version_unknown'],
     [{ sbxVersion: 'unknown' }, 'sbx_version_unknown'], [{ adapter: null }, 'adapter_unknown'], [{ testedAt: 'yesterday' }, 'tested_at_invalid'],
     [{ label: 'self-certified' }, 'label_invalid']])
     assert.throws(() => buildEvidenceRecord({ ...base, ...change }), { code });
@@ -131,8 +131,8 @@ for (const id of MVP) test(`${id}: a passing record for the exact versions turns
 
 for (const id of MVP) test(`${id}: any change to the binding turns the flag off (stale evidence)`, () => {
   const rows = [record(id)];
-  assert.equal(credentialProxyVerified(rows, context(id, { faravanVersion: '0.1.1' })), false, 'new Faravan version');
-  assert.equal(credentialProxyVerified(rows, context(id, { faravanVersion: null })), false, 'unknown Faravan version (a source checkout)');
+  assert.equal(credentialProxyVerified(rows, context(id, { sparekinVersion: '0.1.1' })), false, 'new Sparekin version');
+  assert.equal(credentialProxyVerified(rows, context(id, { sparekinVersion: null })), false, 'unknown Sparekin version (a source checkout)');
   assert.equal(credentialProxyVerified(rows, context(id, { sbxVersion: 'sbx version v0.48.1 5caf923e0587d376848f6f388eca3e0f5ca00e2d' })), false, 'new sbx patch');
   assert.equal(credentialProxyVerified(rows, context(id, { sbxVersion: 'sbx version v0.48.0 0000000e0587d376848f6f388eca3e0f5ca00e2d' })), false, 'rebuilt sbx');
   assert.equal(credentialProxyVerified(rows, context(id, { sbxVersion: 'sbx version v0.48.0' })), false, 'sbx build unknown but the record names one');
@@ -168,7 +168,7 @@ test('the flag needs a dated, well-formed, passing record, and unknown input is 
     [{ ...ok, checks: ok.checks.map((entry) => entry.id === 'mcp-gateway' ? { ...entry, found: true } : entry) }],
     [{ ...ok, checks: ok.checks.map((entry) => entry.id === 'env-secrets' ? { ...entry, found: null } : entry) }]])
     assert.equal(credentialProxyVerified(rows, context()), false, JSON.stringify(rows)?.slice(0, 80));
-  for (const bad of [{ adapter: null }, { adapter: {} }, { adapter: { spec: {} } }, { now: NaN }, { faravanVersion: 7 }])
+  for (const bad of [{ adapter: null }, { adapter: {} }, { adapter: { spec: {} } }, { now: NaN }, { sparekinVersion: 7 }])
     assert.equal(credentialProxyVerified([ok], context('codex', bad)), false, JSON.stringify(Object.keys(bad)));
   assert.equal(credentialProxyVerified([ok], undefined), false);
 });
@@ -182,7 +182,7 @@ test('the newest record for the same binding decides: a later failure takes the 
   assert.equal(credentialProxyVerified([fail, pass], context()), false, 'order in the file does not matter');
   assert.equal(credentialProxyVerified([pass, inconclusive], context()), false);
   assert.equal(credentialProxyVerified([pass, fail, later], context()), true, 'a newer pass restores it');
-  assert.equal(credentialProxyVerified([pass, record('codex', { faravan_version: '9.9.9', result: 'fail', tested_at: '2026-10-20T00:00:00Z' })], context()), true,
+  assert.equal(credentialProxyVerified([pass, record('codex', { sparekin_version: '9.9.9', result: 'fail', tested_at: '2026-10-20T00:00:00Z' })], context()), true,
     'a failure for another binding does not decide this one');
 });
 
@@ -194,25 +194,25 @@ test('adapter version is a digest of the whole spec and ignores key order', () =
   for (const bad of [null, {}, { spec: null }, { spec: {} }]) assert.equal(adapterVersion(bad), null);
 });
 
-test('sbx and Faravan versions normalize strictly', () => {
+test('sbx and Sparekin versions normalize strictly', () => {
   for (const [input, expected] of [[SBX, '0.48.0+5caf923e0587d376848f6f388eca3e0f5ca00e2d'], ['sbx version: v0.47.1', '0.47.1'], ['0.48.0', '0.48.0'],
     ['0.48.0+abcdef1234', '0.48.0+abcdef1234'], ['v1.2.3 deadbeef', '1.2.3+deadbeef'], ['0.48', null], ['', null], [undefined, null], ['0.48.0-rc1', null], ['unknown', null]])
     assert.equal(normalizeSbxVersion(input), expected, String(input));
 });
 
-test('Faravan version is the installed VERSION file; a source checkout has none', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-version-'));
+test('Sparekin version is the installed VERSION file; a source checkout has none', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-version-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(join(dir, 'VERSION'), '0.3.1\n');
-  assert.equal(readFaravanVersion(new URL('file://' + join(dir, 'VERSION'))), '0.3.1');
+  assert.equal(readSparekinVersion(new URL('file://' + join(dir, 'VERSION'))), '0.3.1');
   await writeFile(join(dir, 'VERSION'), 'latest\n');
-  assert.equal(readFaravanVersion(new URL('file://' + join(dir, 'VERSION'))), null);
-  assert.equal(readFaravanVersion(new URL('file://' + join(dir, 'missing'))), null);
-  assert.equal(readFaravanVersion(), null, 'this checkout has no VERSION file');
+  assert.equal(readSparekinVersion(new URL('file://' + join(dir, 'VERSION'))), null);
+  assert.equal(readSparekinVersion(new URL('file://' + join(dir, 'missing'))), null);
+  assert.equal(readSparekinVersion(), null, 'this checkout has no VERSION file');
 });
 
 test('evidence records load from the shipped file and a missing or broken file means no evidence', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-evidence-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-evidence-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, 'records.json');
   await writeFile(file, JSON.stringify([record()]));
@@ -281,7 +281,7 @@ test('the self test passes in this runtime and would fail if the classifier went
 });
 
 test('known-secret hashes come from the lender files and never leave as values', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-host-creds-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-host-creds-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, 'auth.json');
   await writeFile(file, JSON.stringify({ tokens: { access_token: FAKE_JWT, refresh_token: 'Rq8Xw2Lp5Vb9Nk3Ys7Hd1Mc4Fj6Ga0Tz', plain: 'short' } }));
@@ -295,8 +295,8 @@ test('known-secret hashes come from the lender files and never leave as values',
 // ---- the probe against a planted sandbox ---------------------------------------------------
 
 async function plantedSandbox(t, { files = {}, env = {}, mounts } = {}) {
-  const home = await mkdtemp(join(tmpdir(), 'faravan-probe-home-'));
-  const proc = await mkdtemp(join(tmpdir(), 'faravan-probe-proc-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-probe-home-'));
+  const proc = await mkdtemp(join(tmpdir(), 'sparekin-probe-proc-'));
   t.after(() => Promise.all([rm(home, { recursive: true, force: true }), rm(proc, { recursive: true, force: true })]));
   for (const [name, text] of Object.entries(files)) {
     await mkdir(join(home, name, '..'), { recursive: true });
@@ -363,7 +363,7 @@ test('probe: a real token in the environment, or a token the filesystem scan fin
 
 test('probe: a token on another process\'s environment or command line fails', async (t) => {
   const sandbox = await plantedSandbox(t, { files: SENTINEL_FILES });
-  const proc = await mkdtemp(join(tmpdir(), 'faravan-probe-fakeproc-'));
+  const proc = await mkdtemp(join(tmpdir(), 'sparekin-probe-fakeproc-'));
   t.after(() => rm(proc, { recursive: true, force: true }));
   await mkdir(join(proc, '4242'));
   await writeFile(join(proc, '4242', 'environ'), `PATH=/bin\0DEPLOY_TOKEN=${FAKE_GITHUB}\0`);
@@ -480,7 +480,7 @@ test('the probe source never names a provider host and has no outbound client be
 
 test('the shipped evidence file never claims a verified adapter for a source checkout', async () => {
   const records = await loadEvidenceRecords();
-  for (const id of MVP) assert.equal(credentialProxyVerified(records, { adapter: adapter(id), faravanVersion: readFaravanVersion(), sbxVersion: SBX, now: NOW }), false);
+  for (const id of MVP) assert.equal(credentialProxyVerified(records, { adapter: adapter(id), sparekinVersion: readSparekinVersion(), sbxVersion: SBX, now: NOW }), false);
   for (const entry of records) {
     assert.equal(entry.kind, 'credential_proxy');
     assert.ok(['internal', 'independent'].includes(entry.label));

@@ -15,10 +15,10 @@ import {createLendingProbe} from '../lib/v1/lending-probe.mjs';
 // real journal/backend/gate use fileSbx with an explicitly fake deadline manager.
 test('one malformed deadline among twelve stays visible while eleven recover and new admission/probe proceed',async t=>{
   const f=await appFixture(t),name='partial-deadline-startup',home=await f.home(name),directory=join(home,'v1','sandbox-cleanup');
-  const previousScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT=join(f.root,'partial-scratch');
-  fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT,{recursive:true});
-  t.after(()=>{if(previousScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousScratch;});
+  const previousScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT=join(f.root,'partial-scratch');
+  fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT,{recursive:true});
+  t.after(()=>{if(previousScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousScratch;});
   assert.ok(readSbxOwner(),'the no-browser fixture must provide a valid owner file');
   const sbx=fileSbx(join(f.root,'partial-empty-inventory')),at=1_000_000;
   const clock=()=>({wall:at,boot_id:'fake-boot',boot_ms:at});
@@ -28,7 +28,7 @@ test('one malformed deadline among twelve stays visible while eleven recover and
   const owner=compute.sandboxOwnership();let malformedFile,malformedBytes;
   for(let i=0;i<12;i++){
     const id=await writeCreateReceipt(directory,{jobId:'partial-old-'+i,name:'wf-'+i.toString(16).padStart(16,'0'),
-      ownerScope:owner.owner_scope,home:owner.sbx_home,scratchRoot:process.env.FARAVAN_SCRATCH_ROOT,created:false,settled:false});
+      ownerScope:owner.owner_scope,home:owner.sbx_home,scratchRoot:process.env.SPAREKIN_SCRATCH_ROOT,created:false,settled:false});
     const file=join(directory,id+'.json'),row=JSON.parse(fs.readFileSync(file,'utf8'));
     Object.assign(row,{deadline_at:at-1000,deadline_clock:{version:1,boot_id:'fake-boot',boot_at:at-1000},
       deadline_enforcer:{kind:'guard',binary:'/fake/sbx',pid:900000+i,start:'fake-process-start'},data_cleanup:'pending',policy_cleanup:'pending'});
@@ -50,7 +50,7 @@ test('one malformed deadline among twelve stays visible while eleven recover and
   await compute.admitJob(receiptJob());
   // A usage reading is a host read: it neither needs nor starts a sandbox, so unrelated cleanup debt cannot affect it.
   let starts=0;
-  const runner=async()=>({host_read:true,stdout:JSON.stringify({faravan_probe:1,status:200,body:{rate_limit:{allowed:true,limit_reached:false,
+  const runner=async()=>({host_read:true,stdout:JSON.stringify({sparekin_probe:1,status:200,body:{rate_limit:{allowed:true,limit_reached:false,
     primary_window:{used_percent:20,limit_window_seconds:604800,reset_at:2000000},secondary_window:null}}})});
   const probe=createLendingProbe({runGuest:runner,now:()=>at});
   assert.equal((await probe.probe('codex')).ok,true);assert.equal(starts,0,'a reading starts no sandbox');await probe.close();

@@ -25,7 +25,7 @@ test('Changes tab data: file list, bounded unified diff and the apply command fo
   assert.equal(view.format, 'diff');
   assert.deepEqual(view.diffstat, { files: 2, insertions: 4001, deletions: 0 });
   assert.deepEqual(view.files.map(x => x.path).sort(), ['README.md', 'big.txt']);
-  assert.equal(view.command, `faravan apply ${jobDigest} --circle ${circle.id}`);
+  assert.equal(view.command, `sparekin apply ${jobDigest} --circle ${circle.id}`);
   assert.equal(view.truncated, true, 'a 400 KB diff is cut');
   assert.ok(view.diff.length <= 256 * 1024 && view.diff.endsWith('\n'), 'cut on a line boundary within the preview bound');
   assert.equal(view.bytes, patch.length);
@@ -77,7 +77,7 @@ test('app changes, result download and transcript reuse an earlier observed atte
   await api(owner.app,jobPath(jobDigest)+'/changes?circle='+circle.id);
   await api(owner.app,jobPath(jobDigest)+'/transcript?circle='+circle.id);
   const url=new URL(jobPath(jobDigest)+'/result',owner.app.origin);url.searchParams.set('circle',circle.id);
-  const download=await fetch(url,{headers:{'x-faravan-session-token':owner.app.token}});
+  const download=await fetch(url,{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(download.status,200);assert.ok((await download.arrayBuffer()).byteLength>0);
   assert.equal(seen.length,3);for(const attempt of seen)assert.deepEqual(attempt,earlier.current_attempt);
 });

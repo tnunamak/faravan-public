@@ -16,7 +16,7 @@ const digest = 'sha256:' + 'a'.repeat(64);
 const lines = n => Array.from({ length: n }, (_, i) => 'line ' + (i + 1)).join('\n') + '\n';
 const FILES = { 'src/a.txt': lines(12), 'src/b.txt': 'bee\n', 'old.txt': 'gone soon\n', '.gitignore': 'secret.env\n' };
 async function patchFrom(repo, edit) {
-  const copy = await mkdtemp(join(tmpdir(), 'faravan-patch-'));
+  const copy = await mkdtemp(join(tmpdir(), 'sparekin-patch-'));
   try {
     execFileSync('git', ['clone', '-q', repo.dir, copy]);
     await edit(copy); execFileSync('git', ['add', '-A'], { cwd: copy });
@@ -116,7 +116,7 @@ test('a conflict is shown per file and refused without writing; other files stil
 test('uncommitted changes, an ignored file in the way and a symlinked folder each block their file only', async t => {
   const s = await scenario(t);
   await writeFile(join(s.repo.dir, 'src/b.txt'), 'my edit\n');
-  const outside = await mkdtemp(join(tmpdir(), 'faravan-outside-')); t.after(() => rm(outside, { recursive: true, force: true }));
+  const outside = await mkdtemp(join(tmpdir(), 'sparekin-outside-')); t.after(() => rm(outside, { recursive: true, force: true }));
   const patch = await patchFrom(s.repo, async copy => { await work(copy); await writeFile(join(copy, 'secret.env'), 'X=1\n'); execFileSync('git', ['add', '-f', 'secret.env'], { cwd: copy }); await mkdir(join(copy, 'linked')); await writeFile(join(copy, 'linked/x.txt'), 'x\n'); });
   const device = deviceFor(patch, s.repo.commit);
   await writeFile(join(s.repo.dir, 'secret.env'), 'MY_TOKEN=keep\n');
@@ -150,7 +150,7 @@ test('unknown files, empty selections and bad folders are refused', async t => {
   assert.equal(await refused(() => apply(s, p, ['../../etc/passwd'])), 'unknown_file');
   assert.equal(await refused(() => apply(s, p, [])), 'nothing_selected');
   assert.equal(await refused(() => preview(s, { repo: 'relative' })), 'repo_missing');
-  const plain = await mkdtemp(join(tmpdir(), 'faravan-plain-')); t.after(() => rm(plain, { recursive: true, force: true }));
+  const plain = await mkdtemp(join(tmpdir(), 'sparekin-plain-')); t.after(() => rm(plain, { recursive: true, force: true }));
   assert.equal(await refused(() => preview(s, { repo: plain })), 'not_a_repository');
   assert.equal(await refused(() => preview(s, { digest: 'nope' })), 'invalid_job');
 });
@@ -213,12 +213,12 @@ test('assume-unchanged and skip-worktree flags cannot hide edits from working-tr
 });
 test('returned attributes and existing conversion filters cannot run during a working-tree apply',async t=>{
  const s=await scenario(t);
- const attrs=await patchFrom(s.repo,async copy=>{await writeFile(join(copy,'.gitattributes'),'*.txt filter=faravan-test\n');await writeFile(join(copy,'src/a.txt'),'new\n');});
+ const attrs=await patchFrom(s.repo,async copy=>{await writeFile(join(copy,'.gitattributes'),'*.txt filter=sparekin-test\n');await writeFile(join(copy,'src/a.txt'),'new\n');});
  const withAttrs={...s,device:deviceFor(attrs,s.repo.commit)};
  assert.equal(await refused(()=>preview(withAttrs)),'attributes');
- await writeFile(join(s.repo.dir,'.gitattributes'),'*.txt filter=faravan-test\n');git(s.repo.dir,'add','.gitattributes');git(s.repo.dir,'commit','-qm','Configure local attributes');
+ await writeFile(join(s.repo.dir,'.gitattributes'),'*.txt filter=sparekin-test\n');git(s.repo.dir,'add','.gitattributes');git(s.repo.dir,'commit','-qm','Configure local attributes');
  const marker=join(s.repo.dir,'filter-ran');
- git(s.repo.dir,'config','filter.faravan-test.smudge','touch '+marker);
+ git(s.repo.dir,'config','filter.sparekin-test.smudge','touch '+marker);
  assert.equal(await refused(()=>preview(s)),'attributes');assert.equal(await exists(marker),false);
 });
 

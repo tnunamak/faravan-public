@@ -13,11 +13,11 @@ test('R3 repeated service signals cannot interrupt accepted app cleanup',{timeou
   const code=`import {writeFile} from 'node:fs/promises';
     const {runV1Command}=await import(${JSON.stringify(module)});
     setInterval(()=>{},1000);
-    process.exitCode=await runV1Command(['app'],{home:${JSON.stringify(home)},env:{FARAVAN_NO_BROWSER:'1'},
+    process.exitCode=await runV1Command(['app'],{home:${JSON.stringify(home)},env:{SPAREKIN_NO_BROWSER:'1'},
       startApp:async()=>({origin:'http://127.0.0.1:1',close:async()=>{
         process.send('closing');await new Promise(resolve=>setTimeout(resolve,200));
         await writeFile(${JSON.stringify(closed)},'all resources reaped');}}),onApp:()=>process.send('ready')});`;
-  const child=spawn(process.execPath,['--input-type=module','-e',code],{env:{...process.env,FARAVAN_HOME:home},stdio:['ignore','ignore','pipe','ipc']});
+  const child=spawn(process.execPath,['--input-type=module','-e',code],{env:{...process.env,SPAREKIN_HOME:home},stdio:['ignore','ignore','pipe','ipc']});
   child.stderr.on('data',chunk=>t.diagnostic(String(chunk)));
   const ended=once(child,'exit');t.after(async()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await ended;});
   assert.equal((await once(child,'message'))[0],'ready');

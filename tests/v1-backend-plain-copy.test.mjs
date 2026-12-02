@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-const banned=/\b(?:verdicts?|receipts?|attempt(?:s|ed|ing)?|settled|leases?|\x73parekin)\b|Ran on|—/i;
+const banned=/\b(?:verdicts?|receipts?|attempt(?:s|ed|ing)?|settled|leases?|sparekin)\b|Ran on|—/i;
 const source=path=>readFile(new URL('../lib/v1/'+path,import.meta.url),'utf8');
 
 test('operation titles and descriptions use plain words without renaming wire fields',async()=>{

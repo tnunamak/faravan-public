@@ -31,7 +31,7 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-const innerEnv = "FARAVAN_ROUNDTRIP_INNER"
+const innerEnv = "SPAREKIN_ROUNDTRIP_INNER"
 
 func TestRealNotificationRoundTrip(t *testing.T) {
 	if os.Getenv(innerEnv) == "1" {
@@ -60,7 +60,7 @@ func TestRealNotificationRoundTrip(t *testing.T) {
 		}
 		env = append(env, kv)
 	}
-	env = append(env, "GDK_BACKEND=x11", "GTK_USE_PORTAL=0", "GOTRACEBACK=all", innerEnv+"=1", "FARAVAN_OUTER_BUS="+os.Getenv("DBUS_SESSION_BUS_ADDRESS"), "FARAVAN_OUTER_DISPLAY="+os.Getenv("DISPLAY"))
+	env = append(env, "GDK_BACKEND=x11", "GTK_USE_PORTAL=0", "GOTRACEBACK=all", innerEnv+"=1", "SPAREKIN_OUTER_BUS="+os.Getenv("DBUS_SESSION_BUS_ADDRESS"), "SPAREKIN_OUTER_DISPLAY="+os.Getenv("DISPLAY"))
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "dbus-run-session", "--", "xvfb-run", "-a", exe, "-test.run", "^TestRealNotificationRoundTrip$", "-test.v", "-test.timeout=45s")
@@ -104,7 +104,7 @@ func (d *daemon) Notify(app string, replaces uint32, icon, summary, body string,
 }
 func (d *daemon) GetCapabilities() ([]string, *dbus.Error) { return []string{"actions", "body"}, nil }
 func (d *daemon) GetServerInformation() (string, string, string, string, *dbus.Error) {
-	return "faravan-test-daemon", "faravan", "1", "1.2", nil
+	return "sparekin-test-daemon", "faravan", "1", "1.2", nil
 }
 func (d *daemon) CloseNotification(id uint32) *dbus.Error { d.closed <- id; return nil }
 
@@ -126,10 +126,10 @@ func execRunner(ctx context.Context, name string, args ...string) (string, error
 
 func roundTripInner(t *testing.T) {
 	bus := os.Getenv("DBUS_SESSION_BUS_ADDRESS")
-	if bus == "" || bus == os.Getenv("FARAVAN_OUTER_BUS") {
+	if bus == "" || bus == os.Getenv("SPAREKIN_OUTER_BUS") {
 		t.Fatal("not on a private session bus")
 	}
-	if d := os.Getenv("DISPLAY"); d == "" || d == os.Getenv("FARAVAN_OUTER_DISPLAY") {
+	if d := os.Getenv("DISPLAY"); d == "" || d == os.Getenv("SPAREKIN_OUTER_DISPLAY") {
 		t.Fatal("not on a private display")
 	}
 
@@ -297,7 +297,7 @@ func roundTrips(t *testing.T, d *daemon, label string, notifier Notifier, info A
 		if strings.Join(n.Actions, ",") != "review,Review" {
 			t.Fatalf("%s: wrong actions %v", name, n.Actions)
 		}
-		if v, ok := n.Hints["desktop-entry"]; !ok || v.Value() != "faravan" {
+		if v, ok := n.Hints["desktop-entry"]; !ok || v.Value() != "sparekin" {
 			t.Fatalf("%s: missing app identity hint: %v", name, n.Hints)
 		}
 		act(n)

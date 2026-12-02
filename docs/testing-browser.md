@@ -60,7 +60,7 @@ release. WebKit and Firefox are not run; the lane uses Chromium only.
 
 Run `node scripts/test-two-computer.mjs --repeat-each=3` on Linux. The runner builds
 once, then runs each journey three consecutive times in headless Chromium. Each
-app is a separate process with separate synthetic `FARAVAN_HOME`, `HOME`,
+app is a separate process with separate synthetic `SPAREKIN_HOME`, `HOME`,
 `CODEX_HOME` and `CLAUDE_CONFIG_DIR`; the hosted coordinator is another process.
 The tests compare the child-reported paths and start with no circle.
 

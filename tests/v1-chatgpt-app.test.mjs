@@ -82,10 +82,10 @@ test('real app: authenticated local consent, escaped client, callback and discon
   const publicOrigin='http://127.0.0.1:'+owned.server.address().port;
   const client=await post(publicOrigin,'/oauth/register',{redirect_uris:[redirect],client_name:'<script>evil</script>',token_endpoint_auth_method:'none'}).then(r=>r.json());
   const html=await fetch(publicOrigin+'/oauth/authorize?'+authParams(client,issuer)).then(r=>r.text()),id=html.match(/request=([A-Za-z0-9_-]+)/)[1];
-  const page=await fetch(app.origin+'/connect/chatgpt?request='+id,{headers:{'x-faravan-session-token':app.token}}).then(r=>r.text());assert.ok(page.includes('&lt;script&gt;'));assert.ok(!page.includes('<script>evil'));
+  const page=await fetch(app.origin+'/connect/chatgpt?request='+id,{headers:{'x-sparekin-session-token':app.token}}).then(r=>r.text());assert.ok(page.includes('&lt;script&gt;'));assert.ok(!page.includes('<script>evil'));
   assert.equal((await fetch(app.origin+'/connect/chatgpt?request='+id)).status,200,'unauthenticated navigation gets only a static same-site bridge');
   assert.equal((await fetch(app.origin+'/connect/chatgpt?request='+id+'&local=1')).status,401);
-  const consent=await post(app.origin,'/api/chatgpt/consent',{request:id,allow:'yes'},{form:true,headers:{'x-faravan-session-token':app.token,origin:app.origin}});assert.equal(consent.status,303);
+  const consent=await post(app.origin,'/api/chatgpt/consent',{request:id,allow:'yes'},{form:true,headers:{'x-sparekin-session-token':app.token,origin:app.origin}});assert.equal(consent.status,303);
   const callback=new URL(consent.headers.get('location'));
   const tokens=await post(publicOrigin,'/oauth/token',tokenParams(client,callback.searchParams.get('code'),issuer),{form:true}).then(r=>r.json());
   const blockers=await rpc(publicOrigin,tokens.access_token,'tools/call',{name:'status_blockers',arguments:{}}).then(r=>r.json());assert.ok(Array.isArray(data(blockers.result).blockers));
@@ -109,7 +109,7 @@ test('real app: authenticated local consent, escaped client, callback and discon
   const caps=await remoteTool('limits_set',{dailyJobs:20,confirm:true});assert.equal(caps.status,'needs_your_ok');
   assert.equal((await api(app,'/api/lending')).limits.dailyJobs,null);
   assert.equal((await post(app.origin,'/api/chatgpt/actions/'+caps.approval_id+'/approve',{},
-    {headers:{'x-faravan-session-token':app.token,origin:app.origin}})).status,403,'a token is not a local browser decision');
+    {headers:{'x-sparekin-session-token':app.token,origin:app.origin}})).status,403,'a token is not a local browser decision');
   await localApprove(caps);assert.equal((await api(app,'/api/lending')).limits.dailyJobs,20);
   await f.provisionFromHome('g');
   const circle=await api(app,'/api/circles',{method:'POST',body:{origin:f.origin,name:'Friends'}});

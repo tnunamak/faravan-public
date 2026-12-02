@@ -35,7 +35,7 @@ const lendHero = out => renderedText(out).replace(/ Agents you lend.*$/, '');
 // The same phrases are never allowed on any blocker screen: they are contradictory, wrong for Linux, or send the person
 // to the screen they are on.
 const NEVER = [/fixes this by itself/i, /try again from (Lending|Setup)/i, /open Docker Sandboxes/i, /Check Docker\b/i, /(?<![Rr]e)Start Docker Sandboxes/i,
-  /\b(verdict|receipt|attempt|settled|lease|\x73parekin)\b/i, /checks below/i];
+  /\b(verdict|receipt|attempt|settled|lease|sparekin)\b/i, /checks below/i];
 const clean = (text, label) => { for (const rule of NEVER) assert.doesNotMatch(text, rule, label + ': ' + rule); };
 // A person already in Setup or Lending is never sent there.
 const noSelfLink = (out, route) => assert.doesNotMatch(out, route === 'setup' ? /href="#\/setup"/ : /href="#\/lend"/, 'no link to the current screen');

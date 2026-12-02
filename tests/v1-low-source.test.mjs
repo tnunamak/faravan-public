@@ -10,14 +10,14 @@ import { fixture, parseOne } from './helpers/v1-journey.mjs';
 
 const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {encoding: 'utf8'});
 const listing = async (buffer) => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-low-list-')), file = join(dir, 'a.tar');
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-low-list-')), file = join(dir, 'a.tar');
   await writeFile(file, buffer);
   const out = execFileSync('tar', ['-tf', file], {encoding: 'utf8'});
   await rm(dir, {recursive: true, force: true});
   return out;
 };
 async function repo(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-low-repo-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-low-repo-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   git(dir, 'init', '-q'); await writeFile(join(dir, 'tracked.txt'), 'tracked\n');
   git(dir, 'add', '.'); git(dir, 'commit', '-qm', 'init');

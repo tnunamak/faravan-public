@@ -20,7 +20,7 @@ function fakeApp() {
 }
 function launch(overrides={}) {
   const owner=deferred(),calls={opened:[],trays:0,released:0,starts:0,finished:[],apps:[]};
-  const options={home:'/home/someone/.faravan',trayPath:'/Apps/Faravan.app/Contents/MacOS/faravan-tray',background:false,
+  const options={home:'/home/someone/.sparekin',trayPath:'/Apps/Faravan.app/Contents/MacOS/sparekin-tray',background:false,
     ownerGone:owner.promise,acquireLock:async()=>()=>{calls.released++;},discover:async()=>null,
     requestHandoff:async()=>'http://127.0.0.1:4100/',openUrl:url=>calls.opened.push(url),
     spawnTray:()=>{calls.trays++;return fakeTray();},sleep:async()=>{},log:()=>{},waitMs:200,

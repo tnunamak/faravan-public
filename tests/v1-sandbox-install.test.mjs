@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {appFixture,api,waitFor} from './helpers/v1-app-fixture.mjs';
 
 test('Mac install API returns progress, then selects the absolute runtime and refreshes checks',async t=>{
-  const previous=process.env.FARAVAN_SBX_BIN;
-  t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previous;});
+  const previous=process.env.SPAREKIN_SBX_BIN;
+  t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previous;});
   let state={phase:'idle'},finish,cancelled=false;
   const installer={status:()=>state,cancel:()=>{cancelled=true;},install:()=>{
     state={phase:'downloading',received:12,total:24};
@@ -18,7 +18,7 @@ test('Mac install API returns progress, then selects the absolute runtime and re
   assert.equal((await api(app,'/api/setup/install-sandbox',{method:'POST',body:{}})).phase,'downloading');
   assert.equal((await api(app,'/api/setup/install-sandbox')).received,12);
   finish();
-  await waitFor(()=>process.env.FARAVAN_SBX_BIN===state.executable,'selected managed runtime');
+  await waitFor(()=>process.env.SPAREKIN_SBX_BIN===state.executable,'selected managed runtime');
   await app.close();
   assert.equal(cancelled,true);
 });
@@ -31,8 +31,8 @@ test('Linux install API keeps the package path and never starts a Mac download',
 });
 
 test('install uses the same local authentication and origin checks as sibling setup routes',async t=>{
- const previous=process.env.FARAVAN_SBX_BIN;
- t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previous;});
+ const previous=process.env.SPAREKIN_SBX_BIN;
+ t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previous;});
  const f=await appFixture(t);let installs=0;
  const {app}=await f.start('callers',{platform:'darwin',sandboxInstaller:{status:()=>({phase:'idle'}),cancel(){},install(){installs++;return Promise.resolve({phase:'installed',executable:'/synthetic/sbx'});}}});
  for(const route of ['install-sandbox','cancel-sandbox','restart-sandbox','repair-policy']) {

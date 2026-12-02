@@ -40,7 +40,7 @@ test('stops and decisions are never problems', () => {
 test('a failing REST-bound op is one occurrence (the inner REST response) plus one op.count, with the surface forwarded', options, async t => {
   const x = await telemetryApp(t);
   // Through the app's own ops route, the way the CLI and MCP reach it: the headers say where the call comes from.
-  const response = await fetch(x.app.origin + '/api/ops/jobs.get', {method: 'POST', headers: {'x-faravan-session-token': x.app.token, 'content-type': 'application/json',
+  const response = await fetch(x.app.origin + '/api/ops/jobs.get', {method: 'POST', headers: {'x-sparekin-session-token': x.app.token, 'content-type': 'application/json',
     'faravan-surface': 'cli'}, body: JSON.stringify({digest: 'sha256:' + '1'.repeat(64)})});
   assert.ok(response.status >= 400, 'the job does not exist');
   const records = await x.records();
@@ -54,7 +54,7 @@ test('a failing REST-bound op is one occurrence (the inner REST response) plus o
 
 test('an error raised in the ops layer itself is owned by the ops writer', options, async t => {
   const x = await telemetryApp(t);
-  const response = await fetch(x.app.origin + '/api/ops/jobs.get', {method: 'POST', headers: {'x-faravan-session-token': x.app.token, 'content-type': 'application/json'}, body: JSON.stringify({nope: 1})});
+  const response = await fetch(x.app.origin + '/api/ops/jobs.get', {method: 'POST', headers: {'x-sparekin-session-token': x.app.token, 'content-type': 'application/json'}, body: JSON.stringify({nope: 1})});
   assert.equal(response.status, 400);
   const faults = problems(await x.records());
   assert.equal(total(faults), 1);
@@ -68,7 +68,7 @@ test('explicit send() failures are observed on direct REST and through ops: auto
   await api(x.app, '/api/desktop/autostart', {method: 'POST', body: {enabled: true}, status: 409});
   await api(x.app, '/api/folders?path=' + encodeURIComponent('/etc'), {status: 403});
   // The same failure reached through the ops route is owned by the inner REST response and adds one op.count.
-  const viaOps = await fetch(x.app.origin + '/api/ops/desktop.autostart', {method: 'POST', headers: {'x-faravan-session-token': x.app.token, 'content-type': 'application/json', 'faravan-surface': 'mcp'}, body: JSON.stringify({enabled: true})});
+  const viaOps = await fetch(x.app.origin + '/api/ops/desktop.autostart', {method: 'POST', headers: {'x-sparekin-session-token': x.app.token, 'content-type': 'application/json', 'faravan-surface': 'mcp'}, body: JSON.stringify({enabled: true})});
   assert.equal(viaOps.status, 409);
   // A refused apply is returned by send() and carries a secondary code; the response observer reads apply_code and nothing else.
   x.tel.response({writer: 'app', req: {url: '/api/jobs/x/apply', headers: {}}, status: 409, body: {code: 'apply_refused', apply_code: 'repo_missing', message: 'Enter /home/alice/repo'}});

@@ -42,8 +42,8 @@ async function lenderFixture(t) {
   // fake store below applies it, so a global write is visible to later listings as it is in sbx.
   await writeFile(sbx,`#!/bin/sh\nn="$$-$(date +%s%N)"\nprintf '%s\\n' "$@" > '${outbox}'/"$n.argv.tmp"\ncat > '${outbox}'/"$n.stdin"\nmv '${outbox}'/"$n.argv.tmp" '${outbox}'/"$n.argv"\n`);
   await chmod(sbx,0o700);
-  const saved=Object.fromEntries(['FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT','FARAVAN_SBX_BIN'].map(name=>[name,process.env[name]]));
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;process.env.FARAVAN_SBX_BIN=sbx;
+  const saved=Object.fromEntries(['FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT','SPAREKIN_SBX_BIN'].map(name=>[name,process.env[name]]));
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;process.env.SPAREKIN_SBX_BIN=sbx;
   t.after(()=>{for(const [name,value] of Object.entries(saved))if(value===undefined)delete process.env[name];else process.env[name]=value;});
   const tokens=[];
   const signIn=async token=>{tokens.push(token);await writeFile(tokenFile,token);};
@@ -116,7 +116,7 @@ async function lenderFixture(t) {
   backend.probeCapabilities=async()=>({available:true});
   // The lender signs in to GitHub once before lending, through the product's own sign-in flow.
   await signIn('synthetic-gh-token-0');
-  const flow=await startGitHubAuthFlow({ghBin:gh,faravanHome:home});
+  const flow=await startGitHubAuthFlow({ghBin:gh,federationHome:home});
   assert.equal((await flow.waitForCompletion()).status,'complete');
   drainOutbox();
   return {home,state,backend,signIn,tokens,drainOutbox};
@@ -222,8 +222,8 @@ test('the sbx runner delivers a secret on stdin, never in argv',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'stable-kit-runner-'));
   const sbx=join(dir,'sbx'),record=join(dir,'record');
   await writeFile(sbx,`#!/bin/sh\nprintf '%s\\n' "$*" > '${record}.argv'\ncat > '${record}.stdin'\n`);await chmod(sbx,0o700);
-  const previous=process.env.FARAVAN_SBX_BIN;process.env.FARAVAN_SBX_BIN=sbx;
-  t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previous;});
+  const previous=process.env.SPAREKIN_SBX_BIN;process.env.SPAREKIN_SBX_BIN=sbx;
+  t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previous;});
   const result=await new DockerSbxBackend().runSbx(['secret','set','faravan-github','--sandbox','wf-0123456789abcdef','--force'],{input:'synthetic-stdin-token'});
   assert.equal(result.code,0);
   assert.equal(await readFile(record+'.stdin','utf8'),'synthetic-stdin-token');

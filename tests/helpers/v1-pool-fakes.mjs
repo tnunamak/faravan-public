@@ -31,7 +31,7 @@ export function sandboxes(t) {
     },
     async cloneGitSource(handle, source) { handle._execution.verified_commit = source.commit; },
     async start(handle, opts = {}) {
-      if(handle._sourcePreparation&&handle._entrypoint.includes('FARAVAN_GIT_SOURCE_OK')){handle._lastExecStdout='FARAVAN_GIT_SOURCE_OK\n';return;}
+      if(handle._sourcePreparation&&handle._entrypoint.includes('SPAREKIN_GIT_SOURCE_OK')){handle._lastExecStdout='SPAREKIN_GIT_SOURCE_OK\n';return;}
       if (await guestExec(handle, handle._entrypoint)) return;
       if (handle._entrypoint.startsWith('mkdir -p .wf-result') || /login status|auth status/.test(handle._entrypoint)) return;
       const run = deferred();

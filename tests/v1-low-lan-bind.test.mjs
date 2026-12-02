@@ -19,5 +19,5 @@ test('L5: non-LAN hosts keep the explicit host setting, defaulting to loopback',
 });
 
 test('L5: the coordinator binary no longer hard-codes 0.0.0.0', () => {
-  assert.doesNotMatch(readFileSync(new URL('../bin/faravan-coordinator', import.meta.url), 'utf8'), /'0\.0\.0\.0'/);
+  assert.doesNotMatch(readFileSync(new URL('../bin/sparekin-coordinator', import.meta.url), 'utf8'), /'0\.0\.0\.0'/);
 });

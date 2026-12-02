@@ -11,7 +11,7 @@ import {createProbeDiagnostics,probeDiagnosticFields,sanitizeProbeDiagnostics} f
 async function loadNative({base=false,backend,workspace={ok:true},timers=[]}={}){
  if(base&&!baseRoot)throw new Error('PROBE_BASE_ROOT is required for baseline comparison');
  const file=new URL('lib/executor.mjs',base?baseRoot:repoRoot);
- const source=await readFile(file,'utf8');const begin=source.indexOf('export async function probeFaravanIdentity(');
+ const source=await readFile(file,'utf8');const begin=source.indexOf('export async function probeSparekinIdentity(');
  const end=source.indexOf('// --- ValidatedJobSpec construction',begin);assert.ok(begin>=0&&end>begin);
  const body=source.slice(begin,end).replace('export async function','async function');
  const harness=name=>({harness_id:name,provider_service_id:name,auth_strategy:'docker-native-oauth'});
@@ -22,7 +22,7 @@ async function loadNative({base=false,backend,workspace={ok:true},timers=[]}={})
   buildValidatedJobSpec:x=>x,parseIdentityEvidence:(_name,stdout)=>stdout==='ok'?{installed:true,signedIn:true,account:null}:{installed:null,signedIn:null,account:null},
   workspaceFailure:e=>({cause:e?.code==='wall_timeout'?'timeout':'sandbox_start_failed'}),
   setTimeout:(fn,ms)=>{const timer={fn,ms};timers.push(timer);return timer;},clearTimeout:t=>{if(t)t.cleared=true;}};
- const fn=new Function(...Object.keys(deps),body+'\nreturn probeFaravanIdentity;')(...Object.values(deps));
+ const fn=new Function(...Object.keys(deps),body+'\nreturn probeSparekinIdentity;')(...Object.values(deps));
  return options=>fn({harnessNames:['claude'],backendFactory:()=>backend,readDockerAccount:async()=>null,...options});
 }
 function backend(){return {calls:[],async lenderCapabilities(){this.calls.push('capabilities');return {available:true,guest_block_device_capacity:true};},

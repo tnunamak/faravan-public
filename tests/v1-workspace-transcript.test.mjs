@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {workspaceTranscript} from '../lib/v1/workspace-transcript.mjs';
 import {jobOutputWarningVM} from '../ui/v1/src/view-models.mjs';
 const scratch='/home/private/lender-scratch/abc';
-const raw=JSON.stringify({type:'assistant',message:'Saved '+scratch+'/repo/faravan-output/chart.png'});
+const raw=JSON.stringify({type:'assistant',message:'Saved '+scratch+'/repo/sparekin-output/chart.png'});
 test('every streaming split and final transcript uses the same logical workspace',()=>{
   for(let at=0;at<=raw.length;at++){
     const redactor=workspaceTranscript(scratch);

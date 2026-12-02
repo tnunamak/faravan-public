@@ -11,7 +11,7 @@ import {withIsolatedGitRead} from '../lib/git-source-status.mjs';
 const exec=promisify(execFile);
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
 test('repository inspection never runs fsmonitor or clean filters from included config',async t=>{
-  const root=await mkdtemp(join(tmpdir(),'faravan-repo-inspect-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-repo-inspect-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const git=(...args)=>exec('git',['-C',root,...args]);
   await git('init','--quiet');await git('config','user.name','Test');await git('config','user.email','test@example.invalid');
   await writeFile(join(root,'file.txt'),'before');await writeFile(join(root,'.gitattributes'),'file.txt filter=hostile\n');
@@ -27,7 +27,7 @@ test('repository inspection never runs fsmonitor or clean filters from included 
 });
 
 test('isolated ChatGPT read preserves callback/abort errors and closes capabilities', async t=>{
-  const root=await mkdtemp(join(tmpdir(),'faravan-chatgpt-read-errors-'));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-chatgpt-read-errors-'));
   t.after(()=>rm(root,{recursive:true,force:true}));
   const git=(...args)=>exec('git',['-C',root,...args]);
   await git('init','--quiet');await git('config','user.name','Test');await git('config','user.email','test@example.invalid');

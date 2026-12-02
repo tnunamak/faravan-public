@@ -2,7 +2,7 @@
 // The lending importer reads ~/.claude and ~/.codex by default and runs at startup
 // and on a timer, so a test must never see the account's real home. Each test
 // process gets an empty synthetic HOME and removes it on exit. Children inherit
-// HOME and FARAVAN_TEST_HOME, so they share the parent's directory.
+// HOME and FEDERATION_TEST_HOME, so they share the parent's directory.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,9 +12,9 @@ export { initializeFixtureHome } from './test-home-directory.mjs';
 const inheritedBase = process.env.FARAVAN_SBX_SHORT_HOME_BASE;
 const shortBase = trustedShortBase(inheritedBase) ? inheritedBase : null;
 if (!shortBase) delete process.env.FARAVAN_SBX_SHORT_HOME_BASE;
-if (!trustedInheritedHome(process.env.FARAVAN_TEST_HOME)) delete process.env.FARAVAN_TEST_HOME;
+if (!trustedInheritedHome(process.env.FEDERATION_TEST_HOME)) delete process.env.FEDERATION_TEST_HOME;
 
-if (!process.env.FARAVAN_TEST_HOME) {
+if (!process.env.FEDERATION_TEST_HOME) {
   // sbx puts its socket under HOME/.wfsbx and needs HOME to be at most 22 characters
   // (selectSbxHome in lib/docker-backend.mjs); a long TMPDIR would fail every sbx check.
   const base = join(tmpdir(), 'fh-XXXXXX').length <= 22 ? tmpdir() : '/tmp';
@@ -29,7 +29,7 @@ if (!process.env.FARAVAN_TEST_HOME) {
   }
   // Several tests build fixtures under homedir()/.tmp without creating it.
   initializeFixtureHome(home);
-  process.env.FARAVAN_TEST_HOME = home;
+  process.env.FEDERATION_TEST_HOME = home;
   process.env.HOME = home;
   process.on('exit', () => removeFixtureHome(home));
 }
@@ -37,12 +37,12 @@ if (!process.env.FARAVAN_TEST_HOME) {
 // An sbx home override exported in the shell would point a test's sandbox daemon outside the test root. Tests that need
 // one set it themselves. A child of a test process also takes the parent's home, whatever HOME it was started with.
 delete process.env.FARAVAN_SBX_HOME;
-delete process.env.FARAVAN_SBX_HOME;
-process.env.HOME = process.env.FARAVAN_TEST_HOME;
+delete process.env.SPAREKIN_SBX_HOME;
+process.env.HOME = process.env.FEDERATION_TEST_HOME;
 
 // The fallback for a long profile belongs to the test too. A runner-owned base also outlives nested fixture homes.
 if (!shortBase) {
-  const home = process.env.FARAVAN_TEST_HOME;
+  const home = process.env.FEDERATION_TEST_HOME;
   if (trustedShortBase(home)) process.env.FARAVAN_SBX_SHORT_HOME_BASE = home;
   else {
     const base = mkdtempSync('/tmp/fh-');

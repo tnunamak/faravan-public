@@ -20,7 +20,7 @@ function job(h,digest,outcome){
  h.tel.observe('event:job',{job_digest:digest,state:'queued',job:{payload:{created_at:new Date(h.now()).toISOString(),expires_at:new Date(h.now()+3600000).toISOString(),requirements:{harness:['codex']}}}});
  h.tel.observe('event:job',{job_digest:digest,state:outcome==='finished'?'result-accepted':'failed',attempts_started:1,job:{payload:{requirements:{harness:['codex']}}}});
 }
-for(const initial of ['unknown','false'])for(const headers of [{'faravan-telemetry':'off'},{'sec-gpc':'1'}]){
+for(const initial of ['unknown','false'])for(const headers of [{'sparekin-telemetry':'off'},{'sec-gpc':'1'}]){
  test(`request ${Object.keys(headers)[0]} suppresses its job across remote ${initial} and cleanup`,async t=>{
   const h=rig(t);if(initial==='false')await h.tel.flushNow();
   const hidden='sha256:'+'a'.repeat(64);h.tel.response({writer:'app',req:{url:'/api/jobs',headers},status:200,body:{job_digest:hidden}});

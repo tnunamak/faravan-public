@@ -47,11 +47,11 @@ async function start(role) {
   for (const d of [root, home, join(root,'tmp'), join(root,'run'), join(root,'claude'), join(root,'codex')]) fs.mkdirSync(d,{recursive:true,mode:0o700});
   const log = fs.openSync(join(root,'app.log'),'a',0o600);
   const child = fork(join(here,'smoke-child.mjs'), [JSON.stringify({src,installRoot:src,role,lender:'owner',live,localLend:true,costUsd:0.1,tokens:{input:1200,output:300}})], {
-    cwd:root, env:{PATH:live ? sbxBinDir+':'+process.env.PATH : process.env.PATH,...(live?{FARAVAN_SBX_BIN:join(sbxBinDir,'sbx')}:{}),HOME:home,TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',
+    cwd:root, env:{PATH:live ? sbxBinDir+':'+process.env.PATH : process.env.PATH,...(live?{SPAREKIN_SBX_BIN:join(sbxBinDir,'sbx')}:{}),HOME:home,TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',
       CODEX_HOME:join(root,'codex'),CLAUDE_CONFIG_DIR:join(root,'claude'),XDG_RUNTIME_DIR:join(root,'run'),
-      FARAVAN_COORDINATOR_HOME:join(root,'coordinator'),FARAVAN_SBX_HOME:live ? sbxHome : join(root,'sbx'),
-      FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:'',
-      FARAVAN_NO_AUTOSTART:'1',FARAVAN_NO_UPDATE:'1',DBUS_SESSION_BUS_ADDRESS:'disabled:'},
+      SPAREKIN_COORDINATOR_HOME:join(root,'coordinator'),FARAVAN_SBX_HOME:live ? sbxHome : join(root,'sbx'),
+      FARAVAN_NO_BROWSER:'1',SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:'',
+      FARAVAN_NO_AUTOSTART:'1',SPAREKIN_NO_AUTOSTART:'1',SPAREKIN_NO_UPDATE:'1',DBUS_SESSION_BUS_ADDRESS:'disabled:'},
     stdio:['ignore',log,log,'ipc']});
   fs.closeSync(log);
   const pending = new Map(); let next = 0;
@@ -68,7 +68,7 @@ async function op(role,id,input={},confirm=false) {
   if(!cleanup)checkSafetyStop();
   if(preflight && id==='jobs.submit') throw Error('Preflight cannot submit jobs');
   const a=apps[role];
-  const response=await fetch(a.origin+'/api/ops/'+id,{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':a.token,'faravan-confirm':confirm?'yes':'no','idempotency-key':randomUUID()},body:JSON.stringify(input),signal:AbortSignal.timeout(id==='agents.check'?180000:60000)});
+  const response=await fetch(a.origin+'/api/ops/'+id,{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':a.token,'sparekin-confirm':confirm?'yes':'no','idempotency-key':randomUUID()},body:JSON.stringify(input),signal:AbortSignal.timeout(id==='agents.check'?180000:60000)});
   const data=await response.json();
   if(!cleanup)checkSafetyStop();
   // Do not copy server error bodies: they can include circle addresses or private inputs.
@@ -131,7 +131,7 @@ try {
   if(!lending.enabled||lending.mode!=='auto')throw Error('Lending did not turn on automatically');
   summary.circleFormed=true;summary.lendingOn=true;
   console.error('Circle formed; both kits ready; automatic lending on');
-  const presence=()=>fetch(apps.owner.origin+'/api/desktop/presence',{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':apps.owner.token},body:JSON.stringify({idleSeconds:900})}).catch(()=>{});
+  const presence=()=>fetch(apps.owner.origin+'/api/desktop/presence',{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':apps.owner.token},body:JSON.stringify({idleSeconds:900})}).catch(()=>{});
   await presence(); timer=setInterval(presence,20000);
   if(!preflight) {
     // Small public repository, immutable commit. The real executor clones and validates it in the guest.

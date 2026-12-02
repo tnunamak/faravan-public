@@ -17,19 +17,19 @@ const OWNER = {version: 1, platform: 'linux', host: 'test-host', pid: 424242, co
 const OWNER_RECORD = {pid: 424242, owner: OWNER};
 const STAGED_RELEASE = {version:'0.2.0', released:'2026-01-01T00:00:00.000Z', sha256:'b'.repeat(64)};
 
-// The old install at lib/faravan and its staged successor at lib/faravan.next, as the updater finds them on disk.
+// The old install at lib/sparekin and its staged successor at lib/sparekin.next, as the updater finds them on disk.
 async function install(t) {
   const root = await mkdtemp(join(tmpdir(), 'spk-restart-host-'));
   t.after(() => rm(root, {recursive: true, force: true}));
-  const installDir = join(root, 'lib', 'faravan');
+  const installDir = join(root, 'lib', 'sparekin');
   await mkdir(join(installDir, 'bin'), {recursive: true});
   await writeFile(join(installDir, 'VERSION'), '0.1.0\n');
   await writeFile(join(installDir, '.installed-via'), 'tarball\n');
-  await writeFile(join(installDir, 'bin/faravan'), 'old\n');
+  await writeFile(join(installDir, 'bin/sparekin'), 'old\n');
   await mkdir(join(installDir + '.next', 'bin'), {recursive: true});
   await writeFile(join(installDir + '.next', 'VERSION'), STAGED_RELEASE.version + '\n');
   await writeFile(join(installDir + '.next', '.staged-archive-sha256'), STAGED_RELEASE.sha256 + '\n');
-  await writeFile(join(installDir + '.next', 'bin/faravan'), 'new\n');
+  await writeFile(join(installDir + '.next', 'bin/sparekin'), 'new\n');
   return {root, installDir, stateFile: join(root, 'home', 'v1', 'update.json')};
 }
 const version = dir => readFile(join(dir, 'VERSION'), 'utf8').then(text => text.trim());
@@ -164,7 +164,7 @@ async function coordinatorFixture(t) {
   const home = await mkdtemp(join(tmpdir(), 'spk-restart-coordinator-'));
   t.after(() => rm(home, {recursive: true, force: true}));
   const config = join(home, 'host.json'), status = join(home, 'status.json');
-  const entry = fileURLToPath(new URL('../bin/faravan-coordinator', import.meta.url));
+  const entry = fileURLToPath(new URL('../bin/sparekin-coordinator', import.meta.url));
   const identityOptions = {platform: 'linux',
     readlink: file => (file.endsWith('/exe') ? process.execPath : 'pid:[test]'),
     readFile: file => (file.endsWith('/cmdline') ? ['node', entry, '--host-config', config].join('\0') + '\0'
@@ -255,12 +255,12 @@ test('the restart runs the new install\'s faravan host and resolves with its hos
     writeFileSync(options.stdio[1], JSON.stringify({schema_version: 1, type: 'host_ready', circle_id: 'c1', origin: 'https://example.test'}) + '\n');
     return {once() {}, on() {}, unref() {}};
   };
-  const result = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: '/srv/new/runtime/bin/node',
+  const result = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: '/srv/new/runtime/bin/node',
     home: '/srv/app', coordinatorHome: dir, spawnProcess});
   assert.deepEqual(result, {circle_id: 'c1', origin: 'https://example.test'});
   assert.equal(spawned.length, 1);
   assert.equal(spawned[0].command, '/srv/new/runtime/bin/node');
-  assert.deepEqual(spawned[0].args, ['/srv/new/lib/faravan/bin/faravan', 'host', '--json']);
+  assert.deepEqual(spawned[0].args, ['/srv/new/lib/sparekin/bin/sparekin', 'host', '--json']);
   assert.equal(spawned[0].env.FARAVAN_COORDINATOR_HOME, dir);
   assert.equal(spawned[0].env.FARAVAN_HOME, '/srv/app');
 });
@@ -326,7 +326,7 @@ test('a host start that times out stops the launch it spawned and waits for that
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-timeout-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const launch = fakeLaunch();
-  await assert.rejects(startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app',
+  await assert.rejects(startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app',
     coordinatorHome: dir, spawnProcess: launch.spawn, timeoutMs: 50, stopWaitMs: 2000}), {code: 'timeout'});
   assert.deepEqual(launch.signals, ['SIGTERM'], 'the launch this start spawned is stopped');
   assert.equal(launch.exits, 1, 'its exit is seen before the start fails');
@@ -337,7 +337,7 @@ test('a host start that fails after its launch went live stops that launch too',
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-broken-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const launch = fakeLaunch({readyLine: '{"schema_version":1,"type":"host_ready",\n'});
-  await assert.rejects(startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app',
+  await assert.rejects(startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app',
     coordinatorHome: dir, spawnProcess: launch.spawn, timeoutMs: 2000, stopWaitMs: 2000}), SyntaxError);
   assert.deepEqual(launch.signals, ['SIGTERM'], 'a failure that is not a timeout still stops the live launch');
   assert.equal(launch.exits, 1);
@@ -348,7 +348,7 @@ test('a launch that ignores SIGTERM is killed but its coordinator cleanup remain
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-stubborn-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const launch = fakeLaunch({exitOn: ['SIGKILL']});
-  await assert.rejects(startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app',
+  await assert.rejects(startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app',
     coordinatorHome: dir, spawnProcess: launch.spawn, timeoutMs: 50, stopWaitMs: 100}), {code: 'launcher_unverified'});
   assert.deepEqual(launch.signals, ['SIGTERM', 'SIGKILL']);
   assert.equal(launch.exits, 1);
@@ -359,7 +359,7 @@ test('a launch that reports ready is left running', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-ready-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const launch = fakeLaunch({readyLine: READY});
-  const result = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app',
+  const result = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app',
     coordinatorHome: dir, spawnProcess: launch.spawn, timeoutMs: 2000, stopWaitMs: 2000});
   assert.deepEqual(result, {circle_id: 'c1', origin: 'https://example.test'});
   assert.deepEqual(launch.signals, [], 'a host that is up is not stopped');
@@ -422,7 +422,7 @@ test('a replacement process after the stop fence is not signalled', async t => {
   const home=await mkdtemp(join(tmpdir(),'spk-restart-replaced-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   const config=join(home,'host.json'),status=join(home,'status.json');
-  const entry=fileURLToPath(new URL('../bin/faravan-coordinator',import.meta.url));
+  const entry=fileURLToPath(new URL('../bin/sparekin-coordinator',import.meta.url));
   let start='42';
   const identityOptions={platform:'linux',
     readlink:file=>file.endsWith('/exe')?process.execPath:'pid:[test]',
@@ -464,7 +464,7 @@ test('a swap whose previous version cannot be put back does not start the old ho
     renameSync:(from,to)=>{if(from.endsWith('.next'))throw disk();return fsRenameSync(from,to);}});
   const error = await updater.apply(STAGED_RELEASE).catch(e => e);
   assert.equal(error?.code, 'restore_failed');
-  assert.match(error.message, /faravan\.prev/, 'the message says where the previous version is');
+  assert.match(error.message, /sparekin\.prev/, 'the message says where the previous version is');
   assert.deepEqual(events, ['smoke staged', 'record', 'stop']);
   assert.equal(starts, 0, 'the old host is not started over a missing install');
   assert.equal(await exists(s.installDir), false);
@@ -582,7 +582,7 @@ for (const mode of ['executable','missing','not-executable','directory']) test('
   }
 });
 
-// Exercise the same exported TERM barrier used by bin/faravan, with fake owned handles and signals.
+// Exercise the same exported TERM barrier used by bin/sparekin, with fake owned handles and signals.
 test('TERM waits for in-flight hostV1 startServer then owned stop before acknowledgement and exit', async t => {
   const {hostV1,hostLaunchWithCleanup} = await import('../lib/v1/host.mjs');
   const s = await install(t), signals = new EventEmitter(), pending = deferred(), entered = deferred(), stopped = deferred(), ended = deferred(), events = [];
@@ -629,7 +629,7 @@ test('adopted host and failed owned stop never acknowledge cleanup', async () =>
 });
 
 test('CLI wires the tested TERM barrier and waits for supervisor finish before cleanup proof', async () => {
-  const source = await readFile(new URL('../bin/faravan',import.meta.url),'utf8');
+  const source = await readFile(new URL('../bin/sparekin',import.meta.url),'utf8');
   assert.match(source,/hostLaunchWithCleanup\(signal => hostV1\(\{home, base, signal,/);
   assert.match(source,/stop:async\(\)=>\{ supervised.stop\(\); await finished; \}/);
   assert.match(source,/fs.writeSync\(1, JSON.stringify\(\{type:'host_launch_stopped', token\}\)/);
@@ -679,7 +679,7 @@ test('an unverified refusal on the new version keeps the new install, without ro
 });
 
 // A launch whose host CLI fails by itself and exits, with no signal from the updater. `run` is the work under the real
-// TERM barrier from bin/faravan; its acknowledge writes the token-bound line exactly as cmdHostV1 does.
+// TERM barrier from bin/sparekin; its acknowledge writes the token-bound line exactly as cmdHostV1 does.
 async function selfExitingLaunch(run) {
   const {hostLaunchWithCleanup} = await import('../lib/v1/host.mjs');
   const launch = new EventEmitter();
@@ -748,7 +748,7 @@ test('the failure path acknowledges once, only when cleanup is verified and the 
     launch.dispose();
   }
   // The CLI's own acknowledge writes nothing without a token (a manual run).
-  const source = await readFile(new URL('../bin/faravan', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../bin/sparekin', import.meta.url), 'utf8');
   assert.match(source, /if \(!token\) return;\n\s+fs\.writeSync\(1, JSON\.stringify\(\{type:'host_launch_stopped', token\}\)/);
 });
 
@@ -784,7 +784,7 @@ test('a refusal written in the last polling interval keeps its code when cleanup
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-late-refusal-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const {launch, opts} = lateLine(dir, LATE_REFUSAL, {verified: true});
-  const error = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts}).catch(e => e);
+  const error = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts}).catch(e => e);
   assert.equal(error.code, 'previous_coordinator_other_install');
   assert.equal(error.status, 409);
   assert.equal(error.cleanup_verified, undefined);
@@ -796,7 +796,7 @@ test('a refusal written in the last polling interval keeps its code and reports 
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-late-refusal-unverified-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const {opts} = lateLine(dir, LATE_REFUSAL, {verified: false});
-  const error = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts}).catch(e => e);
+  const error = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts}).catch(e => e);
   assert.equal(error.code, 'previous_coordinator_other_install');
   assert.equal(error.cleanup_verified, false);
 });
@@ -806,7 +806,7 @@ test('a host_ready written in the last polling interval is returned and the laun
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-late-ready-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const {launch, opts} = lateLine(dir, READY, {verified: true});
-  const result = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts});
+  const result = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts});
   assert.deepEqual(result, {circle_id: 'c1', origin: 'https://example.test'});
   assert.deepEqual(launch.signals, []);
 });
@@ -828,7 +828,7 @@ test('a launch that exits in the last polling interval is a host failure, not a 
   const dir = await mkdtemp(join(tmpdir(), 'spk-restart-late-exit-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const {launch, opts} = lateExit(dir, {proof: true});
-  const error = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts}).catch(e => e);
+  const error = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir, ...opts}).catch(e => e);
   assert.equal(error.code, 'host_failed');
   assert.equal(error.status, 409);
   assert.deepEqual(launch.signals, []);
@@ -836,14 +836,14 @@ test('a launch that exits in the last polling interval is a host failure, not a 
   const dir2 = await mkdtemp(join(tmpdir(), 'spk-restart-late-exit-unverified-'));
   t.after(() => rm(dir2, {recursive: true, force: true}));
   const unproven = lateExit(dir2, {proof: false});
-  const error2 = await startHostFromInstall({installDir: '/srv/new/lib/faravan', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir2, ...unproven.opts}).catch(e => e);
+  const error2 = await startHostFromInstall({installDir: '/srv/new/lib/sparekin', runtime: process.execPath, home: '/srv/app', coordinatorHome: dir2, ...unproven.opts}).catch(e => e);
   assert.equal(error2.code, 'launcher_unverified');
   assert.equal(error2.cause.code, 'host_failed');
 });
 
 // Warning-only census: every process/filesystem observation is supplied, never a real process.
 const censusProcess = (root, patch = {}) => ({pid: 77, start: '101', exe: root + '/runtime/bin/node',
-  entry: root + '/bin/faravan-coordinator', ...patch});
+  entry: root + '/bin/sparekin-coordinator', ...patch});
 const censusResult = (installDir, processes, {beforeProcesses = [], beforeIdentity = '1:10', afterIdentity = '1:20', records = []} = {}) =>
   unmanagedCoordinators({installDir, before: {installIdentity: beforeIdentity, processes: beforeProcesses},
     after: {installIdentity: afterIdentity, processes}, records});
@@ -854,7 +854,7 @@ test('unmanaged census identifies only coordinator runtimes in this install fami
     assert.equal(censusResult(root, [censusProcess(root + suffix)]).length, 1, suffix);
   }
   assert.equal(censusResult(root, [censusProcess(root, {exe: root + '/runtime/bin/node (deleted)'})]).length, 1);
-  assert.equal(censusResult(root, [censusProcess(root, {exe: '/usr/bin/node', entry: root + '.prev/bin/faravan-coordinator'})]).length, 1);
+  assert.equal(censusResult(root, [censusProcess(root, {exe: '/usr/bin/node', entry: root + '.prev/bin/sparekin-coordinator'})]).length, 1);
   assert.equal(censusResult(root, [censusProcess(root + '-other.prev')]).length, 0);
   assert.equal(censusResult(root, [censusProcess(root + '.previous')]).length, 0);
   assert.equal(censusResult(root, [censusProcess(root + '.rollbackish')]).length, 0);
@@ -891,7 +891,7 @@ test('filesystem snapshot skips other users, vanished PIDs, EACCES and identity 
       return '/opt/faravan/runtime/bin/node (deleted)';
     },
     readFile: async path => path.endsWith('/stat') ? statText(path.startsWith('/proc/81/') ? String(++raced) : '101')
-      : '/usr/bin/node\0/opt/faravan/bin/faravan-coordinator\0',
+      : '/usr/bin/node\0/opt/faravan/bin/sparekin-coordinator\0',
     kill: () => { kill++; }, start: () => { start++; }, service: () => { service++; },
   };
   const snapshot = await coordinatorSnapshot({installDir: '/opt/faravan', uid: 1000, platform: 'linux', fs});

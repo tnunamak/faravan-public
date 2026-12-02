@@ -6,9 +6,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import * as gateway from '../lib/v1/chatgpt-mcp.mjs';
 
-const issuer='https://faravan.example',redirect='https://chatgpt.com/connector_platform_oauth_redirect';
+const issuer='https://sparekin.example',redirect='https://chatgpt.com/connector_platform_oauth_redirect';
 const unpack=r=>JSON.parse(r.content[0].text.split('---\n')[1].split('\n---')[0]);
-async function temporary(t){const home=await mkdtemp(join(tmpdir(),'faravan-r4-'));t.after(()=>rm(home,{recursive:true,force:true}));return home;}
+async function temporary(t){const home=await mkdtemp(join(tmpdir(),'sparekin-r4-'));t.after(()=>rm(home,{recursive:true,force:true}));return home;}
 async function gw(t){let now=Date.UTC(2026,9,20,8,5);const server=await gateway.startChatgptGateway({home:await temporary(t),origin:issuer,localOrigin:()=> 'http://127.0.0.1:1234',ops:{call:async()=>({})},now:()=>now});t.after(()=>server.close());return {server,origin:'http://127.0.0.1:'+server.port,advance:ms=>now+=ms};}
 const register=(origin,body,headers={})=>fetch(origin+'/oauth/register',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
 

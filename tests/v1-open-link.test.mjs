@@ -16,20 +16,20 @@ import { installBrowserShims } from './helpers/no-browser.mjs';
 import { openCommand } from '../lib/v1/open-url.mjs';
 
 // Hermetic: no browser is ever opened (recording shims stand in for open and xdg-open), no join is ever made.
-const bin = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const bin = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 const SEED = Buffer.alloc(32, 7).toString('base64url');
 const SHORT = 'https://queue.example/i/abcde23456#' + SEED;
 const TOKEN = 'session-token-for-tests-only';
 const HANDOFF = 'http://127.0.0.1:43210/auth/handoff?code=once-use';
-const wrap = (link, scheme = 'faravan') => scheme + '://join?link=' + encodeURIComponent(link);
+const wrap = (link, scheme = 'sparekin') => scheme + '://join?link=' + encodeURIComponent(link);
 
-test('open-link accepts the faravan:// wrapper and bare links, and refuses everything else', () => {
+test('open-link accepts the sparekin:// wrapper and bare links, and refuses everything else', () => {
   assert.equal(invitationFromOpenLinkArgument(wrap(SHORT)), SHORT);
-  assert.equal(invitationFromOpenLinkArgument(wrap(SHORT, 'faravan')), SHORT); // legacy faravan:// remains accepted
+  assert.equal(invitationFromOpenLinkArgument(wrap(SHORT, 'faravan')), SHORT); // legacy sparekin:// remains accepted
   assert.equal(invitationFromOpenLinkArgument(SHORT), SHORT);
   assert.equal(invitationFromOpenLinkArgument(wrap(readLong())), readLong());
-  for (const junk of ['', 'hello', 'faravan://join', 'faravan://join?link=', 'faravan://join?link=' + encodeURIComponent('https://queue.example/other'),
-    wrap('https://queue.example/i/abcde23456#short'), wrap(SHORT) + '&extra=1', 'faravan://join?coordinator=https%3A%2F%2Fa&token=b', 'javascript:alert(1)'])
+  for (const junk of ['', 'hello', 'sparekin://join', 'sparekin://join?link=', 'sparekin://join?link=' + encodeURIComponent('https://queue.example/other'),
+    wrap('https://queue.example/i/abcde23456#short'), wrap(SHORT) + '&extra=1', 'sparekin://join?coordinator=https%3A%2F%2Fa&token=b', 'javascript:alert(1)'])
     assert.throws(() => invitationFromOpenLinkArgument(junk), e => e.code === 'invalid_request', junk);
 });
 function readLong() {
@@ -102,12 +102,12 @@ test('help: open-link has its own help and stays out of the top-level list', () 
 // The real binary against a real running app: it reuses that app, opens one URL, and joins nothing.
 test('faravan open-link finds the running app, opens the join review and never joins', {timeout: 30000}, async t => {
   const f = await appFixture(t), {app} = await f.start('owner');
-  const home = await f.home('owner'), shims = mkdtempSync(join(tmpdir(), 'faravan-open-link-'));
+  const home = await f.home('owner'), shims = mkdtempSync(join(tmpdir(), 'sparekin-open-link-'));
   t.after(() => rmSync(shims, {recursive: true, force: true}));
   const log = join(shims, 'opened.log');
   installBrowserShims(shims, log);
-  const env = {...process.env, HOME: home, FARAVAN_HOME: home, PATH: shims + delimiter + process.env.PATH};
-  delete env.FARAVAN_NO_BROWSER; // this child really opens "a browser": the recording shim above
+  const env = {...process.env, HOME: home, SPAREKIN_HOME: home, PATH: shims + delimiter + process.env.PATH};
+  delete env.SPAREKIN_NO_BROWSER; // this child really opens "a browser": the recording shim above
   const run = async args => {
     const child = spawn(process.execPath, [bin, ...args], {env, stdio: ['ignore', 'pipe', 'pipe']});
     let stdout = '', stderr = '';

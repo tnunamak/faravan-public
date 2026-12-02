@@ -40,7 +40,7 @@ test('Delete leaves the page at once, without waiting for the list to refresh', 
   await act(() => { dialog.onConfirm(); }); await flush();
   assert.equal(location.hash, '#/jobs');
   assert.equal(isJobDeleted(api, id), true, 'the confirmed delete hides the cached row');
-  assert.equal(sessionStorage.getItem('faravan-job-deleted'), 'Job deleted');
+  assert.equal(sessionStorage.getItem('sparekin-job-deleted'), 'Job deleted');
 });
 
 test('a job the person just deleted is not listed while the list catches up', async () => {
@@ -75,15 +75,15 @@ test('a pending repository check never becomes the branch write control', async 
 test('Add the branch confirms from the apply response at once, while the refresh is still pending', async () => {
   const id = D('e'), api = createFakeApi({[P(id)]: () => record('sent', id, 'result-accepted', {result_digest: D('f'), local: {title: 'Fix it', prompt: 'Fix it', sourceFolder: '/work/site', sourceBranch: 'main', submittedAt: new Date(Date.now() - 120000).toISOString()}}),
     [P(id) + '/changes']: () => patch, [P(id) + '/transcript']: () => ({text: '', live: false}), [P(id) + '/retention']: () => ({})});
-  api.post = async (path, body) => body.dry_run ? {status: 'preview', branch: 'faravan/fix-it', repo: '/work/site', head: 'h1', current_branch: 'main', files: 1, job_digest: id, base: 'a'.repeat(40), patch_hash: 'd'.repeat(64)}
-    : {status: 'applied', branch: 'faravan/fix-it', repo: '/work/site', commit: 'c'.repeat(40), job_digest: id, base: 'a'.repeat(40), patch_hash: 'd'.repeat(64)};
+  api.post = async (path, body) => body.dry_run ? {status: 'preview', branch: 'sparekin/fix-it', repo: '/work/site', head: 'h1', current_branch: 'main', files: 1, job_digest: id, base: 'a'.repeat(40), patch_hash: 'd'.repeat(64)}
+    : {status: 'applied', branch: 'sparekin/fix-it', repo: '/work/site', commit: 'c'.repeat(40), job_digest: id, base: 'a'.repeat(40), patch_hash: 'd'.repeat(64)};
   const view = await mount(h(Host, {api, id, refresh: () => new Promise(() => {})}));
   await api.release(); await advance(100); await api.release();
   const find = label => [...document.querySelectorAll('button')].find(el => el.textContent.trim() === label);
   await act(() => find('Add as a branch…').click()); await flush(); await flush();
   if (find('Check the repository')) { const input = document.querySelector('.apply-body input'); await act(() => { input.value = '/work/site'; input.dispatchEvent(new window.Event('input', {bubbles: true})); }); await act(() => find('Check the repository').click()); await flush(); await flush(); }
   await act(() => find('Add the branch').click()); await flush(); await flush();
-  assert.match(view.text(), /Added as branch faravan\/fix-it/, 'the branch is shown as added without waiting for a re-read');
+  assert.match(view.text(), /Added as branch sparekin\/fix-it/, 'the branch is shown as added without waiting for a re-read');
   assert.match(view.text(), /The branch is on your computer, in site\./);
   assert.doesNotMatch(view.text(), /Last known/);
   assert.equal(find('Add as a branch…'), undefined, 'the add action is gone');

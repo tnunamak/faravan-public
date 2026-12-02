@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Detects whether Docker's `sbx` CLI is installed and runnable, enforcing
-// version bounds from the required profiles/faravan-docker.json policy.
+// version bounds from the required profiles/sparekin-docker.json policy.
 //
 // This tool never downloads or bundles `sbx` — the note is explicit that
 // Waspflow does not yet have redistribution rights (§"Commercial use is
@@ -16,11 +16,11 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PROFILE_PATH = join(ROOT, 'profiles', 'faravan-docker.json');
+const PROFILE_PATH = join(ROOT, 'profiles', 'sparekin-docker.json');
 const INSTALL_DOCS_URL = 'https://docs.docker.com/ai/sandboxes/get-started/';
 
-const die = (message) => { process.stderr.write(`faravan-detect-sbx: ${message}\n`); process.exitCode = 1; };
-const ok = (message) => { process.stdout.write(`faravan-detect-sbx: ${message}\n`); };
+const die = (message) => { process.stderr.write(`sparekin-detect-sbx: ${message}\n`); process.exitCode = 1; };
+const ok = (message) => { process.stdout.write(`sparekin-detect-sbx: ${message}\n`); };
 
 function loadProfile() {
   try {
@@ -104,7 +104,7 @@ async function main() {
 
   ok(`sbx detected: version ${versionString}`);
   if (!profile.sbx?.max_version) {
-    process.stderr.write(`faravan-detect-sbx: warning: no upper version bound pinned yet; range needs owner review before real use (see ${PROFILE_PATH})\n`);
+    process.stderr.write(`sparekin-detect-sbx: warning: no upper version bound pinned yet; range needs owner review before real use (see ${PROFILE_PATH})\n`);
   }
 }
 

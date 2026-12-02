@@ -359,6 +359,33 @@ test('a historical adoption record without source provenance requires reconcilia
   assert.deepEqual(await snapshot(f.legacy), sourceBefore);
 });
 
+test('stable identity selection preserves EIO instead of selecting an older home (I08)', t => {
+  const home = scratch(t);
+  const state = value => JSON.stringify({ version: 1, circles: [{ id: value }] });
+  fs.mkdirSync(path.join(home, '.sparekin', 'v1'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.faravan', 'v1'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.sparekin', 'v1', 'state.json'), state('new'));
+  fs.writeFileSync(path.join(home, '.faravan', 'v1', 'state.json'), state('old'));
+  const previous = Object.fromEntries(['HOME', 'FARAVAN_HOME', 'SPAREKIN_HOME', 'FARAVAN_DATA_HOME'].map(key => [key, process.env[key]]));
+  process.env.HOME = home;
+  for (const key of ['FARAVAN_HOME', 'SPAREKIN_HOME', 'FARAVAN_DATA_HOME']) delete process.env[key];
+  const file = path.join(home, '.sparekin', 'v1', 'state.json');
+  const original = fs.readFileSync;
+  try {
+    assert.throws(configHome, /conflicting committed/);
+    fs.readFileSync = function (target, ...args) {
+      if (target === file) throw Object.assign(new Error('injected state EIO'), { code: 'EIO' });
+      return original.call(this, target, ...args);
+    };
+    assert.throws(configHome, { code: 'EIO' });
+  } finally {
+    fs.readFileSync = original;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
 
 test('a marker-only fresh profile can be retried before app initialization', t => {
   const f = fixture(t, 'fresh-marker-only', { source: false });
@@ -419,11 +446,11 @@ test('F1 launcher bounds lock contention and explains how to recover', t => {
   assert.ok(fs.existsSync(path.join(dir, '.faravan-preview-migration-test.lock')));
 });
 
-test('launcher moves the earlier profile before starting the app', async () => {
+test('F2 launcher checks GNU no-copy before any mkdir or migration', async () => {
   const source = fs.readFileSync(path.join(repo, 'packaging/linux-preview.sh'), 'utf8');
   const launcher = source.slice(source.indexOf("#!/bin/sh\n"));
-  assert.ok(launcher.indexOf('lib/product-home-move.mjs') >= 0);
-  assert.ok(launcher.indexOf('lib/product-home-move.mjs') < launcher.indexOf(' --app'));
+  assert.ok(launcher.indexOf(' --check-mv') >= 0);
+  assert.ok(launcher.indexOf(' --check-mv') < launcher.indexOf(' --mkdir'));
   const {requireExactMove} = await import('../lib/preview-migration.mjs');
   const original = childProcess.spawnSync;
   try {

@@ -4,7 +4,7 @@ import { applyPreviewVM, applyRefusalVM, applyCommandVM, showBranchCommandVM, de
 
 import { applyWriteRecord } from './result-actions.mjs';
 
-const LAST = 'faravan-apply-repo';
+const LAST = 'sparekin-apply-repo';
 const remembered = () => { try { return localStorage.getItem(LAST) || ''; } catch { return ''; } };
 const remember = (path) => { try { localStorage.setItem(LAST, path); } catch { /* the folder is just not remembered */ } };
 

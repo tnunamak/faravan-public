@@ -7,15 +7,15 @@ import {fileURLToPath} from 'node:url';
 import {telemetryApp} from './helpers/telemetry-app.mjs';
 
 const run = promisify(execFile);
-const cli = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 
 test('unattended update status cannot acknowledge the disclosure', {timeout: 60000}, async t => {
   const {f, tel} = await telemetryApp(t, {level: null});
   const home = await f.home('owner');
   assert.equal(tel.view().notice.pending, true);
   await run(process.execPath, [cli, 'update', 'status', '--json'], {env: {
-    ...process.env, FARAVAN_HOME: home, DO_NOT_TRACK: '0',
-    FARAVAN_NO_TELEMETRY: '0', FARAVAN_NO_AUTOSTART: '1',
+    ...process.env, FARAVAN_HOME: home, SPAREKIN_HOME: home, DO_NOT_TRACK: '0',
+    FARAVAN_NO_TELEMETRY: '0', SPAREKIN_NO_TELEMETRY: '0', FARAVAN_NO_AUTOSTART: '1',
   }});
   assert.equal(tel.view().notice.pending, true);
   assert.equal(tel.view().effective, 'off');

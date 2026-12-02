@@ -15,7 +15,7 @@ if [ "${name: -4}" != '.app' ]; then
   echo "build-universal: output basename must end in lowercase .app" >&2
   exit 2
 fi
-node="${FARAVAN_BUILD_NODE:-node}"
+node="${SPAREKIN_BUILD_NODE:-node}"
 for leg in "$arm" "$x64"; do [ -d "$leg/Contents" ] || { echo "build-universal: $leg is not an app bundle" >&2; exit 2; }; done
 
 machos="$("$node" "$here/bundle-tool.mjs" compare "$arm" "$x64")" || { echo "build-universal: the legs differ in more than their Mach-O files; nothing was merged" >&2; exit 1; }

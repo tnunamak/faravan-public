@@ -123,7 +123,7 @@ function ended(promise) {
 const echoed = body => new Response(String(body), {status: 200, headers: {'content-type': 'application/json'}});
 
 // The origin refuses a publication it did not apply.
-const refused = () => new Response(p.canonicalize({type: 'urn:faravan:problem:invalid_request', title: 'invalid request',
+const refused = () => new Response(p.canonicalize({type: 'urn:federation:problem:invalid_request', title: 'invalid request',
   status: 400, code: 'invalid_request', retryable: false, outcome: 'not_applied'}),
 {status: 400, headers: {'content-type': 'application/problem+json'}});
 

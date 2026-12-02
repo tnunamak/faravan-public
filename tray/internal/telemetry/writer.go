@@ -26,7 +26,7 @@ import (
 const SchemaVersion = 1
 
 const (
-	inboxFormat      = "faravan-telemetry-inbox"
+	inboxFormat      = "federation-telemetry-inbox"
 	origin           = "tray"
 	maxInboxFiles    = 200
 	maxInboxBytes    = 16 * 1024
@@ -151,7 +151,7 @@ func (w Writer) generation() (int64, error) {
 	// The product variable is read first; the legacy one only while the product variable is unset (switch.mjs envSwitch).
 	product := "FARAVAN_NO_TELEMETRY"
 	if _, set := w.env(product); !set {
-		product = "FARAVAN_NO_TELEMETRY"
+		product = "SPAREKIN_NO_TELEMETRY"
 	}
 	for _, name := range []string{product, "DO_NOT_TRACK"} {
 		if value, set := w.env(name); set && !offValues[strings.ToLower(strings.TrimSpace(value))] {

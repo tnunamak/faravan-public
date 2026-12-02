@@ -8,7 +8,7 @@ import {createLendingProbe} from '../lib/v1/lending-probe.mjs';
 // Real pure gate/probe modules and exact lender source slices. A usage reading is a host read and never touches the sandbox
 // backend, so a reading runner here is a plain host-read double; cleanup debt for sandboxes is checked through the gate alone.
 const createRunner=()=>async()=>({stdout:goodOutput,host_read:true});
-const goodOutput=JSON.stringify({faravan_probe:1,status:200,body:{rate_limit:{allowed:true,limit_reached:false,
+const goodOutput=JSON.stringify({sparekin_probe:1,status:200,body:{rate_limit:{allowed:true,limit_reached:false,
   primary_window:{used_percent:20,limit_window_seconds:604800,reset_at:2000000},secondary_window:null}}});
 const reportFor=(status='failed',reason='unsafe_record')=>({complete:false,rows:Array.from({length:12},(_,i)=>({
   id:(i+1).toString(16).padStart(8,'0')+'-1234-1234-1234-123456789012',name:'wf-'+i.toString(16).padStart(16,'0'),

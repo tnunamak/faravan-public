@@ -20,7 +20,7 @@ function accepted(record,key=target,accepted_at=now+20) {
 }
 function rawSign(record,key) {
   return {...record,signature:{algorithm:'Ed25519',key_id:fingerprint(key),
-    value:sign(null,Buffer.from(`faravan/circle-authority/v1\0${digest(record.payload)}`),key).toString('base64url')}};
+    value:sign(null,Buffer.from(`sparekin/circle-authority/v1\0${digest(record.payload)}`),key).toString('base64url')}};
 }
 
 test('root anchors owner and backup public identities, without distributing any private key',()=>{

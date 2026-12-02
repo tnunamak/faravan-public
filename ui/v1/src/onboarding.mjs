@@ -125,7 +125,7 @@ export function onboardingVM({home = null, circles = [], jobs = [], agents = []}
  */
 export function suggestFirstTask(storage, circles, current, prompt) {
   let last = null;
-  try { last = storage?.getItem('faravan-compose-circle') ?? null; } catch { /* no saved choice */ }
+  try { last = storage?.getItem('sparekin-compose-circle') ?? null; } catch { /* no saved choice */ }
   const circle = composeCircle(circles, last, current);
   if (!circle) return false;
   const draft = loadDraft(storage, circle);

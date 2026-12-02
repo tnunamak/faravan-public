@@ -168,7 +168,7 @@
     "expression": "execFileAsync('tar', ['-cf', '-', '--no-xattrs', '--exclude=.git', '-C', dir, '.'], { maxBuffer: 1024 * 1024 * 1024, encoding: 'buffer' })"
   },
   {
-    "file": "lib/faravan-guard.mjs",
+    "file": "lib/sparekin-guard.mjs",
     "line": 191,
     "scope": "runCommand",
     "callee": "spawn",
@@ -349,7 +349,7 @@
     "scope": "child",
     "callee": "spawn",
     "key": "626e45fa5334e3b6b166a6aabc60219591f2805e90593e58b1b93f4db9f6ffb2",
-    "expression": "spawn(path, [], {stdio:['pipe', 'ignore', 'inherit'], env:{...process.env, FARAVAN_TRAY_OWNER:'stdin'}})"
+    "expression": "spawn(path, [], {stdio:['pipe', 'ignore', 'inherit'], env:{...process.env, SPAREKIN_TRAY_OWNER:'stdin'}})"
   },
   {
     "file": "lib/v1/macos-session.mjs",
@@ -405,7 +405,7 @@
     "scope": "launch",
     "callee": "spawnProcess",
     "key": "12132fe3d6cd419357e365114cb10d50af91604b27b12eec29b4bf4b8975212e",
-    "expression": "spawnProcess(join(path,'Contents/MacOS/faravan-launch'),['--background'],{env:{...process.env},stdio:'ignore'})"
+    "expression": "spawnProcess(join(path,'Contents/MacOS/sparekin-launch'),['--background'],{env:{...process.env},stdio:'ignore'})"
   },
   {
     "file": "lib/v1/macos-update-helper.mjs",
@@ -413,7 +413,7 @@
     "scope": "restart",
     "callee": "spawnProcess",
     "key": "ba1faff079f1b07f933bf3264eb56fab8af9569a6b70e5cdc7bc019fbec704ba",
-    "expression": "spawnProcess(join(path,'Contents/MacOS/faravan-launch'),['--background'],{env:{...process.env},stdio:'ignore'})"
+    "expression": "spawnProcess(join(path,'Contents/MacOS/sparekin-launch'),['--background'],{env:{...process.env},stdio:'ignore'})"
   },
   {
     "file": "lib/v1/macos-update-helper.mjs",
@@ -421,7 +421,7 @@
     "scope": "anonymous",
     "callee": "execFile",
     "key": "c6572b7dae69c41fd55af144d4e94979f23b5ee8058af811ee6b155a8abbeb2f",
-    "expression": "execFile(join(capsule,'faravan-update-exchange'),[a,b],{timeout:30000})"
+    "expression": "execFile(join(capsule,'sparekin-update-exchange'),[a,b],{timeout:30000})"
   },
   {
     "file": "lib/v1/open-url.mjs",
@@ -437,7 +437,7 @@
     "scope": "startAppProcess",
     "callee": "spawn",
     "key": "80234ae102b0d017262e91e164e4d279a34c19c405c13f4543ed925c42271573",
-    "expression": "spawn(process.execPath, [BIN, 'app'], {detached:true, stdio:'ignore', env:{...env, FARAVAN_HOME:home, FARAVAN_HOME:home, FARAVAN_NO_BROWSER:'1'}})"
+    "expression": "spawn(process.execPath, [BIN, 'app'], {detached:true, stdio:'ignore', env:{...env, FARAVAN_HOME:home, SPAREKIN_HOME:home, SPAREKIN_NO_BROWSER:'1'}})"
   },
   {
     "file": "lib/v1/owner-name.mjs",
@@ -493,7 +493,7 @@
     "scope": "anonymous",
     "callee": "spawn",
     "key": "472634a47304675390f64d5dcc81ac654c3db8f96466f2751254b21c7c9330e4",
-    "expression": "spawn(process.execPath,[fileURLToPath(new URL('../../bin/faravan',import.meta.url)),'app'],{\n    stdio:'ignore',env:{...process.env,FARAVAN_HOME:home,FARAVAN_NO_BROWSER:'1',FARAVAN_RESIDENT_AUTOSTART:'1'},\n  })"
+    "expression": "spawn(process.execPath,[fileURLToPath(new URL('../../bin/sparekin',import.meta.url)),'app'],{\n    stdio:'ignore',env:{...process.env,SPAREKIN_HOME:home,SPAREKIN_NO_BROWSER:'1',SPAREKIN_RESIDENT_AUTOSTART:'1'},\n  })"
   },
   {
     "file": "lib/v1/resident.mjs",
@@ -501,7 +501,7 @@
     "scope": "anonymous",
     "callee": "spawn",
     "key": "9284f19b59568fb27b378eb424e8343819a6344ef1d537f47b34dfe870010161",
-    "expression": "spawn(trayPath,[],{stdio:['pipe','ignore','ignore'],env:{...process.env,FARAVAN_TRAY_OWNER:'stdin'}})"
+    "expression": "spawn(trayPath,[],{stdio:['pipe','ignore','ignore'],env:{...process.env,SPAREKIN_TRAY_OWNER:'stdin'}})"
   },
   {
     "file": "lib/v1/run.mjs",
@@ -533,7 +533,7 @@
     "scope": "defaultSmoke",
     "callee": "execFileAsync",
     "key": "e4f815db262558a65cee6d3fcba2af5d13aa23306b6d898fc2cb6834e4f2112c",
-    "expression": "execFileAsync(await runtimeFor(installDir, execPath), [join(installDir, 'bin', 'faravan'), '--help'], {timeout: 20000, env: {...process.env, FARAVAN_NO_BROWSER: '1'}})"
+    "expression": "execFileAsync(await runtimeFor(installDir, execPath), [join(installDir, 'bin', 'sparekin'), '--help'], {timeout: 20000, env: {...process.env, SPAREKIN_NO_BROWSER: '1'}})"
   },
   {
     "file": "lib/v1/self-update.mjs",
@@ -541,7 +541,7 @@
     "scope": "relaunchApp",
     "callee": "spawnProcess",
     "key": "7f6df9e1e2d294b5ee91a02d2ccef0affaf4b8ad468a923300efe9745caaf5c4",
-    "expression": "spawnProcess(runtime ?? bundledOrCurrent(updater.installDir), [join(updater.installDir, 'bin', 'faravan'), 'app'],\n    {detached: true, stdio: 'ignore', env: {...env, FARAVAN_NO_BROWSER: '1'}})"
+    "expression": "spawnProcess(runtime ?? bundledOrCurrent(updater.installDir), [join(updater.installDir, 'bin', 'sparekin'), 'app'],\n    {detached: true, stdio: 'ignore', env: {...env, SPAREKIN_NO_BROWSER: '1'}})"
   },
   {
     "file": "lib/v1/source-ingest.mjs",
@@ -589,7 +589,7 @@
     "scope": "child",
     "callee": "spawn",
     "key": "72efca16f6fd1df27bacc1f2c9b3b190d1d41b208f89704ece7d52c5b4756309",
-    "expression": "spawn(process.execPath,[path.join(ROOT,'bin','faravan-coordinator'),'--host-config',path.resolve(paths.config)],{\n          stdio:['ignore','pipe','pipe'],\n          env:coordinatorLaunchEnv(process.env,{fenced:!launchState.holdsLock?.(),stopGeneration:config.stop_generation}),\n        })"
+    "expression": "spawn(process.execPath,[path.join(ROOT,'bin','sparekin-coordinator'),'--host-config',path.resolve(paths.config)],{\n          stdio:['ignore','pipe','pipe'],\n          env:coordinatorLaunchEnv(process.env,{fenced:!launchState.holdsLock?.(),stopGeneration:config.stop_generation}),\n        })"
   },
   {
     "file": "bin/faravan",
@@ -597,10 +597,10 @@
     "scope": "child",
     "callee": "spawn",
     "key": "cccddb15044d60782c66e83e92388b08dc93ab94d418d3f03719233fafc4ba20",
-    "expression": "spawn(command, args, {\n        detached: true, stdio: 'ignore',\n        env: { ...process.env, FARAVAN_NO_BROWSER: '1' },\n      })"
+    "expression": "spawn(command, args, {\n        detached: true, stdio: 'ignore',\n        env: { ...process.env, SPAREKIN_NO_BROWSER: '1' },\n      })"
   },
   {
-    "file": "bin/faravan",
+    "file": "bin/sparekin",
     "line": 153,
     "scope": "child",
     "callee": "spawn",
@@ -608,20 +608,20 @@
     "expression": "spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] })"
   },
   {
-    "file": "bin/faravan",
+    "file": "bin/sparekin",
     "line": 337,
     "scope": "child",
     "callee": "spawn",
     "key": "6de782fcdf326db987576524d218dd643262b4975d7ca08bd4a8d243c2d4965e",
-    "expression": "spawn(process.execPath,[path.join(ROOT,'bin','faravan-coordinator'),'--host-config',path.resolve(paths.config)],{\n          stdio:['ignore','pipe','pipe'],\n          env:coordinatorLaunchEnv(process.env,{fenced:!launchState.holdsLock?.(),stopGeneration:config.stop_generation}),\n        })"
+    "expression": "spawn(process.execPath,[path.join(ROOT,'bin','sparekin-coordinator'),'--host-config',path.resolve(paths.config)],{\n          stdio:['ignore','pipe','pipe'],\n          env:coordinatorLaunchEnv(process.env,{fenced:!launchState.holdsLock?.(),stopGeneration:config.stop_generation}),\n        })"
   },
   {
-    "file": "bin/faravan",
+    "file": "bin/sparekin",
     "line": 467,
     "scope": "child",
     "callee": "spawn",
     "key": "efae251e9e0c425507ddc986df88b2bbe0aab374af7f11bf40c5311bcfc13e85",
-    "expression": "spawn(command, args, {\n        detached: true, stdio: 'ignore',\n        env: { ...process.env, FARAVAN_NO_BROWSER: '1' },\n      })"
+    "expression": "spawn(command, args, {\n        detached: true, stdio: 'ignore',\n        env: { ...process.env, SPAREKIN_NO_BROWSER: '1' },\n      })"
   },
   {
     "file": "packaging/journey/local-lend.mjs",
@@ -637,7 +637,7 @@
     "scope": "start",
     "callee": "fork",
     "key": "ddfc092eab7154ae07a455ac87341897e2d5878ed8d0d5a9ea9dbd1a96b744cd",
-    "expression": "fork(join(here,'smoke-child.mjs'), [JSON.stringify({src,installRoot:src,role,lender:'owner',live,localLend:true,costUsd:0.1,tokens:{input:1200,output:300}})], {\n    cwd:root, env:{PATH:live ? sbxBinDir+':'+process.env.PATH : process.env.PATH,...(live?{FARAVAN_SBX_BIN:join(sbxBinDir,'sbx')}:{}),HOME:home,TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',\n      CODEX_HOME:join(root,'codex'),CLAUDE_CONFIG_DIR:join(root,'claude'),XDG_RUNTIME_DIR:join(root,'run'),\n      FARAVAN_COORDINATOR_HOME:join(root,'coordinator'),FARAVAN_SBX_HOME:live ? sbxHome : join(root,'sbx'),\n      FARAVAN_NO_BROWSER:'1',FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:'',\n      FARAVAN_NO_AUTOSTART:'1',FARAVAN_NO_AUTOSTART:'1',FARAVAN_NO_UPDATE:'1',DBUS_SESSION_BUS_ADDRESS:'disabled:'},\n    stdio:['ignore',log,log,'ipc']})"
+    "expression": "fork(join(here,'smoke-child.mjs'), [JSON.stringify({src,installRoot:src,role,lender:'owner',live,localLend:true,costUsd:0.1,tokens:{input:1200,output:300}})], {\n    cwd:root, env:{PATH:live ? sbxBinDir+':'+process.env.PATH : process.env.PATH,...(live?{SPAREKIN_SBX_BIN:join(sbxBinDir,'sbx')}:{}),HOME:home,TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',\n      CODEX_HOME:join(root,'codex'),CLAUDE_CONFIG_DIR:join(root,'claude'),XDG_RUNTIME_DIR:join(root,'run'),\n      SPAREKIN_COORDINATOR_HOME:join(root,'coordinator'),FARAVAN_SBX_HOME:live ? sbxHome : join(root,'sbx'),\n      FARAVAN_NO_BROWSER:'1',SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:'',\n      FARAVAN_NO_AUTOSTART:'1',SPAREKIN_NO_AUTOSTART:'1',SPAREKIN_NO_UPDATE:'1',DBUS_SESSION_BUS_ADDRESS:'disabled:'},\n    stdio:['ignore',log,log,'ipc']})"
   },
   {
     "file": "packaging/journey/smoke.mjs",

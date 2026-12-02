@@ -8,9 +8,9 @@ jobs:
       - uses: Homebrew/actions/setup-homebrew@master
       - name: Tap the checked-out revision
         run: |
-          brew tap --custom-remote tnunamak/faravan "$GITHUB_WORKSPACE"
-          brew trust --tap tnunamak/faravan
-      - run: brew style Casks/faravan.rb
-      - run: brew audit --cask --online tnunamak/faravan/faravan
+          brew tap --custom-remote tnunamak/sparekin "$GITHUB_WORKSPACE"
+          brew trust --tap tnunamak/sparekin
+      - run: brew style Casks/sparekin.rb
+      - run: brew audit --cask --online tnunamak/sparekin/sparekin
       # Native launch and cleanup are release acceptance checks, not an install
       # hook: the cask never strips quarantine, enables login, or starts lending.

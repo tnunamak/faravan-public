@@ -1,7 +1,7 @@
 # Faravan status icon
 
 The native helper polls the v1 local app every two seconds. It discovers
-`<home>/v1/app.json`, honoring `FARAVAN_HOME` and the same default/legacy
+`<home>/v1/app.json`, honoring `SPAREKIN_HOME` and the same default/legacy
 home selection as the app. The private record contains port, token, PID and
 start time. The helper reads no other discovery file; the retired v0
 `daemon.json` is ignored.
@@ -9,10 +9,10 @@ start time. The helper reads no other discovery file; the retired v0
 ## Run from source (macOS and Linux)
 
 Start `faravan app`, then build/run the helper from `tray` with
-`go build ./...` and `go run ./cmd/faravan-tray`. The menu can also start the
-installed CLI: `faravan` starts or reuses the resident with `FARAVAN_NO_BROWSER=1`,
+`go build ./...` and `go run ./cmd/sparekin-tray`. The menu can also start the
+installed CLI: `faravan` starts or reuses the resident with `SPAREKIN_NO_BROWSER=1`,
 and the helper waits up to ten seconds for app discovery. It resolves the CLI
-through PATH, then `~/.local/bin/faravan`.
+through PATH, then `~/.local/bin/sparekin`.
 
 ## Behavior
 

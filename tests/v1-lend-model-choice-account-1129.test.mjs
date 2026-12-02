@@ -25,7 +25,7 @@ async function lend(t,ownerModel){
   await waitFor(()=>realHeartbeats.filter(row=>row.device===lender.app.device.keyId).at(-1)?.body.accounts?.some(a=>a.accountId===account.id),'the account is advertised',30000);
   const client=await owner.app.device.client(circle.id);
   return async runRequest=>{
-    const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'Which model',
+    const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'Which model',
       git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),harness,...(runRequest?{model:runRequest}:{})}});
     const view=await waitFor(async()=>{const v=await client.getJob(sent.jobDigest);return v.state==='result-accepted'?v:null;},'the result',60000);
     return (await client.fetchResult(sent.jobDigest,{includeMetadata:true,attempt:view.current_attempt})).receipt.selection;

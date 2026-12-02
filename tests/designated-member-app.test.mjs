@@ -41,7 +41,7 @@ test('the app hands a designated submission to the member\u2019s real endpoint a
     created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},
     owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey)};
   const install=await fetch(circle.origin+'/v1/circles/'+circle.id+'/roster',{method:'PUT',
-    headers:{'content-type':'application/json','faravan-proof':installProof.proof},body:p.canonicalize(roster)});
+    headers:{'content-type':'application/json','sparekin-proof':installProof.proof},body:p.canonicalize(roster)});
   if(install.status!==200)console.log('INSTALL-BODY',install.status,await install.text());
   assert.equal(install.status,200,'the owner-signed roster installs through the existing route');
   await owner.app.device.rosterCache(circle.id).set({current:roster,history:[],
@@ -57,7 +57,7 @@ test('the app hands a designated submission to the member\u2019s real endpoint a
   const submissions=[], acceptedBeforeDrop=[];
   lender.app.memberListener.server.prependListener('request',(req,res)=>{
     if(req.method!=='POST'||!req.url.endsWith('/jobs'))return;
-    const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload;
+    const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload;
     submissions.push({digest:proof.body_digest,key:req.headers['idempotency-key']});
     if(!dropReplies)return;
     const end=res.end.bind(res);

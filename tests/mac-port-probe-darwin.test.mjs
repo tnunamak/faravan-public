@@ -8,7 +8,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const root = process.cwd(); // Run from the full repository checkout.
-const cliFile = path.join(root, 'bin/faravan');
+const cliFile = path.join(root, 'bin/sparekin');
 const hostFile = path.join(root, 'lib/v1/host.mjs');
 const cliSource = fs.readFileSync(cliFile, 'utf8');
 const hostSource = fs.readFileSync(hostFile, 'utf8');
@@ -59,7 +59,7 @@ function fakeNet(platform, occupiedHost = '127.0.0.1') {
 }
 
 // Execute the real CLI helper definitions without invoking main/telemetry.
-// Their current absence from module.exports (bin/faravan:650) does not
+// Their current absence from module.exports (bin/sparekin:650) does not
 // require a production export added solely for this regression.
 function loadActualCliProbes(net, platform) {
   const mod = { exports: {} };
@@ -121,7 +121,7 @@ function heldCoordinatorHarness(portInUse, {
     public_url: origin, circles_router: true,
   };
   const calls = [];
-  class FaravanHostError extends Error {}
+  class SparekinHostError extends Error {}
   const forbidden = label => () => {
     throw new Error('unexpected ' + label + ': coordinator must be reused');
   };
@@ -149,7 +149,7 @@ function heldCoordinatorHarness(portInUse, {
     },
   };
   const globals = {
-    path, process: { platform }, FaravanHostError,
+    path, process: { platform }, SparekinHostError,
     OWNER_LOCK_WAIT_MS: 1, RESUME_LOCK_WAIT_MS: 10000,
     ensureDurableDirectory() {},
     async acquireProcessLock() {
@@ -167,7 +167,7 @@ function heldCoordinatorHarness(portInUse, {
       return origin;
     },
     save: (_paths, next) => next,
-    fail: message => { throw new FaravanHostError(message); },
+    fail: message => { throw new SparekinHostError(message); },
     fs: { unlinkSync: forbidden('status removal') },
   };
   const start = hostSource.indexOf('export async function hostV1(');
@@ -281,8 +281,7 @@ function loadActualStopCallback(portInUse, bindHost) {
     {
       path,
       os: { homedir: () => '/fixture' },
-      home: '/fixture/.local/share/Faravan/coordinator',
-      installedDefaultHome: '/fixture/.local/share/Faravan/coordinator',
+      home: '/fixture/.sparekin/coordinator',
       coordinatorServiceInstalled: () => true,
       runCommand: async () => ({ code: 0 }),
       coordinatorBindHost: () => bindHost,

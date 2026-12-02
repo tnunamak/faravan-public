@@ -15,9 +15,9 @@ const deadlineFields=at=>{const clock=sandboxDeadlineClock();return {deadline_at
 
 function fixture(t,options={}) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'deadline-backend-'));
-  const previousScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');
-  fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT);
+  const previousScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');
+  fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT);
   const sbx=fileSbx(root),events=[],armed=new Set();
   const deadlines={register:async row=>{events.push('register');armed.add(row._cleanupId);return {kind:'systemd',unit:sandboxDeadlineUnit(row),binary:'/fake/sbx'};},
     active:async row=>armed.has(row._cleanupId),activeSync:row=>armed.has(row._cleanupId),cancel:async row=>{events.push('cancel');armed.delete(row._cleanupId);return true;},...options};
@@ -27,7 +27,7 @@ function fixture(t,options={}) {
   const run=backend.runSbx;
   backend.runSbx=async(args,opts)=>{events.push(args[0]);return run(args,opts);};
   t.after(()=>{
-    if(previousScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousScratch;
+    if(previousScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousScratch;
     fs.rmSync(root,{recursive:true,force:true});
   });
   return {root,sbx,backend,events,deadlines};

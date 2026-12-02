@@ -7,7 +7,7 @@ returns milliseconds. Tests inject temporary homes, loopback fetch, synthetic de
 
 ## Local session boundary
 
-Use x-faravan-session-token on every request. The existing daemon's ?token= fallback is also
+Use x-sparekin-session-token on every request. The existing daemon's ?token= fallback is also
 supported for EventSource. The printed URL contains this session secret. Do not log or share it.
 Host must be localhost, 127.0.0.1 or [::1], optionally with a port; the listener itself is IPv4
 loopback only. Wrong Host returns 403; missing/wrong token returns 401. Cross-origin requests
@@ -81,7 +81,7 @@ GETs do not launch browsers, authentication, repairs or enrollment.
   device_removed (403, "This computer was removed from that circle, and a removed computer can't join it again.")
   on any later invitation; nothing is queued for the owner.
 - POST /api/circles/:id/invite: {}; returns {invite}, a short link when the server publishes it, else the long link. Treat the entire returned link as secret.
-- The local app page opened with `#/circles?join=<encoded link>` (made by `faravan open-link`) removes that fragment on load and shows the link in the join review. It never joins by itself.
+- The local app page opened with `#/circles?join=<encoded link>` (made by `sparekin open-link`) removes that fragment on load and shows the link in the join review. It never joins by itself.
 - GET /api/circles/:id/approvals: pending enrollments excluding durable local declines. Each item adds
   device_fingerprint (key ID of the requesting device) and device_name (the name signed by the joining
   device with the invite key, or null if absent or unverifiable). Joining sends this app's device name
@@ -166,7 +166,7 @@ Each lent job checks network and credential isolation in its prepared sandbox be
   start, when lending starts and about once a minute: two misses in a row make it `circle_unreachable` (no button; it retries by
   itself); a host older than this build's minimum (`minHostVersion`) makes it `circle_update_needed`. A member older than the host's
   `min_member` gets `GET /api/status.update` = {required:true, circle, needVersion, haveVersion}, state `update`, reason `update_required`,
-  and claims nothing until it is updated; the switch stays on. `GET /api/status.host` = {reachable: true|false|null, lastReachedAt, faravan, minMember}
+  and claims nothing until it is updated; the switch stays on. `GET /api/status.host` = {reachable: true|false|null, lastReachedAt, sparekin, minMember}
   (null before the host was first read) is what the member's host-offline banner reads (H3).
 - POST /api/lending/off and /pause: {}; stop new work; running work continues within its saved limits. Waiting review cards close. Unclaimed modern offers are not durably declined and can return on Resume.
   /pause also accepts {until} (epoch milliseconds, later than now and within 7 days): a timed pause. Intent stays on, the
@@ -174,7 +174,7 @@ Each lent job checks network and credential isolation in its prepared sandbox be
   otherwise it is a plain pause. /off ignores `until`.
 - POST /api/setup/progress: {step:"hypervisor"|"kvm"}; the setup screen calls it when the person turns on the Windows Hypervisor
   Platform (a restart is needed) or runs the kvm group command (a new login is needed). The app saves the step in
-  `v1/setup-progress.json` and installs a one-shot resume hook (Windows RunOnce, Linux autostart) that runs `faravan open-setup`.
+  `v1/setup-progress.json` and installs a one-shot resume hook (Windows RunOnce, Linux autostart) that runs `sparekin open-setup`.
   Returns {resume, openedByItself}. `GET /api/readiness` drops the saved step when its own check (`hypervisor_platform`,
   `kvm_access`) passes. POST /api/setup/progress/clear: {} drops it by hand and removes the hook.
 - POST /api/shutdown: {attemptId?,confirmed?}; the tray's Quit. The app first validates waiting legacy reviews and running work,
@@ -283,7 +283,7 @@ Each lent job checks network and credential isolation in its prepared sandbox be
   message/files result, returns `{format,message:{markdown,truncated,url},files,more_files,warning}`.
   The primary text is the final assistant message from the verified signed transcript. The preview
   is limited to 256 Ki characters; `message.url` downloads the full Markdown. Each file has
-  `{path,bytes,url,text?,truncated?,preview?,download_only?}`. Only regular files under `faravan-output/` are listed.
+  `{path,bytes,url,text?,truncated?,preview?,download_only?}`. Only regular files under `sparekin-output/` are listed.
   Text previews are limited to 32 KiB per file and 512 KiB total, with at most 200 listed files.
   A file above 16 MiB is download-only. If the preview scan exceeds 64 MiB expanded or 2,000
   archive entries, the verified final message is still returned with `download_only:true` and a
@@ -294,14 +294,14 @@ Each lent job checks network and credential isolation in its prepared sandbox be
   hiding a preview or leaving the page releases its object URL. Raw HTML and remote images in Markdown
   stay inert; links permit only HTTP(S) URLs and fragments.
 - GET /api/jobs/:digest/message?circle=ID: downloads the full final assistant message as `message.md`.
-- GET /api/jobs/:digest/file?circle=ID&path=faravan-output/NAME: downloads one verified regular
+- GET /api/jobs/:digest/file?circle=ID&path=sparekin-output/NAME: downloads one verified regular
   output file as an attachment. Unsafe archive entries and paths outside the output folder are refused.
 - GET /api/jobs/:digest/image?circle=ID&path=PATH: previews an added image from a branch diff, or
-  a raster image under `faravan-output/` from a message/files result. Responses use `nosniff` and
+  a raster image under `sparekin-output/` from a message/files result. Responses use `nosniff` and
   a sandbox content policy. Tree results do not inline SVG or HTML.
 - GET /api/jobs/:digest/result?circle=ID: verifies signed result and both artifact hashes;
   returns a patch or bounded ZIP converted from the verified gzip result using the existing extractor.
-  Every typed-result entry must be under `faravan-output/` before any write. A typed result that
+  Every typed-result entry must be under `sparekin-output/` before any write. A typed result that
   exceeds ZIP-conversion limits downloads as the original `.tar.gz`, after complete archive safety
   and namespace validation. Signature verification never substitutes for these checks.
 - GET /api/jobs/:digest/changed-files?circle=ID: for a job sent from this computer with an archive source,
@@ -323,12 +323,12 @@ Each lent job checks network and credential isolation in its prepared sandbox be
 ## Persistence, shutdown and recovery
 
 The native status icon discovers the app through `<home>/v1/app.json`, where home follows
-FARAVAN_HOME and configHome(). After the IPv4 loopback listener is ready, the app atomically
+SPAREKIN_HOME and configHome(). After the IPv4 loopback listener is ready, the app atomically
 publishes {port,token,pid,started_at}; started_at is an ISO timestamp. The private temporary file
 is mode 0600, fsynced, renamed, then its directory is fsynced. Clean close removes only this
 instance's matching record before releasing app.lock; a replacement record is preserved.
 The token is a local session secret. Clients check process liveness, pin requests to loopback,
-use x-faravan-session-token, and must not follow redirects with that secret.
+use x-sparekin-session-token, and must not follow redirects with that secret.
 A live v1 record takes precedence over v0 even if its API is unreachable. Only a missing or
 confirmed stale v1 record permits v0 fallback or the Start Faravan action.
 
@@ -363,7 +363,7 @@ to make cloning succeed. Per-job protection includes this source-egress check. A
 maxima are parser/admission bounds, not measurements of available host capacity. Fake tests do not prove real Docker isolation, provider execution
 or credential behavior. Missing or failed protection evidence is never relabelled ready.
 
-Adapter detection uses probeFaravanIdentity through the source-controlled harness registry,
+Adapter detection uses probeSparekinIdentity through the source-controlled harness registry,
 on explicit refresh and the lending background/restart checks above. Unlike doctor preflight, this observational probe has disposable
 sandbox creation/destruction side effects. It checks binary presence in the execution template,
 not host CLI installation. It never invokes the repairing capability probe, sign-in or a model.
@@ -388,7 +388,7 @@ Origin checks as the API, with no-store and no-referrer headers. Only recognized
 CSS and SVG file extensions are served; mutations and traversal paths are rejected.
 The first page may carry ?token=. A CSP-hashed inline bootstrap removes it from the address bar,
 keeps it in the tab's sessionStorage, fetches the self-contained JavaScript and CSS with
-x-faravan-session-token, then imports the module through a short-lived blob URL. Asset URLs never
+x-sparekin-session-token, then imports the module through a short-lived blob URL. Asset URLs never
 contain the session. The page uses header-authenticated fetch SSE with polling fallback.
 Reloading the tab keeps working: GET / and GET /index.html return the static shell without a token
 (Host is still checked), and the bootstrap reads the saved session. A 401 on an asset deletes the
@@ -410,7 +410,7 @@ does not constitute that evidence. The HTTP Accept endpoint independently refres
 are not retried automatically because repeated submission can create a second job.
 
 faravan app [--port PORT] prints the token-bearing local URL and keeps the service running.
-FARAVAN_NO_BROWSER suppresses an embedding-provided openUrl callback. Without that callback
+SPAREKIN_NO_BROWSER suppresses an embedding-provided openUrl callback. Without that callback
 the CLI prints the URL only. No test opens a browser.
 
 ## Known limits

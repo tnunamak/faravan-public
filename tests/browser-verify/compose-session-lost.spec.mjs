@@ -63,7 +63,7 @@ for(const from of ["home","new"])test(`warm phone session loss preserves ${from}
  await expect(banner.getByRole("button",{name:"Copy command"})).toHaveCount(0);
  expect(losses).toBeGreaterThan(0);
  if(from==="new"){
-  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("faravan-compose-draft:")).map(k=>JSON.parse(localStorage.getItem(k)).prompt))).toContain("Write a welcome poem");
+  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("sparekin-compose-draft:")).map(k=>JSON.parse(localStorage.getItem(k)).prompt))).toContain("Write a welcome poem");
  }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

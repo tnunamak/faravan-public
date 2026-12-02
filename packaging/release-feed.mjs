@@ -82,7 +82,7 @@ async function main() {
   const recipe = JSON.parse(await fs.readFile(recipePath, 'utf8'));
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const onboarding = await fs.readFile(path.join(root, 'docs/releasing.md'), 'utf8');
-  const installer = await fs.readFile(path.join(root, 'bin/faravan-install.sh'));
+  const installer = await fs.readFile(path.join(root, 'bin/sparekin-install.sh'));
   const artifacts = await Promise.all(recipe.artifacts.map(async artifact => ({
     ...artifact, data: await fs.readFile(path.resolve(path.dirname(recipePath), artifact.file)),
   })));

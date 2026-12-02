@@ -101,7 +101,7 @@ test('private and public requirements use the terminal while a LAN circle can st
 
 import {adaptLegacyJob, qualifyJobProjection} from '../../../lib/v1/state-projection.mjs';
 const storedPass = {id:'test-run',state:'passed',at:'2026-10-19T09:12:00Z',current:{runId:'test-run',at:'2026-10-19T09:12:00Z',
-  configuration:{versions:{faravan:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}};
+  configuration:{versions:{sparekin:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}};
 import {homePeopleVM,lendingVM, lendingQuotaLinesVM, lendingLimitsVM, requestVM, jobRowVM, jobPageVM, presenceLine, failureVM, plainFolderResultCaption, personName, needsYouCount, machineVM} from './view-models.mjs';
 import {withLendingProjection} from './lending-projection.fixture.mjs';
 
@@ -1278,7 +1278,7 @@ test('agentSectionsVM: only the two MVP agents show, in their first-run order', 
 
 test('plainRemedy drops any sentence that is a command', () => {
   assert.equal(plainRemedy('Faravan could not check this agent in a test sandbox. Run faravan doctor'), 'Faravan could not check this agent in a test sandbox.');
-  assert.equal(plainRemedy('Faravan could not check this agent in a test sandbox. Run faravan doctor'), 'Faravan could not check this agent in a test sandbox.', 'the compatibility command is still recognized');
+  assert.equal(plainRemedy('Faravan could not check this agent in a test sandbox. Run sparekin doctor'), 'Faravan could not check this agent in a test sandbox.', 'the compatibility command is still recognized');
   assert.equal(plainRemedy('Sign in again. Run `codex login`.'), 'Sign in again.');
   assert.equal(plainRemedy(undefined), '');
 });
@@ -1298,13 +1298,13 @@ test('apply lock refusal explains how to recover', () => {
   assert.ok(view.actions.includes('retry'));
   assert.ok(view.actions.includes('recover'));
 });
-const summary = {job_digest:'sha256:' + '3f9a1c'.padEnd(64, '0'), branch:'faravan/3f9a1c2b7d10', base:'8d01e4' + 'a'.repeat(34), repo:'/home/ana/code/booking-site', head:'b'.repeat(40), current_branch:'feature/checkout', files:3, insertions:71, deletions:4,
+const summary = {job_digest:'sha256:' + '3f9a1c'.padEnd(64, '0'), branch:'sparekin/3f9a1c2b7d10', base:'8d01e4' + 'a'.repeat(34), repo:'/home/ana/code/booking-site', head:'b'.repeat(40), current_branch:'feature/checkout', files:3, insertions:71, deletions:4,
   files_changed:[{path:'src/booking/form.tsx', insertions:18, deletions:4}, {path:'src/booking/validate.ts', insertions:31, deletions:0}, {path:'tests/validate.test.ts', insertions:22, deletions:0}]};
 
 test('applyPreviewVM: exactly what would be written, before anything is', () => {
   const vm = applyPreviewVM(summary, {lender:'Ana', digest:summary.job_digest});
-  assert.equal(vm.adds.map(p => p.text).join(''), 'Adds the branch faravan/3f9a1c2b7d10 to booking-site.');
-  assert.deepEqual(vm.adds.filter(p => p.strong).map(p => p.text), ['faravan/3f9a1c2b7d10', 'booking-site']);
+  assert.equal(vm.adds.map(p => p.text).join(''), 'Adds the branch sparekin/3f9a1c2b7d10 to booking-site.');
+  assert.deepEqual(vm.adds.filter(p => p.strong).map(p => p.text), ['sparekin/3f9a1c2b7d10', 'booking-site']);
   assert.equal(vm.starts, 'It starts from the version you sent. Your current branch (feature/checkout) and your local changes are not touched.');
   assert.equal(vm.count, '3 files change:');
   assert.deepEqual(vm.files.map(f => [f.path, f.plus, f.minus]), [['src/booking/form.tsx', '+18', '−4'], ['src/booking/validate.ts', '+31', ''], ['tests/validate.test.ts', '+22', '']]);
@@ -1314,7 +1314,7 @@ test('applyPreviewVM: exactly what would be written, before anything is', () => 
 });
 
 test('applyRefusalVM: each job.apply-* state has its own words and next step, no raw text, nothing written', () => {
-  const ctx = {surface:'desktop',capabilities:{localApp:true},repo:'/home/ana/code/booking-site', base:summary.base, branch:'faravan/3f9a1c2b7d10'};
+  const ctx = {surface:'desktop',capabilities:{localApp:true},repo:'/home/ana/code/booking-site', base:summary.base, branch:'sparekin/3f9a1c2b7d10'};
   const row = (state, code) => { const r = applyRefusalVM({state, code}, ctx); return [r.state, r.text, r.actions, r.reference]; };
   assert.deepEqual(row('job.apply-repo-missing', 'repo_missing'), ['job.apply-repo-missing', 'That folder is no longer a Git project. Choose the folder where the project is now.', ['choose', 'details'], '']);
   assert.deepEqual(row('job.apply-base-missing', 'base_missing').slice(1, 3), ['This project does not have the version the job started from. Get that version or choose the original project folder. Nothing was added.', ['retry', 'choose', 'details']]);
@@ -1328,11 +1328,11 @@ test('applyRefusalVM: each job.apply-* state has its own words and next step, no
 });
 
 test('"Added as a branch" is a fact the app recorded, and it replaces "Added to your code"', () => {
-  assert.equal(keyOf({state:'result-accepted', applied:{branch:'faravan/x', repo:'/r'}}), 'added_branch');
+  assert.equal(keyOf({state:'result-accepted', applied:{branch:'sparekin/x', repo:'/r'}}), 'added_branch');
   assert.equal(keyOf({state:'result-accepted', applied:null}), 'ready');
   assert.equal(STATES.added_branch.word, 'Added as a branch');
   assert.ok(!JSON.stringify(STATES).includes('Added to your code'));
-  assert.deepEqual(appliedLineVM({branch:'faravan/3f9a1c2b7d10', repo:'/home/ana/code/booking-site/'}), {heading:'Added as branch faravan/3f9a1c2b7d10', repo:'booking-site', switch:'git switch faravan/3f9a1c2b7d10'});
+  assert.deepEqual(appliedLineVM({branch:'sparekin/3f9a1c2b7d10', repo:'/home/ana/code/booking-site/'}), {heading:'Added as branch sparekin/3f9a1c2b7d10', repo:'booking-site', switch:'git switch sparekin/3f9a1c2b7d10'});
 });
 
 test('palette hides local-only circle destinations', () => {
@@ -1838,7 +1838,7 @@ test('hard-stopped jobs stay stopped and never enter Home results', () => {
 
 test('a result added as a branch keeps a known headline, and a stopped one keeps its qualifier', () => {
   const id = 'sha256:added-branch';
-  const base = {job_digest:id, role:'sent', state:'result-accepted', result_digest:'sha256:result', applied:{branch:'faravan/x', repo:'/r'},
+  const base = {job_digest:id, role:'sent', state:'result-accepted', result_digest:'sha256:result', applied:{branch:'sparekin/x', repo:'/r'},
     current_attempt:{attempt_id:'a1',generation:1,holder:'lender',state:'completed',execution_started_at:'2026-10-19T18:54:00Z'},
     receipt:{candidate_format:'diff',diffstat:{files:1}}, local:{title:'Partial repair'}};
   const plain = jobStatusVM(base, {role:'sent'});

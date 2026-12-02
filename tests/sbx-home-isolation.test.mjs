@@ -7,9 +7,9 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {selectSbxHome,containerdSocketPathForSbxHome} from '../lib/docker-backend.mjs';
 
 const LIMIT = 104;
-const clean = () => { delete process.env.FARAVAN_SBX_HOME; delete process.env.FARAVAN_SBX_HOME; };
+const clean = () => { delete process.env.FARAVAN_SBX_HOME; delete process.env.SPAREKIN_SBX_HOME; };
 const withEnv = (values, run) => {
-  const saved = Object.fromEntries(['HOME', 'FARAVAN_SBX_HOME', 'FARAVAN_SBX_HOME'].map(key => [key, process.env[key]]));
+  const saved = Object.fromEntries(['HOME', 'FARAVAN_SBX_HOME', 'SPAREKIN_SBX_HOME'].map(key => [key, process.env[key]]));
   try { clean(); Object.assign(process.env, values); return run(); }
   finally { for (const [key, value] of Object.entries(saved)) value === undefined ? delete process.env[key] : process.env[key] = value; }
 };

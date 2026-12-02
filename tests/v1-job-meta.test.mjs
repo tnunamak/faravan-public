@@ -90,7 +90,7 @@ test('settled waits for in-flight metadata writes so close never races directory
   const {mkdtemp, rm, readFile} = await import('node:fs/promises');
   const {join} = await import('node:path'); const {tmpdir} = await import('node:os');
   const {createJobMetaStore} = await import('../lib/v1/job-meta.mjs');
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-meta-test-')); t.after(() => rm(dir, {recursive: true, force: true}));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-meta-test-')); t.after(() => rm(dir, {recursive: true, force: true}));
   const store = createJobMetaStore(dir), digest = 'sha256:' + 'c'.repeat(64);
   store.record(digest, {title: 'One', circle: 'c', submittedAt: '2026-10-20T15:00:00Z'});
   await store.settled();
@@ -98,7 +98,7 @@ test('settled waits for in-flight metadata writes so close never races directory
 });
 
 test('a follow-up sorts before its parent when both were submitted in the same second', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-meta-test-')); t.after(() => rm(dir, {recursive: true, force: true}));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-meta-test-')); t.after(() => rm(dir, {recursive: true, force: true}));
   const store = createJobMetaStore(dir);
   // The parent's digest sorts above the follow-up's, so a digest tie-break would put the parent first.
   const parent = 'sha256:' + 'f'.repeat(64), child = 'sha256:' + '0'.repeat(64), sameSecond = '2026-10-20T15:00:00Z';

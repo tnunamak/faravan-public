@@ -40,8 +40,8 @@ test('covers is conservative: it says yes only when every destination of the res
 });
 
 test('a probe target is something the resource matches, on the port the rule names', () => {
-  assert.equal(probeTarget('**.amazonaws.com:443'), 'faravan-probe.amazonaws.com:443');
-  assert.equal(probeTarget('crl*.digicert.com:80'), 'crlfaravan-probe.digicert.com:80');
+  assert.equal(probeTarget('**.amazonaws.com:443'), 'sparekin-probe.amazonaws.com:443');
+  assert.equal(probeTarget('crl*.digicert.com:80'), 'crlsparekin-probe.digicert.com:80');
   assert.equal(probeTarget('github.com:443'), 'github.com:443');
   assert.equal(probeTarget('10.0.0.0/8'), '10.0.0.0');
 });

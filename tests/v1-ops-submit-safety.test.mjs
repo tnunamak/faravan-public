@@ -119,12 +119,12 @@ test('HTTP names and binds a default before consent, refusing a changed default 
   assert.equal(first.status,428); assert.match(required.effect,/Friends/);
   assert.deepEqual(required.confirmation_input,{circle:'friends-id',expected_circle_id:'friends-id',expected_default_circle:'friends-id'});
   state.circles=[{...state.circles[0],selected:false},approvedCircle({id:'work-id',name:'Work',origin:'https://work.example',selected:true})];
-  const refused=await call('jobs.submit',{...implicit,...required.confirmation_input},{'faravan-confirm':'yes'});
+  const refused=await call('jobs.submit',{...implicit,...required.confirmation_input},{'sparekin-confirm':'yes'});
   assert.equal(refused.status,409); assert.equal((await refused.json()).code,'circle_changed');
   assert.equal(calls.filter(p=>p==='/api/jobs').length,0);
   const fresh=await (await call('jobs.submit',implicit)).json();
   assert.match(fresh.effect,/Work/);
-  const accepted=await call('jobs.submit',{...implicit,...fresh.confirmation_input},{'faravan-confirm':'yes'});
+  const accepted=await call('jobs.submit',{...implicit,...fresh.confirmation_input},{'sparekin-confirm':'yes'});
   assert.equal(accepted.status,200); await accepted.json();
   assert.equal(calls.filter(p=>p==='/api/jobs').length,1);
 });
@@ -145,7 +145,7 @@ test('HTTP job sends need a confirm header, including composed send-and-wait', a
     const refused = await call(id, input);
     assert.equal(refused.status, 428); assert.equal((await refused.json()).code, 'confirmation_required');
     assert.equal(calls.filter(p=>p!=='/api/circles').length, before);
-    const sent = await call(id, input, {'faravan-confirm':'yes'});
+    const sent = await call(id, input, {'sparekin-confirm':'yes'});
     assert.equal(sent.status, 200); assert.equal((await sent.json()).jobDigest, digest);
     assert.equal(calls.filter(p => p === '/api/jobs').length, id === 'jobs.submit' ? 1 : 2);
   }
@@ -155,11 +155,11 @@ test('a keyed send can confirm the same refused input without reusing its key fo
   const {call,calls}=await httpFixture(t);
   const headers={'idempotency-key':'send-consent'};
   const first=await call('jobs.submit',input,headers);assert.equal(first.status,428);await first.json();
-  const confirmed=await call('jobs.submit',input,{...headers,'faravan-confirm':'yes'});
+  const confirmed=await call('jobs.submit',input,{...headers,'sparekin-confirm':'yes'});
   assert.equal(confirmed.status,200);await confirmed.json();
-  const changed=await call('jobs.submit',{...input,prompt:'Different job'},{...headers,'faravan-confirm':'yes'});
+  const changed=await call('jobs.submit',{...input,prompt:'Different job'},{...headers,'sparekin-confirm':'yes'});
   assert.equal(changed.status,409);assert.equal((await changed.json()).code,'idempotency_key_reused');
-  const replay=await call('jobs.submit',input,{...headers,'faravan-confirm':'yes'});
+  const replay=await call('jobs.submit',input,{...headers,'sparekin-confirm':'yes'});
   assert.equal(replay.status,200);await replay.json();
   assert.equal(calls.filter(path=>path==='/api/jobs').length,1);
 });
@@ -203,7 +203,7 @@ test('in-flight keys survive a wall-clock jump beyond the retention window', asy
 });
 
 test('legacy terminal sends show their effect and accept y/N; nonterminal sends require --yes', async t => {
-  const repo = await mkdtemp(join(homedir(), '.tmp', 'faravan-send-consent-'));
+  const repo = await mkdtemp(join(homedir(), '.tmp', 'sparekin-send-consent-'));
   t.after(() => rm(repo, {recursive:true,force:true}));
   execFileSync('git', ['init', '-q', repo]);
   await writeFile(join(repo, 'a.txt'), 'source');

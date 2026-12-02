@@ -70,9 +70,9 @@ test('a lent Claude job gets the access token in its own sandbox; a failed push 
   const {createSbxPolicy,sbxRunner}=await import('./helpers/sbx-policy-model.mjs');
   const {seedSandboxOwner}=await import('./helpers/sandbox-owner.mjs');
   const home=await mkdtemp(join(tmpdir(),'faravan-onesignin-'));t.after(()=>rm(home,{recursive:true,force:true}));
-  const old={bin:process.env.FARAVAN_SBX_BIN,home:process.env.FARAVAN_SBX_HOME,root:process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_SBX_BIN=process.execPath;process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;seedSandboxOwner();
-  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_BIN',old.bin],['FARAVAN_SBX_HOME',old.home],['FARAVAN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  const old={bin:process.env.SPAREKIN_SBX_BIN,home:process.env.FARAVAN_SBX_HOME,root:process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.SPAREKIN_SBX_BIN=process.execPath;process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;seedSandboxOwner();
+  t.after(()=>{for(const [k,v] of [['SPAREKIN_SBX_BIN',old.bin],['FARAVAN_SBX_HOME',old.home],['SPAREKIN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
   const calls=[],secrets=[],policy=createSbxPolicy({globalRules:[]});let globalLogin=false,failSet=false;
   const listing=()=>JSON.stringify({secrets:secrets.map(({token,...row})=>row),custom_secrets:[],shadowed_services:[],env_only_count:0});
   const runner=sbxRunner(policy,async(args,options)=>{

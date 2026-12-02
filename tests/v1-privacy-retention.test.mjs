@@ -116,12 +116,12 @@ test('privacy M3: retirement minimizes signed-job replays and keeps retries comp
   const claimBody={advertisement:ad,lease_seconds:120};
   const claim=()=>f.store.claimJob(fp[1],digest,ad,f.ctx(1,'POST',route+'/claim',claimBody,{idempotency_key:claimKey}),120);
   claim();
-  const cancellation=p.signEnvelope('cancellation',{schema:'faravan.cancellation.v1',circle,job_digest:digest,
+  const cancellation=p.signEnvelope('cancellation',{schema:'sparekin.cancellation.v1',circle,job_digest:digest,
     author:fp[0],roster_epoch:7,created_at:iso(f.now),reason:'synthetic cancellation'},keys[0]);
   f.store.cancel(cancellation,f.ctx(0,'POST',route+'/cancel',cancellation));
-  assert.equal(f.raw.prepare("SELECT count(*) n FROM idempotency WHERE instr(response,'faravan.job.v1')>0").get().n,2);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM idempotency WHERE instr(response,'sparekin.job.v1')>0").get().n,2);
   f.store.deleteJob(fp[0],digest,f.ctx(0,'POST',route+'/delete',{}));
-  const fullJobCopies=()=>f.raw.prepare("SELECT count(*) n FROM idempotency WHERE instr(response,'faravan.job.v1')>0").get().n;
+  const fullJobCopies=()=>f.raw.prepare("SELECT count(*) n FROM idempotency WHERE instr(response,'sparekin.job.v1')>0").get().n;
   assert.equal(fullJobCopies(),0,'neither original POST response keeps the job envelope');
   const retry=()=>f.store.publishJob(job,f.ctx(0,'POST','/jobs',job,{idempotency_key:publishKey}));
   assert.deepEqual(retry().job,job,'publication retry reconstitutes the envelope from the supplied body');
@@ -136,10 +136,10 @@ test('privacy M3: retirement minimizes signed-job replays and keeps retries comp
 test('host refuses an independently signed manifest containing excluded paths',t=>{
   const f=fixture(t),original=f.publish(),payload=structuredClone(original.payload);
   payload.intent_id=randomUUID();payload.requirements.capabilities=['source_manifest_v1'];
-  payload.source_manifest={schema:'faravan.source-manifest.v1',archive_digest:payload.source.artifact.digest,
+  payload.source_manifest={schema:'sparekin.source-manifest.v1',archive_digest:payload.source.artifact.digest,
     file_count:0,total_bytes:0,packed_bytes:payload.source.artifact.bytes,files:[],files_truncated:false,
     not_sent:[{path:'private/.env',reason:'credentials'}],not_sent_count:1,not_sent_truncated:false,check:'filename-rules-only'};
-  const bytes=Buffer.concat([Buffer.from('faravan/job/v1\0'),Buffer.from(p.digest(payload).slice(7),'hex')]);
+  const bytes=Buffer.concat([Buffer.from('sparekin/job/v1\0'),Buffer.from(p.digest(payload).slice(7),'hex')]);
   const job={payload,signature:{algorithm:'Ed25519',key_id:fp[0],value:sign(null,bytes,keys[0]).toString('base64url')}};
   assert.throws(()=>f.store.publishJob(job,f.ctx(0,'POST','/jobs',job)),e=>e.code==='invalid_request');
 });

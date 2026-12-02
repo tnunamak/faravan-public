@@ -24,7 +24,7 @@ export async function collectGuest(handle, manifest) {
 
 /** A temp git repository with one commit; returns {dir, commit}. */
 export async function makeRepo(files = { 'README.md': 'hello\n', 'src/a.txt': 'one\ntwo\nthree\n' }) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-git-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-git-test-'));
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'config', 'user.name', 'Test'); git(dir, 'config', 'user.email', 'test@example.test'); git(dir, 'config', 'commit.gpgsign', 'false');
   for (const [name, content] of Object.entries(files)) {

@@ -39,9 +39,9 @@ test('unproven startup daemon ownership holds admission and allows retry',async 
 
 for(const mode of ['success','refused','stalled'])test('Quit '+mode+' keeps independent protection until compute absence',async t=>{
   const f=await appFixture(t),name='deadline-quit-'+mode,home=await f.home(name),armed=new Set();
-  const priorScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT=join(f.root,'deadline-scratch');fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT);
-  t.after(()=>{if(priorScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=priorScratch;});
+  const priorScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT=join(f.root,'deadline-scratch');fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT);
+  t.after(()=>{if(priorScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=priorScratch;});
   const sbx=fileSbx(join(f.root,'deadline-inventory'));
   const external={register:async row=>{armed.add(row.sandbox_id);return {kind:'systemd',unit:sandboxDeadlineUnit(row),binary:'/fake/sbx'};},
     active:async row=>armed.has(row.sandbox_id),cancel:async row=>{assert.equal(sbx.read().includes(row.sandbox_id),false);armed.delete(row.sandbox_id);return true;}};

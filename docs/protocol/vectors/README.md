@@ -8,7 +8,7 @@ They belong to no user, account or circle and must never be used for real enroll
   invite, cancellation, request and enrollment envelopes; exact payload and
   envelope JCS; payload SHA256 digests; fragment-only invite link; request header;
   the invite binding for the golden invite (digest of the whole envelope, signed
-  by the invite key in domain faravan/invite-binding/v1) and its short link.
+  by the invite key in domain sparekin/invite-binding/v1) and its short link.
   Receipt is unsigned, embedded in Result, and has its own JCS/digest vector.
 - jcs.json: UTF-16 property sorting, literal Unicode/escaping, nested values and
   RFC8785 binary64 serialization. Fractional/large-number JCS vectors are NOT
@@ -33,5 +33,3 @@ These fixtures establish regression coverage, not independent-implementation
 interoperability. ArtifactRef hashes/counts are illustrative, not blob fixtures.
 They prove neither model use, runtime policy, HTTP behavior, persistence,
 transactional one-time enrollment/nonce handling, nor server conformance.
-
-The full rename command runs scripts/rename/regenerate-vectors.mjs to rebuild the TEST-ONLY vectors from their unsigned payloads and repository test keys. A person must review the resulting vector and worked-example diff before committing.

@@ -29,7 +29,7 @@ async function readinessNews(t, app) {
   const controller = new AbortController();
   t.after(() => controller.abort());
   const response = await fetch(app.origin + '/api/events?after=0',
-    {headers: {'x-faravan-session-token': app.token, accept: 'text/event-stream'}, signal: controller.signal});
+    {headers: {'x-sparekin-session-token': app.token, accept: 'text/event-stream'}, signal: controller.signal});
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let text = '';
   (async () => { try { for (;;) { const {done, value} = await reader.read(); if (done) break; text += decoder.decode(value, {stream: true}); } } catch {} })();
@@ -71,7 +71,7 @@ async function lending(t, {claudeSignedIn = true, codexSignedIn = true, codexLen
 // A job the named agent runs on this computer; the other lent agent is the spare.
 async function lendingWithJobRunning(t, {runs = CLAUDE, ...signin} = {}) {
   const {owner, lender, circle, held} = await lending(t, signin);
-  await api(owner.app, '/api/jobs', {headers:{'faravan-confirm':'yes'},method: 'POST', body: jobInput(circle, runs)});
+  await api(owner.app, '/api/jobs', {headers:{'sparekin-confirm':'yes'},method: 'POST', body: jobInput(circle, runs)});
   const card = await waitFor(async () => (await api(lender.app, '/api/approvals'))[0], 'review card',30000);
   const news = await readinessNews(t, lender.app), before = news();
   await api(lender.app, '/api/approvals/' + card.id + '/accept', {method: 'POST', body: {}});

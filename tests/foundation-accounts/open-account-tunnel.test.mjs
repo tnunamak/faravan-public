@@ -43,10 +43,10 @@ async function harness(t,mode='ok',container=''){
   const dir=await mkdtemp(join(tmpdir(),'faravan-fake-sbx-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const bin=join(dir,'sbx'),log=join(dir,'log');
   await writeFile(bin,FAKE);await chmod(bin,0o755);await writeFile(log,'');
-  const saved={bin:process.env.FARAVAN_SBX_BIN,gate:process.env.FARAVAN_SBX_DAEMON_GATE,log:process.env.FAKE_SBX_LOG,mode:process.env.FAKE_SBX_MODE,container:process.env.FAKE_SBX_CONTAINER};
-  Object.assign(process.env,{FARAVAN_SBX_BIN:bin,FARAVAN_SBX_DAEMON_GATE:'off',FAKE_SBX_LOG:log,FAKE_SBX_MODE:mode,...(container?{FAKE_SBX_CONTAINER:container}:{})});
+  const saved={bin:process.env.SPAREKIN_SBX_BIN,gate:process.env.FARAVAN_SBX_DAEMON_GATE,log:process.env.FAKE_SBX_LOG,mode:process.env.FAKE_SBX_MODE,container:process.env.FAKE_SBX_CONTAINER};
+  Object.assign(process.env,{SPAREKIN_SBX_BIN:bin,FARAVAN_SBX_DAEMON_GATE:'off',FAKE_SBX_LOG:log,FAKE_SBX_MODE:mode,...(container?{FAKE_SBX_CONTAINER:container}:{})});
   if(!container)delete process.env.FAKE_SBX_CONTAINER;
-  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_BIN',saved.bin],['FARAVAN_SBX_DAEMON_GATE',saved.gate],['FAKE_SBX_LOG',saved.log],['FAKE_SBX_MODE',saved.mode],['FAKE_SBX_CONTAINER',saved.container]])
+  t.after(()=>{for(const [k,v] of [['SPAREKIN_SBX_BIN',saved.bin],['FARAVAN_SBX_DAEMON_GATE',saved.gate],['FAKE_SBX_LOG',saved.log],['FAKE_SBX_MODE',saved.mode],['FAKE_SBX_CONTAINER',saved.container]])
     v===undefined?delete process.env[k]:process.env[k]=v;});
   const backend=new DockerSbxBackend();
   backend._dispatchProtected=async(_handle,signal,launch)=>{signal?.throwIfAborted();return launch();};

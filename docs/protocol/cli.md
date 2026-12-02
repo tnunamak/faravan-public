@@ -12,8 +12,8 @@ They do not run a provider, clone a repository, or start lending. `faravan apply
 - `faravan circle create <origin> [--name N] [--lan]`
 - `faravan name ["Your name"]` (shows or sets the name new invitations sign as `owner_name`; until set, the OS account's full name, else the host name; `--json`: `{name}`)
 - `faravan circle invite [--circle ID-or-name]` (prints a short link, `https://HOST/i/CODE#SEED`, when the server publishes it; otherwise the long `/join#invite=...` link and a one-line note; the invitation carries your name as `owner_name`; `--json`: `{invite, note?}`)
-- `faravan circle join <invite-link> [--name DEVICE-NAME] [--accept-lan-warning]` (default: host name; signed into the enrollment request; accepts a short link, a long link, the bare invitation text, or a `faravan://join?link=...` URL; old `faravan://` links remain accepted)
-- `faravan open-link <faravan://join?link=URL | invitation-link>` (hidden from top-level help; the target of both the `faravan://` handler and its `faravan://` alias. It reuses the running app, or starts it, and opens the browser at the join review with the invitation filled in. It never joins by itself and never prints the invitation or the session token)
+- `faravan circle join <invite-link> [--name DEVICE-NAME] [--accept-lan-warning]` (default: host name; signed into the enrollment request; accepts a short link, a long link, the bare invitation text, or a `faravan://join?link=...` URL; old `sparekin://` links remain accepted)
+- `faravan open-link <faravan://join?link=URL | invitation-link>` (hidden from top-level help; the target of both the `faravan://` handler and its `sparekin://` alias. It reuses the running app, or starts it, and opens the browser at the join review with the invitation filled in. It never joins by itself and never prints the invitation or the session token)
 - `faravan circle approve [--circle ID-or-name]` (lists each approved device name and key fingerprint)
 - `faravan circle list`
 - `faravan job submit --source DIR|--git URL@COMMIT|--no-source --prompt TEXT|--prompt-file F [--result branch|message|files] [--harness H] [--model M] [--egress internet|provider-only] [--circle C] [--json]`
@@ -77,15 +77,15 @@ inside `.git`, an absolute or `..` path, a submodule or an outward symbolic
 link, or `git apply --check` fails. Review and merge the new branch yourself.
 
 First use creates a mode-0600 device key and private My devices circle under
-`FARAVAN_HOME/v1`, or the normal Faravan home. With no configured service,
-My devices is offline with null origin. `FARAVAN_V1_ORIGIN` supplies an
+`SPAREKIN_HOME/v1`, or the normal Faravan home. With no configured service,
+My devices is offline with null origin. `SPAREKIN_V1_ORIGIN` supplies an
 explicit service; otherwise create a circle at an explicit HTTPS origin.
 Literal loopback HTTP is allowed for local services. Explicit `--lan` permits only private IPv4, .local and link-local HTTP, bound in root-signed provisioning, invites and request proofs. Join prints the unencrypted-network warning before enrollment. Invites carry the signed display name and optional owner name. A short link is resolved with one public `GET /v1/invites/CODE` and verified with the seed in its fragment before anything in it is trusted (protocol section 5.1); the seed is never sent. Invitations contain
 secrets: share them privately, never paste them into diagnostics.
 
 The server must be locally provisioned for this circle and pinned root.
 Circle create writes a public provisioning.json file and prints
-faravan-coordinator --v1-provision FILE. Transfer that public file privately
+sparekin-coordinator --v1-provision FILE. Transfer that public file privately
 to the server operator and run the printed command there. An unprovisioned
 service fails with exit 3 and a clear setup message; it never adopts a new root
 from the network. If the transport is unreachable, create succeeds locally, marks publication pending and prints the provisioning step; it retains the exact pending roster for retry. Retrying create retains the same circle. A colocated host

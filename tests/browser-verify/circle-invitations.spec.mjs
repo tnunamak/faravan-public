@@ -13,7 +13,7 @@ for(const size of [{width:1440,height:900},{width:390,height:844}])for(const the
     let revoked=false;const requests=[];
     await page.setViewportSize(size);
     await page.emulateMedia({colorScheme:theme});
-    await page.addInitScript(theme=>localStorage.setItem('faravan-theme',theme),theme);
+    await page.addInitScript(theme=>localStorage.setItem('sparekin-theme',theme),theme);
     await page.route('**/api/circles',r=>r.fulfill({json:[circle]}));
     await page.route('**/api/devices',r=>r.fulfill({json:{fingerprint:'self',name:'My laptop',ownerName:'Maya',circles:[{circle:circle.id,members:[{key_id:'self',device_name:'My laptop'}]}]}}));
     await page.route('**/api/circles/'+circle.id+'/invitations',r=>r.fulfill({json:[{...row,state:revoked?'revoked':'waiting',waiting:revoked?0:1}]}));

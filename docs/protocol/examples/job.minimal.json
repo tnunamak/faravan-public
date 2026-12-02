@@ -40,7 +40,7 @@
       ],
       "schemaVersion": 1
     },
-    "schema": "faravan.job.v1",
+    "schema": "sparekin.job.v1",
     "source": {
       "artifact": {
         "bytes": 1000,
@@ -53,6 +53,6 @@
   "signature": {
     "algorithm": "Ed25519",
     "key_id": "sha256:34750f98bd59fcfc946da45aaabe933be154a4b5094e1c4abf42866505f3c97e",
-    "value": "M3FAlzg53MhGmXmxz0JrCCu9SOPt2ULdH0NTXM_rcTRxUBrT8XezuhiMIFNXACPVLUOD0syRV00EXD8le8GTDw"
+    "value": "bmotPb87W9CPOYmFtq1tNBqglYN5Na6bKzNr-CdaNug1W6PLogjUGUZGgPHS4Ak12-KrlIcH2wJWCv9cYUbiDw"
   }
 }

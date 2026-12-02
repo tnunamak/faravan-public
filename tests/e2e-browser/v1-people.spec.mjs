@@ -11,9 +11,9 @@ import {freshLink} from '../helpers/fresh-link.mjs';
 let child,harness;
 const link=actor=>freshLink(harness[actor],harness.tokens[actor]);
 const screenshots=process.env.CIRCLES_PEOPLE_SCREENSHOTS??'test-artifacts/people-screenshots';
-async function api(actor,path,body){const response=await fetch(new URL(harness[actor]).origin+'/api/'+path,{method:body?'POST':'GET',headers:{'x-faravan-session-token':harness.tokens[actor],...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();expect(response.ok,JSON.stringify(data)).toBe(true);return data;}
+async function api(actor,path,body){const response=await fetch(new URL(harness[actor]).origin+'/api/'+path,{method:body?'POST':'GET',headers:{'x-sparekin-session-token':harness.tokens[actor],...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();expect(response.ok,JSON.stringify(data)).toBe(true);return data;}
 test.beforeAll(async()=>{
- child=spawn(process.execPath,[fileURLToPath(new URL('./v1-circles-harness.mjs',import.meta.url))],{stdio:['ignore','pipe','inherit'],env:{...process.env,FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''}});
+ child=spawn(process.execPath,[fileURLToPath(new URL('./v1-circles-harness.mjs',import.meta.url))],{stdio:['ignore','pipe','inherit'],env:{...process.env,SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''}});
  harness=JSON.parse(await Promise.race([once(createInterface({input:child.stdout}),'line').then(([line])=>line),once(child,'exit').then(([code])=>{throw new Error('harness exited '+code);})]));
  await mkdir(screenshots,{recursive:true});
 });

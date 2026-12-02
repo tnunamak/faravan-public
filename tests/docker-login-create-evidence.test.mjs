@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {acquireProcessLockSync} from '../lib/v1/lock.mjs';
 import {sandboxDeadlineClock} from '../lib/sandbox-deadline.mjs';
 import { DockerSbxBackend, probeSbxPreflight, dockerSessionRefused, workspaceFailure } from '../lib/docker-backend.mjs';
-import { probeFaravanIdentity } from '../lib/executor.mjs';
+import { probeSparekinIdentity } from '../lib/executor.mjs';
 import { createSbxPolicy } from './helpers/sbx-policy-model.mjs';
 import { appFixture, api, syntheticBackend, waitFor } from './helpers/v1-app-fixture.mjs';
 import { setupVM } from '../ui/v1/src/view-models.mjs';
@@ -82,7 +82,7 @@ function createWorld({ createFails = true, createStderr = CREATE_REFUSAL } = {})
     return { code: 0, stdout: '', stderr: '' };
   };
   world.timers = manualTimers();
-  const home = join(process.env.FARAVAN_TEST_HOME, 'docker-login-profile-' + (++profile));
+  const home = join(process.env.FEDERATION_TEST_HOME, 'docker-login-profile-' + (++profile));
   world.home = home;
   const backendOptions = { home, cleanupDirectory: join(home, 'v1/sandbox-cleanup'),
     diskLedger: createDiskLedger({ file: join(home, 'disk-ledger.json') }),
@@ -485,7 +485,7 @@ test('recovery timeout while queued behind a legacy identity probe: the timed-ou
     enter();
     return new Promise(resolve => { free = () => resolve({ available: false }); });
   };
-  const busy = probeFaravanIdentity({ harnessNames: ['codex'], backendFactory: () => world.backend, readDockerAccount: async () => null });
+  const busy = probeSparekinIdentity({ harnessNames: ['codex'], backendFactory: () => world.backend, readDockerAccount: async () => null });
   await started;
   const mark = world.timers.timers.length;
   const first = world.backend.recoverSignIn();

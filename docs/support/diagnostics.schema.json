@@ -90,7 +90,7 @@
           "enum": [
             "apt",
             "brew",
-            "faravan",
+            "sparekin",
             "development",
             "msix",
             null

@@ -34,7 +34,7 @@ function roster(circle) {
     members: base.members.map(m => ({ ...m, joined_epoch: 1 })) }, keys[2]);
 }
 async function twoCircles(t, quotasB, options = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-circles-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-circles-'));
   let router,server;const requests=[];
   t.after(async () => { router?.close();server?.closeAllConnections?.(); if(server?.listening)await new Promise(r => server.close(r));
     if(router)await eventually(()=>(router.pendingRequests??0)===0&&(router.pendingPolls??0)===0&&router.pendingDownloads===0&&router.pendingEnrollmentBodies===0&&router.pendingRosterRecoveries===0,'router failed to drain');
@@ -63,7 +63,7 @@ async function twoCircles(t, quotasB, options = {}) {
   const signed=(circle,index,method,route,body,epoch=1)=>{
     const bytes=body===undefined?Buffer.alloc(0):Buffer.from(p.canonicalize(body));
     const contentType=method==='GET'?'':'application/json',key=method==='POST'?randomUUID():'';
-    const headers={'Faravan-Proof':p.buildRequestProof({circle,roster_epoch:epoch,method,
+    const headers={'Sparekin-Proof':p.buildRequestProof({circle,roster_epoch:epoch,method,
       target:origin+'/v1/circles/'+circle+route,body:bytes,content_type:contentType,artifact_media_type:'',idempotency_key:key,
       created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},keys[index])};
     if(contentType){headers['Content-Type']=contentType;headers['Content-Length']=String(bytes.length);}
@@ -85,7 +85,7 @@ const job = async (client, circle) => {
 };
 
 for (const firstRequest of ['circle', 'invite', 'join page']) test('router discovers legacy provisioned after startup through ' + firstRequest, async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-late-legacy-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-late-legacy-'));
   const port = await freePort(), origin = 'http://127.0.0.1:' + port;
   const circle = randomUUID(), dbPath = join(dir, 'coordinator.sqlite');
   const router = createCirclesRouter({circlesDir: join(dir, 'circles'), origin,
@@ -150,7 +150,7 @@ test('R1 an unknown or malformed circle id is circle_not_provisioned, the same f
   }
   // A proof for circle A is refused when replayed against circle B's path.
   const a = f.client(f.A, 0);
-  const forged = await fetch(f.origin + '/v1/circles/' + f.B + '/capabilities', { headers: { 'Faravan-Proof': p.buildRequestProof({
+  const forged = await fetch(f.origin + '/v1/circles/' + f.B + '/capabilities', { headers: { 'Sparekin-Proof': p.buildRequestProof({
     circle: f.A, roster_epoch: 1, method: 'GET', target: f.origin + '/v1/circles/' + f.A + '/capabilities', body: Buffer.alloc(0),
     content_type: '', artifact_media_type: '', idempotency_key: '', created: Math.floor(Date.now() / 1000), nonce: 'AAAAAAAAAAAAAAAAAAAAAA' }, keys[0]) } });
   assert.ok([400, 401].includes(forged.status), 'status ' + forged.status);
@@ -179,12 +179,12 @@ test('R1 an invite code is found in whichever circle holds it; unknown codes are
 });
 
 test('R1 the coordinator command adds a circle with --v1-provision-circle', { timeout: 30000 }, async t => {
-  const home = mkdtempSync(join(tmpdir(), 'faravan-coord-home-')); t.after(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'sparekin-coord-home-')); t.after(() => rmSync(home, { recursive: true, force: true }));
   const id = randomUUID(), file = join(home, 'provision.json');
   const { writeFileSync } = await import('node:fs');
   writeFileSync(file, JSON.stringify({ circle_id: id, origin: 'http://127.0.0.1:8787', root_fingerprint: ids[2], roster: roster(id) }));
-  const out = execFileSync(process.execPath, [new URL('../bin/faravan-coordinator', import.meta.url).pathname, '--v1-provision-circle', file],
-    { env: { ...process.env, FARAVAN_COORDINATOR_HOME: home, FARAVAN_NO_BROWSER: '1' } }).toString();
+  const out = execFileSync(process.execPath, [new URL('../bin/sparekin-coordinator', import.meta.url).pathname, '--v1-provision-circle', file],
+    { env: { ...process.env, SPAREKIN_COORDINATOR_HOME: home, SPAREKIN_NO_BROWSER: '1' } }).toString();
   assert.equal(JSON.parse(out).status, 'provisioned');
   assert.ok(existsSync(join(home, 'v1', 'circles', id, 'coordinator.sqlite')));
 });
@@ -462,7 +462,7 @@ test('initial invite index quarantines pre-existing cross-circle code collisions
     const store=openV1Store({path:join(f.circlesDir,circle,'coordinator.sqlite'),origin:f.origin});
     try{
       const body=publication(circle),options=f.signed(circle,0,'POST','/invites',body);
-      store.registerInvite(body,{proof:options.headers['Faravan-Proof']});
+      store.registerInvite(body,{proof:options.headers['Sparekin-Proof']});
     }finally{store.close();}
   }
   f.restart();

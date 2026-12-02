@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/roster.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/roster.schema.json",
   "title": "Faravan v1 roster",
   "type": "object",
   "additionalProperties": false,
@@ -10,7 +10,7 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "faravan.roster.v1"
+          "const": "sparekin.roster.v1"
         },
         "circle": {
           "type": "string",

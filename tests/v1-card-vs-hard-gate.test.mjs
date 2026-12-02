@@ -25,7 +25,7 @@ async function setup(t) {
   await api(member.app, '/api/circles/join', {method: 'POST', body: {link: invite}});
   await api(owner.app, '/api/circles/' + circle.id + '/approve', {method: 'POST', body: {}});
   await member.app.device.refreshRoster(circle.id);
-  const submit = prompt => api(member.app, '/api/jobs', {headers:{'faravan-confirm':'yes'},method: 'POST', body: {circle: circle.id, git: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40), prompt, harness}});
+  const submit = prompt => api(member.app, '/api/jobs', {headers:{'sparekin-confirm':'yes'},method: 'POST', body: {circle: circle.id, git: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40), prompt, harness}});
   const cards = async () => (await api(owner.app, '/api/approvals')).filter(c => c.jobDigest || c.job_digest);
   const runs = () => owner.backend.calls.filter(([kind]) => kind === 'run').length;
   return {f, owner, circle, member, limits, submit, cards, runs};

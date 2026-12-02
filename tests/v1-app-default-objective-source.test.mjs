@@ -22,7 +22,7 @@ test('explicit capacity refresh forwards its owned signal through the provider r
     seven_day:{utilization:10,resets_at:new Date(Date.now()+7*86400000).toISOString()},extra_usage:{is_enabled:false}};
   const runner=async({provider,signal})=>{
     assert.equal(provider,'claude');runnerSignal=signal;
-    return {exitCode:0,stdout:JSON.stringify({faravan_probe:1,status:200,body,
+    return {exitCode:0,stdout:JSON.stringify({sparekin_probe:1,status:200,body,
       identity:{status:200,account_sha256_16:'1111222233334444',email_sha256_16:'aaaabbbbccccdddd'},
       guest_auth:{loggedIn:true,authMethod:'claude.ai',apiProvider:'firstParty'}}),
       executor:{backend_id:'synthetic-only',sbx_version:'synthetic-version'},
@@ -42,7 +42,7 @@ test('jobless readiness uses the same local probe reading as the weekly status w
   let calls=0;
   const runner=async ({provider})=>{
     assert.equal(provider,'codex'); calls++;
-    return {exitCode:0,stdout:JSON.stringify({faravan_probe:1,status:200,
+    return {exitCode:0,stdout:JSON.stringify({sparekin_probe:1,status:200,
       body:{plan_type:'pro',spend_control:{reached:false},rate_limit:{allowed:true,limit_reached:false,secondary_window:null,
         primary_window:{used_percent:58,limit_window_seconds:604800,reset_after_seconds:259200}}},
       identity:{status:200,account_sha256_16:'1111222233334444',email_sha256_16:'aaaabbbbccccdddd'}}),

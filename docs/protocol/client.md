@@ -46,7 +46,7 @@ timestamps and the currently accepted roster_epoch.
 - uploadArtifact(bytes, mediaType, options) returns an ArtifactRef.
 - getJob(jobDigest, options) returns a signature-verified JobView.
 - listJobs({limit=50, cursor, signal}) is an async iterator yielding JobViews. It sends
-  `Faravan-Client-Capabilities: results_v1`; without it the coordinator omits typed-result
+  `Sparekin-Client-Capabilities: results_v1`; without it the coordinator omits typed-result
   and source-none jobs (see Job list negotiation in v1.md).
   Limit is 1–100; cursors are opaque. Repeated cursors fail rather than loop.
 - waitForJob(jobDigest, {signal, timeoutMs=300000, pollMs=1000}) returns a terminal

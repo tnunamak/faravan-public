@@ -91,7 +91,7 @@ test('configured app enrollment produces accounts used by signed coordinator, le
     });
     assert.equal(changed.ok, true, JSON.stringify(changed));
   };
-  const submit = index => api(owner.app, '/api/jobs', {headers:{'faravan-confirm':'yes'},method: 'POST', body: {
+  const submit = index => api(owner.app, '/api/jobs', {headers:{'sparekin-confirm':'yes'},method: 'POST', body: {
     circle: circle.id, prompt: 'Controlled account execution ' + index,
     git: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40), harness: 'codex',
     runRequest: {schemaVersion: 1, models: [{providerId: 'codex', modelId: 'example-model'}], effortId: 'high'},
@@ -194,7 +194,7 @@ for(const stop of [false,true])test(stop?'Stop reaches a running signed account 
   await waitFor(()=>realHeartbeats.filter(row=>row.device===lender.app.device.keyId)
     .at(-1)?.body.accounts?.some(row=>row.accountId===account.id),'published cold account',30000);
   assert.deepEqual(await api(lender.app,'/api/approvals'),[]);
-  const submitted=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{
+  const submitted=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{
     circle:circle.id,prompt:'First automatic signed account job',
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),harness:'codex',
     runRequest:{schemaVersion:1,models:[{providerId:'codex',modelId:'example-model'}],effortId:'high'},
@@ -496,7 +496,7 @@ for(const mutation of ['expiry','release','membership'])test('full app HTTP held
   await api(app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
   await api(app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  const submitted=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'Held incoming body',
+  const submitted=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'Held incoming body',
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),harness:'codex',
     runRequest:{schemaVersion:1,models:[{providerId:'codex',modelId:'example-model'}],effortId:'high'}}});
   const card=await waitFor(async()=>(await api(app,'/api/approvals'))[0],'held-body approval',30000);

@@ -13,7 +13,7 @@ function hostControl(origin) {
     if(!String(url).startsWith(origin))return realFetch(url,options);
     if(control.down)throw new TypeError('fetch failed');
     if(control.gateway)return new Response('<html>Bad gateway</html>',{status:502,headers:{'content-type':'text/html'}});
-    const proof=options.headers?.['Faravan-Proof'],device=proof?JSON.parse(Buffer.from(proof,'base64url')).payload.key_id:null;
+    const proof=options.headers?.['Sparekin-Proof'],device=proof?JSON.parse(Buffer.from(proof,'base64url')).payload.key_id:null;
     const download=(options.method??'GET')==='GET'&&/\/artifacts\//.test(String(url));
     if(!download)return realFetch(url,options);
     control.inFlight.set(device,(control.inFlight.get(device)??0)+1);
@@ -32,7 +32,7 @@ async function finishedJob(t) {
   const f=await appFixture(t),{owner,lender,circle}=await f.connect();
   t.after(()=>{globalThis.fetch=realFetch;});
   const control=hostControl(f.origin);
-  const {jobDigest}=await api(owner.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:circle.id,
+  const {jobDigest}=await api(owner.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:circle.id,
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic offline task',harness:'codex'}});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
@@ -61,7 +61,7 @@ test('with the host down, the job list, the job and its result come from the las
   assert.equal(job.job_digest,jobDigest);assert.equal(job.state,live.job.state);
   assert.deepEqual({...changes,savedAt:undefined,savedReason:undefined},{...live.changes,savedAt:undefined,savedReason:undefined});
   // A read that never succeeded still says the host is unreachable.
-  const missing=await realFetch(owner.app.origin+base+'/retention'+q,{headers:{'x-faravan-session-token':owner.app.token}});
+  const missing=await realFetch(owner.app.origin+base+'/retention'+q,{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(missing.status,409);assert.equal((await missing.json()).code,'network_error');
   control.down=false;
   assert.equal((await api(owner.app,base+q)).savedAt,undefined,'the host answers again: live, unmarked');
@@ -91,7 +91,7 @@ test('saved reads stay within their byte budget; delete and leave forget what th
 test('with the host down and nothing saved, the job list keeps its honest error instead of reading as empty',{timeout:90000},async t=>{
   const {owner,control}=await finishedJob(t);
   control.down=true;
-  const response=await realFetch(owner.app.origin+'/api/jobs',{headers:{'x-faravan-session-token':owner.app.token}});
+  const response=await realFetch(owner.app.origin+'/api/jobs',{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(response.status,409);assert.equal((await response.json()).code,'network_error');
 });
 
@@ -101,7 +101,7 @@ test('behind a tunnel that answers 502, saved reads are served and the rest say 
   await api(owner.app,base+q);
   control.gateway=true;
   assert.ok((await api(owner.app,base+q)).savedAt,'the saved job is served');
-  const missing=await realFetch(owner.app.origin+base+'/retention'+q,{headers:{'x-faravan-session-token':owner.app.token}});
+  const missing=await realFetch(owner.app.origin+base+'/retention'+q,{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(missing.status,409);assert.equal((await missing.json()).code,'network_error');
 });
 
@@ -178,7 +178,7 @@ test('O5: a job read that names no circle is not saved, and one that names the c
   const base='/api/jobs/'+encodeURIComponent(jobDigest);
   await api(owner.app,base);await api(owner.app,base+'?circle='+circle.id);
   control.down=true;
-  const bare=await realFetch(owner.app.origin+base,{headers:{'x-faravan-session-token':owner.app.token}});
+  const bare=await realFetch(owner.app.origin+base,{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(bare.status,409,'no saved copy for a read without a circle');
   assert.ok(Number.isFinite(Date.parse((await api(owner.app,base+'?circle='+circle.id)).savedAt)),'the read that named its circle is served from its copy');
 });
@@ -214,7 +214,7 @@ test('O-C: saved job rows project their last known status while the host is down
 test('one missing circle cannot hide healthy jobs or replay its saved list',{timeout:90000},async t=>{
   const {f,owner,circle,jobDigest}=await finishedJob(t);
   const missing=await api(owner.app,'/api/circles',{method:'POST',body:{origin:f.origin,name:'Synthetic removed circle'}});
-  const stale=await api(owner.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:missing.id,
+  const stale=await api(owner.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:missing.id,
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic stale-circle task',harness:'codex'}});
   // Prime actual app caches from successful API reads, not injected cache entries.
   const primed=await api(owner.app,'/api/jobs');
@@ -243,7 +243,7 @@ test('one missing circle cannot hide healthy jobs or replay its saved list',{tim
   assert.equal(all[0].jobProjection.phase,'result_accepted');
   status=410;
   const expired=await realFetch(owner.app.origin+'/api/jobs',
-    {headers:{'x-faravan-session-token':owner.app.token,'x-faravan-job-history':'1'}});
+    {headers:{'x-sparekin-session-token':owner.app.token,'x-faravan-job-history':'1'}});
   assert.equal(expired.status,200);
   const expiredHistory=await expired.json();
   assert.deepEqual(expiredHistory.items.map(row=>row.job_digest),[jobDigest]);
@@ -251,14 +251,14 @@ test('one missing circle cannot hide healthy jobs or replay its saved list',{tim
     {circleId:missing.id,state:'unavailable',reason:'access'});
   status=404;
   const direct=await realFetch(owner.app.origin+'/api/jobs?circle='+missing.id,
-    {headers:{'x-faravan-session-token':owner.app.token}});
+    {headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(direct.status,404,'circle-specific read still refuses');
   // Once404 has invalidated the circle, a later network outage cannot revive it.
   status=0;
   assert.deepEqual((await api(owner.app,'/api/jobs')).map(row=>row.job_digest),[jobDigest]);
   for(status of [401,403]){
     const refused=await realFetch(owner.app.origin+'/api/jobs',
-      {headers:{'x-faravan-session-token':owner.app.token}});
+      {headers:{'x-sparekin-session-token':owner.app.token}});
     assert.equal(refused.status,status,'authorization failures are not partial-list fallbacks');
   }
   status=404;
@@ -267,11 +267,11 @@ test('one missing circle cannot hide healthy jobs or replay its saved list',{tim
   f.jobs.delete(jobDigest);
   assert.deepEqual(await api(owner.app,'/api/jobs?circle='+circle.id),[]);
   const empty=await realFetch(owner.app.origin+'/api/jobs',
-    {headers:{'x-faravan-session-token':owner.app.token}});
+    {headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(empty.status,404);
   assert.equal((await empty.json()).code,'http_error');
   const jobHistory=()=>realFetch(owner.app.origin+'/api/jobs',
-    {headers:{'x-faravan-session-token':owner.app.token,'x-faravan-job-history':'1'}});
+    {headers:{'x-sparekin-session-token':owner.app.token,'x-faravan-job-history':'1'}});
   status=0;
   const partial=await jobHistory();
   assert.equal(partial.status,200);

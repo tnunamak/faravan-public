@@ -31,7 +31,7 @@ for(const mutation of ['account','binary'])test(`real recovery daemon gate refus
  const funcs=runInNewContext(code+'\n({runSbx})',{
   ...runtime,...commandDiagnostics,sandboxCommandDiagnostic,performance,DOCKER_SIGNED_OUT,DOCKER_SIGNIN_STATE_UNAVAILABLE,execFile(command,args){launches.push({command,args});const p=Promise.resolve({stdout:'running',stderr:''});p.child={stdin:{on(){},end(value){inputs.push(value);}},once(_event,resolve){queueMicrotask(resolve);}};return p;},
   execFileCb(){throw new Error('Unexpected callback');},spawn(){throw new Error('Unexpected stream');},spawnSync(){throw new Error('Unexpected sync');},process,
-  sbxBin:()=>process.env.FARAVAN_SBX_BIN,sbxChildEnv,needsSbxDaemon:()=>true,
+  sbxBin:()=>process.env.SPAREKIN_SBX_BIN,sbxChildEnv,needsSbxDaemon:()=>true,
   withDaemonLifecycle:async action=>{entered();await paused;return action();},daemonGateOff:()=>true,
   observationDaemonContext:new AsyncLocalStorage(),daemonJobContext:jobContext,sbxBinaryIdentity:()=>'/fixture',daemonLifecycleGeneration:1,
   PREFLIGHT_COMMAND_TIMEOUT_MS:15000,PREFLIGHT_CANCEL_GRACE_MS:2000,sbxDaemonRunning:r=>r?.code===0,
@@ -41,7 +41,7 @@ for(const mutation of ['account','binary'])test(`real recovery daemon gate refus
  });
  const running=jobContext.run({recovery:true},()=>funcs.runSbx(['secret','set'],{sbxRuntime:binding,binary:binding.path,beforeSpawn:()=>runtime.assertSbxRuntime(binding),input:Buffer.from('synthetic input')}));
  await reached;
- if(mutation==='account')fixture.registry.setEnabled(account.record.accountId,false);else process.env.FARAVAN_SBX_BIN=replacement;
+ if(mutation==='account')fixture.registry.setEnabled(account.record.accountId,false);else process.env.SPAREKIN_SBX_BIN=replacement;
  release();await assert.rejects(running,refused);
  assert.deepEqual(launches,[],'daemon status is a fenced subprocess too');assert.deepEqual(inputs,[]);
 });
@@ -50,7 +50,7 @@ for(const mutation of ['account','binary'])test(`real recovery daemon gate refus
 const acting=calls=>calls.filter(c=>c.args[0]!=='ls'&&c.args.join(' ')!=='ls --json').map(c=>c.args);
 for(const mode of ['reap','restart'])test(`${mode} reconstructs persisted runtime and retains unknown or changed bindings`,async t=>{
  const f=await accountBackend(t,{tokens:[token()]}),[a]=f.accounts;
- const binary=join(f.home,'qualified-sbx');await writeFile(binary,'qualified executable',{mode:0o700});process.env.FARAVAN_SBX_BIN=binary;await f.ready(a.record);
+ const binary=join(f.home,'qualified-sbx');await writeFile(binary,'qualified executable',{mode:0o700});process.env.SPAREKIN_SBX_BIN=binary;await f.ready(a.record);
  const handle=await f.backend.prepare(f.job,{accountKey:a.key});
  const directory=join(f.home,'v1','sandbox-cleanup'),file=join(directory,handle._cleanupId+'.json');
  const row=JSON.parse(await readFile(file,'utf8'));
@@ -101,7 +101,7 @@ for(const helper of ['check','provider-free','git'])test(`${helper} preparation 
 for(const helper of ['sbx-exec-launch','credential-writer-launch'])for(const mutation of ['none','account','binary','kit','revoked-cleanup'])
 test(`${helper} revalidates ${mutation} at its exec handoff`,async t=>{
  const f=await accountBackend(t,{tokens:[token()]}),[account]=f.accounts;
- const binary=join(f.home,'qualified-sbx');await writeFile(binary,'qualified executable',{mode:0o700});process.env.FARAVAN_SBX_BIN=binary;await f.ready(account.record);
+ const binary=join(f.home,'qualified-sbx');await writeFile(binary,'qualified executable',{mode:0o700});process.env.SPAREKIN_SBX_BIN=binary;await f.ready(account.record);
  const handle=await f.backend.prepare(f.job,{accountKey:account.key});
  const descriptor=runtime.describeSbxRuntime(mutation==='revoked-cleanup'?runtime.cleanupSbxRuntime(handle._sbxRuntime):handle._sbxRuntime);
  const childEnv={...sbxChildEnv()},launches=[],read=fs.readFileSync,callbacks=new Map();
@@ -155,15 +155,15 @@ test('a captured executable alias cannot bypass the runtime after configuration 
  const f=await accountBackend(t,{tokens:[token()]}),[account]=f.accounts;
  const binary=join(f.home,'qualified-binary'),alias=join(f.home,'selected-cli'),replacement=join(f.home,'replacement-cli');
  await writeFile(binary,'qualified executable',{mode:0o700});await writeFile(replacement,'replacement',{mode:0o700});await fs.promises.symlink(binary,alias);
- process.env.FARAVAN_SBX_BIN=alias;await f.ready(account.record);
+ process.env.SPAREKIN_SBX_BIN=alias;await f.ready(account.record);
  const handle=await f.backend.prepare(f.job,{accountKey:account.key});
  const binding=handle._sbxRuntime??runtime.createSbxRuntime({path:handle._claudeBinary,fence:handle._fenceClaude});
- process.env.FARAVAN_SBX_BIN=replacement;f.registry.setEnabled(account.record.accountId,false);
+ process.env.SPAREKIN_SBX_BIN=replacement;f.registry.setEnabled(account.record.accountId,false);
  const launches=[];
  const code=declarations(['HOST_PREFLIGHT_COMMANDS','spawnSbxChild','runPreflightCommand']);
  const {run}=runInNewContext(code+'\n({run:runPreflightCommand})',{
   ...runtime,process,Buffer,execFileCb(){},spawn(){},spawnSync(){},
-  sbxBin:()=>process.env.FARAVAN_SBX_BIN,sbxChildEnv,
+  sbxBin:()=>process.env.SPAREKIN_SBX_BIN,sbxChildEnv,
   execFile(command){launches.push(command);const p=Promise.resolve({stdout:'',stderr:''});p.child={stdin:{end(){}},once(_event,resolve){queueMicrotask(resolve);}};return p;},
   PREFLIGHT_COMMAND_TIMEOUT_MS:15000,PREFLIGHT_CANCEL_GRACE_MS:2000,setTimeout,clearTimeout,
  });

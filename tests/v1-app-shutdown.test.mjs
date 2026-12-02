@@ -13,7 +13,7 @@ async function lendingOn(app, circle) {
   await api(app, '/api/lending/mode', {method: 'POST', body: {circle: circle.id, mode: 'ask'}});
   await api(app, '/api/lending/on', {method: 'POST', body: {circle: circle.id}});
 }
-const gone = async app => boundedFetch(app.origin + '/api/status', {headers: {'x-faravan-session-token': app.token}}).then(() => false, () => true);
+const gone = async app => boundedFetch(app.origin + '/api/status', {headers: {'x-sparekin-session-token': app.token}}).then(() => false, () => true);
 
 async function refusalSnapshot(lender) {
   const lending = await api(lender.app, '/api/lending');
@@ -107,7 +107,7 @@ test('closing the app (update, relaunch) with an open offer does not hide it', {
 test('quit through the ops route always delivers its answer, then the app closes', {timeout: 240000}, async t => {
   for (let run = 0; run < 6; run++) {
     const f = await appFixture(t), {lender} = await f.connect();
-    assert.deepEqual(await api(lender.app, '/api/ops/app.quit', {method: 'POST', body: {}, headers: {'faravan-confirm': 'yes'}, status: 200}), {shuttingDown: true}, 'quit ' + run);
+    assert.deepEqual(await api(lender.app, '/api/ops/app.quit', {method: 'POST', body: {}, headers: {'sparekin-confirm': 'yes'}, status: 200}), {shuttingDown: true}, 'quit ' + run);
     await waitFor(() => gone(lender.app), 'the app closed', 20000);
   }
 });
@@ -174,7 +174,7 @@ test('quit with a stop the backend cannot prove keeps the app open and says so; 
   // Removal can be proven now: the same Quit goes through, and the app closes.
   provable = true;
   const quit = async () => (await boundedFetch(lender.app.origin + '/api/shutdown', {method: 'POST', body: '{}',
-    headers: {'x-faravan-session-token': lender.app.token, 'content-type': 'application/json'}}).catch(() => null))?.status === 202;
+    headers: {'x-sparekin-session-token': lender.app.token, 'content-type': 'application/json'}}).catch(() => null))?.status === 202;
   await waitFor(quit, 'quit accepted once removal is proven', 30000);
   await waitFor(() => gone(lender.app), 'the app closed', 30000);
 });
@@ -202,7 +202,7 @@ async function restartWithDurablePending(t, {settings = {}, extra = {}} = {}) {
   return {f, circle, applied, app: restarted.app, home: restarted.home, backend, proofs, settingsFile, answer: next => {answer = next;}};
 }
 const quitStatus = async app => (await boundedFetch(app.origin + '/api/shutdown', {method: 'POST', body: '{}',
-  headers: {'x-faravan-session-token': app.token, 'content-type': 'application/json'}}).catch(() => null))?.status;
+  headers: {'x-sparekin-session-token': app.token, 'content-type': 'application/json'}}).catch(() => null))?.status;
 
 async function assertQuitWaitsForExactProof(r) {
   assert.equal((await api(r.app, '/api/lending')).enabled, false, 'no lender runs in this restart');
@@ -304,7 +304,7 @@ test('shutdown starts borrower Stop before awaiting a held explicit agent read',
   const {lender}=await runningJob(t,{identityProbe});
   hold=true;
   const refreshing=fetch(lender.app.origin+'/api/agents/refresh',{method:'POST',
-    headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify({agents:['codex']})});
+    headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify({agents:['codex']})});
   await bounded(started,'explicit agent read started');
   let closed=false;
   const closing=lender.app.close().then(()=>{closed=true;});

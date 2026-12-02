@@ -41,7 +41,7 @@ test('pre-bind live launcher: stop cannot succeed under its lock; failed-start c
     };
     const failure = new Error('controlled pre-bind readiness failure');
     // 1. hostV1 holds host-v1 at lib/v1/host.mjs:148. Its initial launch at
-    // :235 is unfenced (bin/faravan:321-324), but waitReady at :238 still holds
+    // :235 is unfenced (bin/sparekin:321-324), but waitReady at :238 still holds
     // that lock. No status has been written and this fake child has not bound.
     const launched = hostV1({ home }, {
       openDevice: async () => ({
@@ -113,7 +113,7 @@ test('crashed launcher: stop finds and verifies a locked child before status or 
   const identityOptions = {platform:'linux',
     readlink:file => file.endsWith('/exe') ? process.execPath : 'pid:[test]',
     readFile:file => file.endsWith('/cmdline')
-      ? [process.execPath, fileURLToPath(new URL('../../bin/faravan-coordinator', import.meta.url)), '--host-config', configPath].join('\0') + '\0'
+      ? [process.execPath, fileURLToPath(new URL('../../bin/sparekin-coordinator', import.meta.url)), '--host-config', configPath].join('\0') + '\0'
       : file.endsWith('/boot_id') ? 'test-boot' : process.pid + ' (node) ' + ['S', ...Array(18).fill('0'), '42'].join(' '),
     probe:() => { if (!alive) throw Object.assign(new Error(), {code:'ESRCH'}); }};
   await stopV1Host({home}, {clearIntent:true, identityOptions,
@@ -158,7 +158,7 @@ test('stop between child spawn and lock registration prevents the actual child f
     {fenced:false, stopGeneration:undefined});
   assert.equal(env[LAUNCH_GENERATION_ENV], 'initial');
   child = spawn(process.execPath,
-    [fileURLToPath(new URL('../../bin/faravan-coordinator', import.meta.url)), '--host-config', configPath],
+    [fileURLToPath(new URL('../../bin/sparekin-coordinator', import.meta.url)), '--host-config', configPath],
     {env, stdio:['pipe','pipe','pipe']});
   let stdout = '', stderr = '';
   child.stdin.on('error', () => {});

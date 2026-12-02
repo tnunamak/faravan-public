@@ -28,9 +28,9 @@ function stubDarwin(t){
 
 async function fakeClaude(t){
   const home=await mkdtemp(join(tmpdir(),'mac-claude-'));
-  const old={home:process.env.FARAVAN_SBX_HOME,root:process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;
-  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_HOME',old.home],['FARAVAN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  const old={home:process.env.FARAVAN_SBX_HOME,root:process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;
+  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_HOME',old.home],['SPAREKIN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
   const bin=join(home,'bin');await mkdir(bin);
   const keychainLog=join(home,'keychain-calls');
   await writeFile(join(bin,'security'),'#!/bin/sh\necho "$@" >> '+JSON.stringify(keychainLog)+'\nexit 44\n',{mode:0o700});

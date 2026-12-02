@@ -727,7 +727,7 @@ import {composeIn} from './circles.jsx';
 test('Send a job from a circle opens the composer on that circle', () => {
   const saved=new Map(),before=globalThis.localStorage;
   globalThis.localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)??null};
-  try {composeIn('circle-b')();assert.equal(saved.get('faravan-compose-circle'),'circle-b');}
+  try {composeIn('circle-b')();assert.equal(saved.get('sparekin-compose-circle'),'circle-b');}
   finally {globalThis.localStorage=before;}
 });
 

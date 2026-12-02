@@ -135,7 +135,7 @@ export function Devices({ data, circles, refresh, errors = {} }) {
 }
 
 // Opens the composer on this circle, with this circle's own saved request if it has one.
-export const composeIn = id => () => { try { globalThis.localStorage?.setItem('faravan-compose-circle', id); } catch {} };
+export const composeIn = id => () => { try { globalThis.localStorage?.setItem('sparekin-compose-circle', id); } catch {} };
 
 // Persistent result of a join, derived from the refreshed circle list so it can never contradict it.
 export function JoinOutcome({outcome}) {
@@ -172,7 +172,7 @@ export function Circles({ circles, data, mutate, api, takeJoinLink, revision, re
       (body) => mutate('circles/join', body),
     );
   useEffect(() => () => joining.current.invalidate(), []);
-  // A link handed over by `faravan open-link` is reviewed, never joined: the person still presses Join.
+  // A link handed over by `sparekin open-link` is reviewed, never joined: the person still presses Join.
   useEffect(() => {
     if (joinLink) joining.current.inspect(joinLink).then(setReview, setPrefillError);
   }, []);

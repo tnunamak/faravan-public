@@ -6,7 +6,7 @@ only the prompt. It returns its final message and any output files automatically
 
 The job page renders the agent's final message as Markdown, with its returned
 files below it. Copy the message, download Markdown, preview files, or download
-one file or all files. The agent must save attachments under `faravan-output/`.
+one file or all files. The agent must save attachments under `sparekin-output/`.
 No particular report file is required.
 
 For scripts, send `noSource:true,result:{kind:"message"}` to `jobs.submit`.
@@ -35,7 +35,7 @@ answer and a checklist CSV, with no project supplied.
 - Signed source: `{kind:"none"}`; requested result: `{kind:"message"}`.
 - Job digest: `sha256:26b189d042d932f764c58e9713ca3edc5a5a204f66879e269e6ea00dd8099ad2`.
 - The accepted result contained a 2,874-character Markdown final message and
-  `faravan-output/checklist.csv` (1,667 bytes). The receipt recorded
+  `sparekin-output/checklist.csv` (1,667 bytes). The receipt recorded
   `claude-code-subscription`, a tree candidate, and 107,761 ms of execution.
 - The real job page rendered the answer. A headless browser copied the same
   Markdown and downloaded it as `message.md`.
@@ -57,7 +57,7 @@ and `tests/browser-verify/reports.spec.mjs`.
 
 ## Result review limits
 
-Typed result archives must contain only `faravan-output/` entries. Extraction
+Typed result archives must contain only `sparekin-output/` entries. Extraction
 and whole-result downloads validate every entry before writing any file. The
 CLI saves the final message as `message.md` only after that validation passes.
 

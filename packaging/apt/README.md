@@ -6,7 +6,7 @@ Nothing here publishes anything. These steps are for the person who owns release
 
 | Key | Signs | Used by | Public half lives in |
 |---|---|---|---|
-| Archive key (OpenPGP, RSA 4096) | the apt `Release` file | `apt` on a `.deb` install | `faravan-archive-keyring.gpg` in the repository; its fingerprint is pinned in `bin/faravan-install.sh` (`APT_KEY_FPR`) |
+| Archive key (OpenPGP, RSA 4096) | the apt `Release` file | `apt` on a `.deb` install | `sparekin-archive-keyring.gpg` in the repository; its fingerprint is pinned in `bin/sparekin-install.sh` (`APT_KEY_FPR`) |
 | Update key (Ed25519) | `update.json` for Linux tarballs and Mac app ZIPs | the app's update verifiers | `lib/v1/update-key.mjs` |
 
 Private halves are never committed. The existing update key's private half is held by the release owner,
@@ -17,14 +17,14 @@ Private halves are never committed. The existing update key's private half is he
 On an offline or well-protected machine, with a passphrase:
 
 ```sh
-export GNUPGHOME="$HOME/.faravan-archive-gnupg"; mkdir -m 700 "$GNUPGHOME"
-gpg --quick-generate-key "Faravan archive signing key <archive@example.invalid>" rsa4096 sign 5y
+export GNUPGHOME="$HOME/.sparekin-archive-gnupg"; mkdir -m 700 "$GNUPGHOME"
+gpg --quick-generate-key "Sparekin archive signing key <archive@example.invalid>" rsa4096 sign 5y
 gpg --list-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}'   # the fingerprint: put it in APT_KEY_FPR
-gpg --armor --export-secret-keys > faravan-archive-private.asc        # back up offline, then delete from the disk
+gpg --armor --export-secret-keys > sparekin-archive-private.asc        # back up offline, then delete from the disk
 ```
 
 A key that expires needs a renewal date in the calendar. Rotation: publish the new
-public key, ship a `.deb` that replaces `/usr/share/keyrings/faravan-archive-keyring.gpg`,
+public key, ship a `.deb` that replaces `/usr/share/keyrings/sparekin-archive-keyring.gpg`,
 and keep signing with both keys for one release. A rotated key fails safely until its
 replacement is installed (apt refuses an unknown signer). `build-repo.sh` never changes the key of an
 existing `--out`; build the rotated repository into a new `--out`.
@@ -50,9 +50,9 @@ MAC_URL="https://tnunamak.github.io/faravan-updates/artifacts/mac-arm64-${VERSIO
 node packaging/sign-update.mjs --version "$VERSION" \
   --key "$HOME/.config/faravan-release/update-private.pem" --out packaging/dist/preview \
   --tarball "packaging/dist/faravan-linux-x64-${VERSION}.tar.gz" --tarball-url "$LINUX_URL" \
-  --linux-channel faravan --linux-arch x64 \
+  --linux-channel preview-20261028 --linux-arch x64 \
   --mac-zip packaging/dist/Faravan-arm64.zip --mac-url "$MAC_URL" \
-  --mac-channel faravan --mac-bundle-id com.faravan.app
+  --mac-channel preview-20261028 --mac-bundle-id com.sparekin.preview.20261028
 ```
 
 The command writes `update.json` plus `update.json.sig`, signing the exact manifest bytes. It uploads nothing.
@@ -63,7 +63,7 @@ Linux metadata must agree with the legacy fields. `--asset-map` remains availabl
 
 As separate release-owner actions, upload both final artifacts to their public URLs, then publish the two
 manifest files at `https://tnunamak.github.io/faravan-updates/preview/`. The default feed is
-`https://tnunamak.github.io/faravan-updates/preview/update.json` on both platforms; `FARAVAN_UPDATE_URL`
+`https://tnunamak.github.io/faravan-updates/preview/update.json` on both platforms; `SPAREKIN_UPDATE_URL`
 overrides it. Do not use the private GitHub repository's `releases/latest` endpoint for previews.
 Verify both downloads and the manifest/signature pair before announcing the release.
 
@@ -76,12 +76,12 @@ between stable and preview. Assets with a different installed label are refused.
 
 ```sh
 PACKAGE_VERSION=0.2.0 packaging/build.sh                      # .deb and tarball into packaging/dist/
-packaging/apt/build-repo.sh --out repo --key "$FPR" packaging/dist/faravan_0.2.0_amd64.deb packaging/dist/faravan-transition_0.2.0_amd64.deb
+packaging/apt/build-repo.sh --out repo --key "$FPR" packaging/dist/sparekin_0.2.0_amd64.deb packaging/dist/sparekin-transition_0.2.0_amd64.deb
 # keep earlier .deb files in the command to keep older versions in the pool
-node packaging/sign-update.mjs --tarball packaging/dist/faravan_0.2.0_linux_amd64.tar.gz \
+node packaging/sign-update.mjs --tarball packaging/dist/sparekin_0.2.0_linux_amd64.tar.gz \
   --version 0.2.0 --key "$HOME/.config/faravan-release/update-private.pem" --out packaging/dist \
-  --linux-channel faravan --tarball-url "$TARBALL_URL" \
-  --deb packaging/dist/faravan_0.2.0_amd64.deb --deb-arch x64
+  --linux-channel stable --tarball-url "$TARBALL_URL" \
+  --deb packaging/dist/sparekin_0.2.0_amd64.deb --deb-arch x64
 ```
 
 Pass the `.deb` to `sign-update.mjs` so its top-level `deb` object is signed. The object holds the file's arch, channel, size, sha256 and
@@ -92,10 +92,10 @@ The installer fetches `update.json` and `update.json.sig` from the same release 
 
 Then, as separate, deliberate steps that this repository does not automate:
 
-1. Serve `repo/` over HTTPS at the host named in `FARAVAN_APT_BASE` (default `https://sparekin.app/apt`).
+1. Serve `repo/` over HTTPS at the host named in `SPAREKIN_APT_BASE` (default `https://sparekin.app/apt`).
 2. Attach the tarball, the `.deb`, `update.json` and `update.json.sig` to the GitHub release. `update.json` and `update.json.sig` must sit beside both packages.
 3. Fill in `APT_KEY_FPR` in the installer and `UPDATE_PUBLIC_KEY`, in the same release.
 
 ## User upgrades
 
-Run `sudo apt update` and `sudo apt upgrade`. The latter can install the new `faravan` dependency through the empty `faravan` transition. Plain `apt-get upgrade` cannot install that new dependency. `docker-sbx` is an optional Suggests because this repository does not serve it; doctor checks whether it is available when local lending is requested.
+Run `sudo apt update` and `sudo apt upgrade`. The latter can install the new `faravan` dependency through the empty `sparekin` transition. Plain `apt-get upgrade` cannot install that new dependency. `docker-sbx` is an optional Suggests because this repository does not serve it; doctor checks whether it is available when local lending is requested.

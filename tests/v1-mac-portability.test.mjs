@@ -16,7 +16,7 @@ import { validateArchive } from '../lib/archive.mjs';
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
 async function fixture(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-mac-portability-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-mac-portability-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   return dir;
 }
@@ -69,13 +69,13 @@ test('staging works with BSD install and preserves nested names and modes', asyn
   await mkdir(join(repo, 'packaging'), {recursive: true}); await mkdir(shims);
   await copyFile(join(root, 'packaging/stage-app.sh'), join(repo, 'packaging/stage-app.sh'));
   const files = {
-    'bin/faravan': '#!/bin/sh\nexit 0\n',
+    'bin/sparekin': '#!/bin/sh\nexit 0\n',
     'lib/nested/a b.mjs': 'export default 1;\n',
     'lib/v1/lending-prices.json': '{}\n',
     'lib/v1/lending-kappa-calibration.json': '{}\n',
     'lib/v1/telemetry/catalog.json': '{}\n',
     "kits/quote'and space/file.txt": 'kit\n',
-    'profiles/faravan-docker.json': '{}\n',
+    'profiles/sparekin-docker.json': '{}\n',
     'docs/protocol/job.schema.json': '{}\n',
     'docs/security/credential-proxy-evidence.json': '{}\n',
     'public/nested/style.css': 'body {}\n',
@@ -105,7 +105,7 @@ for (const [platform, command] of [['darwin', 'open'], ['linux', 'xdg-open']]) {
   test(platform + ' opener uses only the supplied PATH recording shim', {timeout: 5000}, async t => {
     const dir = await fixture(t), log = join(dir, 'opened.log');
     installBrowserShims(dir, log);
-    const env = {...process.env, FARAVAN_NO_BROWSER: '0', PATH: dir};
+    const env = {...process.env, SPAREKIN_NO_BROWSER: '0', PATH: dir};
     let closed;
     openUrl('https://example.invalid/synthetic', {platform, env, spawn: (cmd, args, options) => {
       assert.equal(cmd, command);

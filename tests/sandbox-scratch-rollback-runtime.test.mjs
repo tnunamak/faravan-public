@@ -43,9 +43,9 @@ for(const authority of ['present','missing'])test(`compact scratch runtime refer
  const {sandboxOwnerScope}=await import('../lib/sandbox-name.mjs');
  const {seedSandboxOwner}=await import('./helpers/sandbox-owner.mjs');
  const base=await fixture(t),root=join(base,'work'),home=join(base,'sbx'),profileHome=join(base,'profile'),journal=join(home,'scratch-journal'),id='wf-1123456789abcdef';
- const saved={home:process.env.FARAVAN_SBX_HOME,root:process.env.FARAVAN_SCRATCH_ROOT};
- process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=root;seedSandboxOwner();
- t.after(()=>{if(saved.home===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=saved.home;if(saved.root===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=saved.root;});
+ const saved={home:process.env.FARAVAN_SBX_HOME,root:process.env.SPAREKIN_SCRATCH_ROOT};
+ process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=root;seedSandboxOwner();
+ t.after(()=>{if(saved.home===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=saved.home;if(saved.root===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=saved.root;});
  const calls=[],backend=new DockerSbxBackend({home:profileHome,runCommand:async(args,options)=>{options.beforeSpawn();calls.push({args,binary:options.binary});return {code:0,stdout:'[]'};}});
  const runtime=hostDefaultSbxRuntime({binary:process.execPath,env:sbxChildEnv(),currentEnv:sbxChildEnv,profileHome,ownerScope:sandboxOwnerScope()});
  const handle={job_id:'compact-runtime',sandbox_id:id,sbx_runtime:describeSbxRuntime(runtime)};

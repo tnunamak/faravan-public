@@ -12,7 +12,7 @@ import { makeRepo, git } from './helpers/git-guest.mjs';
 import { applyResult } from '../lib/v1/apply.mjs';
 import { memoryIntentStore } from './helpers/apply-intents.mjs';
 
-const bin = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const bin = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 const exists = path => access(path).then(() => true, () => false);
 
 async function create(f) {
@@ -33,7 +33,7 @@ async function run(f, cwd, args, extraEnv = {}) {
 }
 /** A real `git diff --binary` produced by editing a throwaway clone of the repo. */
 async function patchFrom(repo, edit) {
-  const copy = await mkdtemp(join(tmpdir(), 'faravan-patch-'));
+  const copy = await mkdtemp(join(tmpdir(), 'sparekin-patch-'));
   try {
     execFileSync('git', ['clone', '-q', repo.dir, copy]);
     await edit(copy); git(copy, 'add', '-A');
@@ -196,7 +196,7 @@ test('refuses when the repository does not contain the base commit', { timeout: 
   const result = await run(f, other.dir, [id]);
   assert.equal(result.code, 1); assert.match(result.stderr, /does not contain commit/);
   assert.equal(branches(other.dir), '');
-  const outside = await mkdtemp(join(tmpdir(), 'faravan-notrepo-')); t.after(() => rm(outside, { recursive: true, force: true }));
+  const outside = await mkdtemp(join(tmpdir(), 'sparekin-notrepo-')); t.after(() => rm(outside, { recursive: true, force: true }));
   const nowhere = await run(f, outside, [id]);
   assert.equal(nowhere.code, 1); assert.match(nowhere.stderr, /inside the Git repository/);
 });

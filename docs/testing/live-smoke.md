@@ -19,19 +19,19 @@ node scripts/live-smoke.mjs --update-borrower     # full run; first updates the 
 
 The script fails with a plain message when one is missing:
 
-- The Faravan app is running and answers on its local API (`~/.waspflow/faravan/v1/app.json`).
+- The Faravan app is running and answers on its local API (`~/.waspflow/federation/v1/app.json`).
 - A circle named `Faravan test` exists, and lending is on for it, not paused, in `ask` mode, and idle.
 - Today's lending limit (UTC) is not used up, and no approval card is already waiting.
 - The `codex` agent is installed, signed in, and enabled for lending.
 - The borrower answers over SSH (`root@10.23.1.60`, run as user `borrower`).
-- The borrower checkout (`/home/borrower/faravan`) is at the lender's committed HEAD. With `--update-borrower`, the script bundles HEAD, copies it over, and resets the borrower checkout. It refuses to reset a checkout with local changes.
+- The borrower checkout (`/home/borrower/sparekin`) is at the lender's committed HEAD. With `--update-borrower`, the script bundles HEAD, copies it over, and resets the borrower checkout. It refuses to reset a checkout with local changes.
 
 Override the defaults with `SMOKE_CIRCLE`, `SMOKE_BORROWER_SSH`, and `SMOKE_BORROWER_USER`.
 
 ## Output
 
 - Each lender status change is printed with a timestamp.
-- On failure, the script prints the stage, the newest entry in `~/.waspflow/faravan/v1/lending-errors.jsonl` (message only, 500 characters at most), and the borrower's job status.
+- On failure, the script prints the stage, the newest entry in `~/.waspflow/federation/v1/lending-errors.jsonl` (message only, 500 characters at most), and the borrower's job status.
 - The summary line gives the job id (first 8 hex characters) and four durations:
   - `submit->claim`: from the borrower's `run --detach` returning to the lender's `awaiting-approval` event.
   - `approve->start`: from the accept call to the lender's `running` event.
@@ -39,7 +39,7 @@ Override the defaults with `SMOKE_CIRCLE`, `SMOKE_BORROWER_SSH`, and `SMOKE_BORR
   - `result->applied`: from the borrower's `job wait` returning to the end of `faravan apply`.
 - `usage` is the last `turn.completed` event in the lender's transcript: input, output and reasoning tokens.
 
-The script never prints the app token or an invite link. Remote output passes through a redactor that drops `faravan://` and `/join` or `/i/` URLs.
+The script never prints the app token or an invite link. Remote output passes through a redactor that drops `sparekin://` and `/join` or `/i/` URLs.
 
 ## Cost and limits
 

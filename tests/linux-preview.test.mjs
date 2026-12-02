@@ -93,7 +93,7 @@ if [ "$role" = app ] && [ -n "\${FAKE_APP_DELAY:-}" ]; then sleep "$FAKE_APP_DEL
   PREVIEW_LOG="$FAKE_SYSTEMD_STATE/$unit.env" "$@"
 `;
 
-// Stands in for the bundled CLI (usr/bin/faravan, usr/bin/faravan): logs its arguments and environment, one block per run.
+// Stands in for the bundled CLI (usr/bin/faravan, usr/bin/sparekin): logs its arguments and environment, one block per run.
 const FAKE_CLI = `#!/bin/sh
 { printf 'EXEC %s\\n' "$*"; env | sed 's/^/ENV /'; } >> "$PREVIEW_LOG"
 # Like the real app, an app start publishes its discovery record. A start that finds one already says so.
@@ -113,28 +113,27 @@ async function writeExecutable(path, body) {
   await chmod(path, 0o755);
 }
 
-// The layout packaging/build.sh stages: usr/bin for the commands, usr/lib/faravan for the runtime and the tray.
+// The layout packaging/build.sh stages: usr/bin for the commands, usr/lib/sparekin for the runtime and the tray.
 async function stagedTree(dir, { tray = true } = {}) {
   await writeExecutable(join(dir, 'usr/bin/faravan'), FAKE_CLI);
-  await writeExecutable(join(dir, 'usr/bin/faravan'), FAKE_CLI);
-  if (tray) await writeExecutable(join(dir, 'usr/lib/faravan/faravan-tray'), FAKE_CLI);
-  await mkdir(join(dir, 'usr/lib/faravan/lib'), {recursive:true});
-  await copyFile(join(root, 'lib/preview-migration.mjs'), join(dir, 'usr/lib/faravan/lib/preview-migration.mjs'));
-  for (const migrationHelper of ['product-home-move.mjs','durable-write.mjs','durable-directory.mjs','sbx-home.mjs','channel-identity.mjs','v1/lock.mjs','v1/windows-process.mjs']) { await mkdir(join(dir, 'usr/lib/faravan/lib/', 'v1'), {recursive:true}); await copyFile(join(root, 'lib', migrationHelper), join(dir, 'usr/lib/faravan/lib/', migrationHelper)); }
-  await copyFile(join(root, 'packaging/assets/faravan-session-environment.sh'), join(dir, 'usr/lib/faravan/lib/session-environment.sh'));
-  await copyFile(join(root, 'lib/durable-directory.mjs'), join(dir, 'usr/lib/faravan/lib/durable-directory.mjs'));
-  await mkdir(join(dir, 'usr/lib/faravan/lib/v1'), {recursive:true});
-  await copyFile(join(root, 'lib/v1/lock.mjs'), join(dir, 'usr/lib/faravan/lib/v1/lock.mjs'));
-  await copyFile(join(root, 'lib/v1/windows-process.mjs'), join(dir, 'usr/lib/faravan/lib/v1/windows-process.mjs'));
-  await copyFile(join(root, 'lib/v1/versions.mjs'), join(dir, 'usr/lib/faravan/lib/v1/versions.mjs'));
-  await copyFile(join(root, 'lib/v1/run-request.mjs'), join(dir, 'usr/lib/faravan/lib/v1/run-request.mjs'));
-  await cp(join(root, 'lib/protocol'), join(dir, 'usr/lib/faravan/lib/protocol'), {recursive:true});
-  await mkdir(join(dir, 'usr/lib/faravan/docs'), {recursive:true});
-  await cp(join(root, 'docs/protocol'), join(dir, 'usr/lib/faravan/docs/protocol'), {recursive:true});
-  await copyFile(join(root, 'lib/working-directory.mjs'), join(dir, 'usr/lib/faravan/lib/working-directory.mjs'));
-  await mkdir(join(dir, 'usr/lib/faravan/lib/harnesses'), {recursive:true});
-  await copyFile(join(root, 'lib/harnesses/job-framing.mjs'), join(dir, 'usr/lib/faravan/lib/harnesses/job-framing.mjs'));
-  await writeExecutable(join(dir, 'usr/lib/faravan/runtime/bin/node'), `#!/bin/sh\nexec ${process.execPath} "$@"\n`);
+  await writeExecutable(join(dir, 'usr/bin/sparekin'), FAKE_CLI);
+  if (tray) await writeExecutable(join(dir, 'usr/lib/sparekin/sparekin-tray'), FAKE_CLI);
+  await mkdir(join(dir, 'usr/lib/sparekin/lib'), {recursive:true});
+  await copyFile(join(root, 'lib/preview-migration.mjs'), join(dir, 'usr/lib/sparekin/lib/preview-migration.mjs'));
+  await copyFile(join(root, 'packaging/assets/sparekin-session-environment.sh'), join(dir, 'usr/lib/sparekin/lib/session-environment.sh'));
+  await copyFile(join(root, 'lib/durable-directory.mjs'), join(dir, 'usr/lib/sparekin/lib/durable-directory.mjs'));
+  await mkdir(join(dir, 'usr/lib/sparekin/lib/v1'), {recursive:true});
+  await copyFile(join(root, 'lib/v1/lock.mjs'), join(dir, 'usr/lib/sparekin/lib/v1/lock.mjs'));
+  await copyFile(join(root, 'lib/v1/windows-process.mjs'), join(dir, 'usr/lib/sparekin/lib/v1/windows-process.mjs'));
+  await copyFile(join(root, 'lib/v1/versions.mjs'), join(dir, 'usr/lib/sparekin/lib/v1/versions.mjs'));
+  await copyFile(join(root, 'lib/v1/run-request.mjs'), join(dir, 'usr/lib/sparekin/lib/v1/run-request.mjs'));
+  await cp(join(root, 'lib/protocol'), join(dir, 'usr/lib/sparekin/lib/protocol'), {recursive:true});
+  await mkdir(join(dir, 'usr/lib/sparekin/docs'), {recursive:true});
+  await cp(join(root, 'docs/protocol'), join(dir, 'usr/lib/sparekin/docs/protocol'), {recursive:true});
+  await copyFile(join(root, 'lib/working-directory.mjs'), join(dir, 'usr/lib/sparekin/lib/working-directory.mjs'));
+  await mkdir(join(dir, 'usr/lib/sparekin/lib/harnesses'), {recursive:true});
+  await copyFile(join(root, 'lib/harnesses/job-framing.mjs'), join(dir, 'usr/lib/sparekin/lib/harnesses/job-framing.mjs'));
+  await writeExecutable(join(dir, 'usr/lib/sparekin/runtime/bin/node'), `#!/bin/sh\nexec ${process.execPath} "$@"\n`);
   return dir;
 }
 
@@ -279,18 +278,18 @@ test('the preview tarball carries the Linux tray and its dated launcher, with no
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist');
   await generate({
-    FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist, FARAVAN_PREVIEW_ROOT: join(work, 'iso'),
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist, SPAREKIN_PREVIEW_ROOT: join(work, 'iso'),
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const listing = (await run('tar', ['-tvzf', join(dist, `${NAME}_linux_amd64.tar.gz`)])).stdout.trim().split('\n');
   const entry = path => listing.find(line => line.endsWith(' ' + path)) ?? '';
-  assert.match(entry('usr/lib/faravan/faravan-tray'), /^-rwx/, 'the tray ships, executable');
-  assert.match(entry('usr/lib/faravan/lib/preview-migration.mjs'), /^-rw/, 'the migration helper ships with the app');
-  assert.match(entry('usr/lib/faravan/lib/protocol/index.mjs'), /^-rw/, 'the profile validator ships its protocol verifier');
-  assert.match(entry('usr/lib/faravan/docs/protocol/roster.schema.json'), /^-rw/, 'the roster schema ships with the verifier');
-  assert.match(entry('usr/lib/faravan/lib/working-directory.mjs'), /^-rw/, 'the protocol working-directory dependency ships');
-  assert.match(entry('usr/lib/faravan/lib/harnesses/job-framing.mjs'), /^-rw/, 'the protocol framing dependency ships');
-  assert.match(entry('usr/lib/faravan/runtime/bin/node'), /^-rwx/, 'the helper uses the bundled Node wrapper');
+  assert.match(entry('usr/lib/sparekin/sparekin-tray'), /^-rwx/, 'the tray ships, executable');
+  assert.match(entry('usr/lib/sparekin/lib/preview-migration.mjs'), /^-rw/, 'the migration helper ships with the app');
+  assert.match(entry('usr/lib/sparekin/lib/protocol/index.mjs'), /^-rw/, 'the profile validator ships its protocol verifier');
+  assert.match(entry('usr/lib/sparekin/docs/protocol/roster.schema.json'), /^-rw/, 'the roster schema ships with the verifier');
+  assert.match(entry('usr/lib/sparekin/lib/working-directory.mjs'), /^-rw/, 'the protocol working-directory dependency ships');
+  assert.match(entry('usr/lib/sparekin/lib/harnesses/job-framing.mjs'), /^-rw/, 'the protocol framing dependency ships');
+  assert.match(entry('usr/lib/sparekin/runtime/bin/node'), /^-rwx/, 'the helper uses the bundled Node wrapper');
   assert.match(entry(`usr/bin/${NAME}-launch`), /^-rwx/, 'the dated launcher ships, executable');
   assert.match(entry('MIGRATION.md'), /^-rw/, 'the stop-all-versions and recovery procedure ships');
   assert.equal(listing.some(line => line.split(/\s+/).pop().startsWith('etc/')), false, 'no etc/: nothing installs an XDG autostart entry');
@@ -300,10 +299,10 @@ test('the generator refuses a staged tree without the Linux tray', { timeout: 60
   const work = await scratch(t);
   const stage = await stagedTree(join(work, 'stage'), { tray: false });
   await assert.rejects(generate({
-    FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: join(work, 'dist'), FARAVAN_PREVIEW_ROOT: join(work, 'iso'),
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: join(work, 'dist'), SPAREKIN_PREVIEW_ROOT: join(work, 'iso'),
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   }), error => {
-    assert.match(error.stderr, /faravan-tray/, 'the error names the missing tray');
+    assert.match(error.stderr, /sparekin-tray/, 'the error names the missing tray');
     return true;
   });
 });
@@ -312,10 +311,10 @@ test('the generator refuses a state root that would break the launcher quoting',
   const work = await scratch(t);
   const stage = await stagedTree(join(work, 'stage'));
   await assert.rejects(generate({
-    FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: join(work, 'dist'), FARAVAN_PREVIEW_ROOT: '/home/x/with space',
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: join(work, 'dist'), SPAREKIN_PREVIEW_ROOT: '/home/x/with space',
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   }), error => {
-    assert.match(error.stderr, /FARAVAN_PREVIEW_ROOT/);
+    assert.match(error.stderr, /SPAREKIN_PREVIEW_ROOT/);
     return true;
   });
 });
@@ -329,8 +328,8 @@ test('a launcher built without a state root uses the home folder of the person w
   const builderHome = join(work, 'builder-home');
   await mkdir(builderHome);
   await generate({
-    HOME: builderHome, FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist,
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    HOME: builderHome, SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist,
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const bundle = await realpath(join(dist, NAME));
   const launcher = join(bundle, 'usr/bin', `${NAME}-launch`);
@@ -343,7 +342,7 @@ test('a launcher built without a state root uses the home folder of the person w
     FAKE_SYSTEMD_STATE: join(work, 'systemd'), FAKE_SYSTEMD_LOG: join(work, 'systemd.log'), PREVIEW_LOG: join(work, 'cli.log'),
   };
   await run(launcher, [], { env });
-  const root = await realpath(join(userHome, `.local/share/faravan`));
+  const root = await realpath(join(userHome, `.faravan-preview-${LABEL}`));
   const calls = await systemdCalls(env.FAKE_SYSTEMD_LOG);
   assert.deepEqual(calls.map(call => call.unit), units(root, bundle), 'the units belong to the runner\'s own preview root');
   assert.equal(envWords(calls[0].args).CODEX_HOME, join(root, 'codex-home'), 'agent sign-ins live under the runner\'s home');
@@ -356,8 +355,8 @@ test('a launcher without a baked root refuses a missing or relative HOME and sta
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist');
   await generate({
-    HOME: join(work, 'builder-home'), FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist,
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    HOME: join(work, 'builder-home'), SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist,
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const launcher = join(await realpath(join(dist, NAME)), 'usr/bin', `${NAME}-launch`);
   const cwd = join(work, 'cwd');
@@ -378,8 +377,8 @@ test('a launcher without a baked root works under a HOME that contains a space',
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist');
   await generate({
-    HOME: join(work, 'builder-home'), FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist,
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    HOME: join(work, 'builder-home'), SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist,
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const bundle = await realpath(join(dist, NAME));
   const home = join(work, 'user home');
@@ -387,7 +386,7 @@ test('a launcher without a baked root works under a HOME that contains a space',
   await mkdir(join(work, 'data'));
   await run(join(bundle, 'usr/bin', `${NAME}-launch`), [], {env: {PATH: process.env.PATH, HOME: home, XDG_DATA_HOME: join(work, 'data'),
     XDG_RUNTIME_DIR: join(work, 'runtime'), FAKE_SYSTEMD_STATE: join(work, 'systemd'), FAKE_SYSTEMD_LOG: join(work, 'systemd.log'), PREVIEW_LOG: join(work, 'cli.log')}});
-  const root = await realpath(join(home, `.local/share/faravan`));
+  const root = await realpath(join(home, `.faravan-preview-${LABEL}`));
   const calls = await systemdCalls(join(work, 'systemd.log'));
   assert.deepEqual(calls.map(call => call.unit), units(root, bundle));
   assert.equal(envWords(calls[0].args).CODEX_HOME, join(root, 'codex-home'), 'the path with a space reaches the app intact');
@@ -401,8 +400,8 @@ test('the launcher starts the app and tray with separate Faravan data and the ca
   const dist = join(work, 'dist');
   const iso = join(work, 'iso');
   await generate({
-    FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist, FARAVAN_PREVIEW_ROOT: iso,
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist, SPAREKIN_PREVIEW_ROOT: iso,
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const bundle = await realpath(join(dist, NAME));
   const [APP_UNIT, TRAY_UNIT] = units(iso, bundle);
@@ -426,18 +425,18 @@ test('the launcher starts the app and tray with separate Faravan data and the ca
   assert.deepEqual(calls.map(call => call.unit), [APP_UNIT, TRAY_UNIT], 'one unit for the app and one for the tray');
   const [appCall, trayCall] = calls;
   assert.deepEqual(appCall.args.slice(-2), ['app', '--json'], 'the app unit runs faravan app');
-  assert.equal(trayCall.args.at(-1), join(bundle, 'usr/lib/faravan/faravan-tray'), 'the tray unit runs the bundled tray');
+  assert.equal(trayCall.args.at(-1), join(bundle, 'usr/lib/sparekin/sparekin-tray'), 'the tray unit runs the bundled tray');
 
   const appEnv = envWords(appCall.args), trayEnv = envWords(trayCall.args);
-  const expectedUnitPath = [join(bundle, 'usr/bin'), join(bundle, 'usr/lib/faravan/runtime/bin'), '/usr/local/bin', '/usr/bin', '/bin'].join(':');
+  const expectedUnitPath = [join(bundle, 'usr/bin'), join(bundle, 'usr/lib/sparekin/runtime/bin'), '/usr/local/bin', '/usr/bin', '/bin'].join(':');
   assert.equal(appEnv.PATH, expectedUnitPath, 'the app unit uses the preview package PATH');
   assert.equal(trayEnv.PATH, expectedUnitPath, 'the tray unit does not inherit the install-time PATH');
   assert.equal(appEnv.HOME, undefined, 'the launcher does not pass a fake HOME');
   assert.equal(appEnv.XDG_CONFIG_HOME, undefined, 'the launcher does not pass fake XDG paths');
   assert.equal(appEnv.FARAVAN_HOME, undefined, 'the app data path comes from channel metadata');
-  assert.equal(appEnv.FARAVAN_HOME, undefined, 'the app data path comes from channel metadata');
-  assert.equal(appEnv.FARAVAN_DATA_HOME, join(env.XDG_DATA_HOME, `Faravan`));
-  for (const key of ['FARAVAN_NO_AUTOSTART', 'FARAVAN_NO_UPDATE', 'FARAVAN_NO_BROWSER']) assert.equal(appEnv[key], '1', key);
+  assert.equal(appEnv.SPAREKIN_HOME, undefined, 'the app data path comes from channel metadata');
+  assert.equal(appEnv.FARAVAN_DATA_HOME, join(env.XDG_DATA_HOME, `Faravan Preview ${LABEL}`));
+  for (const key of ['SPAREKIN_NO_AUTOSTART', 'SPAREKIN_NO_UPDATE', 'SPAREKIN_NO_BROWSER']) assert.equal(appEnv[key], '1', key);
   const { PATH: appPath, ...appWithoutPath } = appEnv;
   const { PATH: trayPath, ...trayWithoutPath } = trayEnv;
   const desktop = ['DBUS_SESSION_BUS_ADDRESS', 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_CURRENT_DESKTOP', 'KDE_SESSION_VERSION', 'XDG_RUNTIME_DIR', 'XAUTHORITY', 'XDG_SESSION_TYPE'];
@@ -472,25 +471,141 @@ test('the launcher starts the app and tray with separate Faravan data and the ca
 
 test('relative XDG_DATA_HOME resolves once and the app, tray and CLI receive the same absolute folder', {timeout:60000}, async t => {
   const f = await fixture(t);
-  await run(f.launcher, [], {env:{...f.env, XDG_DATA_HOME:'relative/data', FARAVAN_HOME:'/wrong/faravan'}});
-  const expected = join(f.env.HOME, '.local/share', `Faravan`);
+  await run(f.launcher, [], {env:{...f.env, XDG_DATA_HOME:'relative/data', FARAVAN_HOME:'/wrong/faravan', SPAREKIN_HOME:'/wrong/sparekin'}});
+  const expected = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
   const [app, tray] = await Promise.all(f.unitNames.map(async unit => (await cliRuns(join(f.env.FAKE_SYSTEMD_STATE, `${unit}.env`)))[0]));
   const cli = (await cliRuns(f.env.PREVIEW_LOG))[0];
   for (const execution of [app, tray, cli]) {
     assert.equal(execution.env.FARAVAN_DATA_HOME, expected);
     assert.equal(execution.env.FARAVAN_HOME, undefined);
-    assert.equal(execution.env.FARAVAN_HOME, undefined);
+    assert.equal(execution.env.SPAREKIN_HOME, undefined);
   }
   assert.equal(expected.startsWith('/'), true);
 });
 
+test('migration copies an independently writable profile into an absent destination', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const legacy = join(f.iso, 'state');
+  await seedProfile(legacy);
+  const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+  await run(f.launcher, [], {env:f.env});
+  for (const name of ['state.json', 'device.pem', 'app-settings.json', 'settings.json']) {
+    assert.deepEqual(await readFile(join(channelData, 'v1', name)), await readFile(join(legacy, 'v1', name)), `${name} copied intact`);
+  }
+  const marker = JSON.parse(await readFile(join(channelData, '.migration-complete'), 'utf8'));
+  assert.equal(marker.type, 'faravan-channel-migration');
+  assert.equal(marker.version, 2);
+  assert.equal(marker.mode, 'copy');
+  assert.equal(marker.destination, channelData);
+  await writeFile(join(channelData, 'v1', 'app-settings.json'), '{"version":1,"generation":"active"}');
+  assert.match(await readFile(join(legacy, 'v1', 'app-settings.json'), 'utf8'), /kept/, 'the retained profile stays independent');
+  await rm(f.env.FAKE_SYSTEMD_STATE, {recursive:true, force:true});
+  await run(f.launcher, [], {env:f.env});
+  assert.match(await readFile(join(channelData, 'v1', 'app-settings.json'), 'utf8'), /active/, 'a later launch does not copy again');
+});
 
 for (const physicalName of ['plain-root', 'volume with spaces', 'volume-é']) {
+  test(`legacy migration records canonical provenance for ${physicalName}`, {timeout:60000}, async t => {
+    const f = await fixture(t);
+    const physicalRoot = physicalName === 'plain-root' ? f.iso : join(f.work, physicalName);
+    if (physicalName !== 'plain-root') {
+      await mkdir(physicalRoot);
+      await symlink(physicalRoot, f.iso);
+    }
+    const legacy = join(f.iso, 'state');
+    await seedProfile(legacy);
+    const sourceBefore = await profileSnapshot(legacy);
+    const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+    await run(f.launcher, [], {env:f.env});
+
+    const markerPath = join(channelData, '.migration-complete');
+    const markerText = await readFile(markerPath, 'utf8');
+    const marker = JSON.parse(markerText);
+    assert.equal(marker.type, 'faravan-channel-migration');
+    assert.equal(marker.version, 2);
+    assert.equal(marker.mode, 'copy');
+    assert.equal(marker.destination, channelData);
+    const dataHome = join(f.env.HOME, '.local/share');
+    const journalName = (await readdir(dataHome)).find(name => name.startsWith('.faravan-preview-transaction.'));
+    assert.ok(journalName, 'the committed sibling journal exists');
+    const journal = JSON.parse(await readFile(join(dataHome, journalName), 'utf8'));
+    assert.equal(journal.phase, 'committed');
+    assert.equal(journal.marker.transaction, marker.transaction);
+    assert.equal(journal.source, join(physicalRoot, 'state'));
+
+    const statePath = join(channelData, 'v1', 'state.json');
+    const appSettingsPath = join(channelData, 'v1', 'app-settings.json');
+    const stateBeforeSecondLaunch = await readFile(statePath);
+    await writeFile(appSettingsPath, JSON.stringify({version:1, name:'latest valid settings'}));
+    const settingsBeforeSecondLaunch = await readFile(appSettingsPath);
+    await run(f.launcher, [], {env:f.env});
+
+    assert.deepEqual(await readFile(statePath), stateBeforeSecondLaunch, 'the latest valid device state remains');
+    assert.deepEqual(await readFile(appSettingsPath), settingsBeforeSecondLaunch, 'the latest valid app settings remain');
+    assert.equal(await readFile(markerPath, 'utf8'), markerText, 'the marker remains accepted and unchanged');
+    assert.deepEqual(await profileSnapshot(legacy), sourceBefore, 'the physical legacy source stays unchanged');
+    assert.equal((await readdir(dataHome)).some(name => name.includes('.empty.')), false, 'no empty destination backup is created');
+  });
 }
 
+test('legacy migration refuses control characters in canonical provenance', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const physicalRoot = join(f.work, 'volume\twith-control');
+  await mkdir(physicalRoot);
+  await symlink(physicalRoot, f.iso);
+  const legacy = join(f.iso, 'state');
+  await seedProfile(legacy);
+  const sourceBefore = await profileSnapshot(legacy);
+  const dataHome = join(f.env.HOME, '.local/share');
+  const channelData = join(dataHome, `Faravan Preview ${LABEL}`);
 
+  await assert.rejects(run(f.launcher, [], {env:f.env}));
+  assert.deepEqual(await profileSnapshot(legacy), sourceBefore, 'the legacy source remains unchanged');
+  assert.equal(await exists(channelData), false, 'no active destination is created');
+  const names = await readdir(dataHome);
+  assert.equal(names.some(name => name.startsWith('.faravan-preview-copying.')), false, 'no stage is created');
+  assert.equal(names.some(name => name.startsWith('.faravan-preview-transaction.')), false, 'no transaction is published');
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false, 'no service starts');
+  assert.equal(await exists(f.env.PREVIEW_LOG), false, 'the foreground CLI does not start');
+});
 
+test('an existing empty destination with legacy state is refused without moving either path', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const legacy = join(f.iso, 'state');
+  await seedProfile(legacy);
+  const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+  await mkdir(channelData, {recursive:true});
+  await assert.rejects(run(f.launcher, [], {env:f.env}));
+  assert.deepEqual(await readdir(channelData), []);
+  const names = await readdir(join(f.env.HOME, '.local/share'));
+  assert.ok(names.includes(`Faravan Preview ${LABEL}`));
+  assert.equal(names.some(name => name.includes('.empty.')), false, 'the existing destination is never moved aside');
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+});
 
+test('a complete markerless channel profile requires reconciliation', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  await seedProfile(join(f.iso, 'state'), {circle:true});
+  const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+  const newCircle = await seedProfile(channelData, {circle:true});
+  await assert.rejects(run(f.launcher, [], {env:f.env}));
+  const state = JSON.parse(await readFile(join(channelData, 'v1', 'state.json'), 'utf8'));
+  assert.equal(state.circles[0].id, newCircle);
+  assert.equal(await exists(join(channelData, '.migration-complete')), false);
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+});
+
+test('a source inventory EIO leaves legacy state unchanged and starts no service', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const legacy = join(f.iso, 'state');
+  await seedProfile(legacy);
+  const before = await profileSnapshot(legacy);
+  const fault = await migrationFault(f, 'readdir', legacy);
+  await assert.rejects(run(f.launcher, [], {env:{...f.env, ...fault}}));
+  assert.deepEqual(await profileSnapshot(legacy), before);
+  assert.equal(await exists(join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`)), false);
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+});
 
 for (const binding of ['root', 'data-home']) {
   test(`launcher refuses a failed ${binding} ancestor sync before service startup`, {timeout:60000}, async t => {
@@ -503,15 +618,66 @@ for (const binding of ['root', 'data-home']) {
     assert.equal(entries.at(-1), parent, 'the containing directory sync was attempted');
     if (binding === 'data-home') assert.ok(entries.indexOf(f.env.HOME) < entries.indexOf(parent));
     assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
-    assert.equal(await exists(join(f.env.HOME, '.local/share', `Faravan`)), false);
+    assert.equal(await exists(join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`)), false);
   });
 }
 
 for (const faultKind of ['marker-write', 'marker-rename']) {
+  test(`copy marker ${faultKind} failure preserves the profile and permits retry`, {timeout:60000}, async t => {
+    const f = await fixture(t);
+    const legacy = join(f.iso, 'state');
+    await seedProfile(legacy);
+    const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+    const beforeLegacy = await profileSnapshot(legacy);
+    const fault = await migrationFault(f, faultKind);
+    await assert.rejects(run(f.launcher, [], {env:{...f.env, ...fault}}));
+    assert.deepEqual(await profileSnapshot(legacy), beforeLegacy);
+    assert.equal(await exists(channelData), false);
+    assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+    await run(f.launcher, [], {env:f.env});
+    const marker = JSON.parse(await readFile(join(channelData, '.migration-complete'), 'utf8'));
+    assert.equal(marker.mode, 'copy');
+    assert.deepEqual(await profileSnapshot(channelData), beforeLegacy);
+  });
 }
 
+test('activation race preserves the newly created destination and retained source', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const legacy = join(f.iso, 'state');
+  await seedProfile(legacy);
+  const before = await profileSnapshot(legacy);
+  const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+  const fault = await migrationFault(f, 'activation-race', channelData);
+  await assert.rejects(run(f.launcher, [], {env:{...f.env, ...fault}}));
+  assert.deepEqual(await profileSnapshot(legacy), before);
+  assert.deepEqual(await readdir(channelData), []);
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+});
 
+test('a marker read EIO refuses startup and leaves the committed profile untouched', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+  await seedProfile(join(f.iso, 'state'));
+  await run(f.launcher, [], {env:f.env});
+  const markerPath = join(channelData, '.migration-complete');
+  const before = await profileSnapshot(channelData);
+  const fault = await migrationFault(f, 'marker-read', markerPath);
+  await rm(f.env.FAKE_SYSTEMD_STATE, {recursive:true, force:true});
+  await assert.rejects(run(f.launcher, [], {env:{...f.env, ...fault}}));
+  assert.deepEqual(await profileSnapshot(channelData), before);
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+});
 
+test('malformed migration marker refuses startup without replacing profile data', {timeout:60000}, async t => {
+  const f = await fixture(t);
+  const channelData = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
+  await seedProfile(channelData);
+  const stateBefore = await readFile(join(channelData, 'v1', 'state.json'));
+  await writeFile(join(channelData, '.migration-complete'), JSON.stringify({type:'wrong', version:2, mode:'adopt', destination:channelData}));
+  await assert.rejects(run(f.launcher, [], {env:f.env}));
+  assert.deepEqual(await readFile(join(channelData, 'v1', 'state.json')), stateBefore);
+  assert.equal(await exists(f.env.FAKE_SYSTEMD_STATE), false);
+});
 
 test('the final exec waits for an app unit that starts after systemd-run returns', { timeout: 60000 }, async t => {
   const work = await scratch(t);
@@ -520,8 +686,8 @@ test('the final exec waits for an app unit that starts after systemd-run returns
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist'), iso = join(work, 'iso');
   await generate({
-    FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist, FARAVAN_PREVIEW_ROOT: iso,
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist, SPAREKIN_PREVIEW_ROOT: iso,
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const launcher = join(await realpath(join(dist, NAME)), 'usr/bin', `${NAME}-launch`);
   const env = {PATH: process.env.PATH, HOME: join(work, 'real-home'), XDG_DATA_HOME: join(work, 'systemd/data'), FAKE_APP_DELAY: '1',
@@ -540,8 +706,8 @@ test('a second launch starts no second app or tray unit', { timeout: 60000 }, as
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist');
   await generate({
-    FARAVAN_PREVIEW_STAGE: stage, FARAVAN_PREVIEW_DIST: dist, FARAVAN_PREVIEW_ROOT: join(work, 'iso'),
-    FARAVAN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
+    SPAREKIN_PREVIEW_STAGE: stage, SPAREKIN_PREVIEW_DIST: dist, SPAREKIN_PREVIEW_ROOT: join(work, 'iso'),
+    SPAREKIN_PREVIEW_SYSTEMCTL: join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN: join(work, 'fake/systemd-run'),
   });
   const [APP_UNIT, TRAY_UNIT] = units(join(work, 'iso'), await realpath(join(dist, NAME)));
   const launcher = join(dist, NAME, 'usr/bin', `${NAME}-launch`);
@@ -572,8 +738,8 @@ async function fixture(t) {
   await writeExecutable(join(work, 'fake/systemd-run'), FAKE_SYSTEMD_RUN);
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist'), iso = join(work, 'iso');
-  const config = {FARAVAN_PREVIEW_STAGE:stage, FARAVAN_PREVIEW_DIST:dist, FARAVAN_PREVIEW_ROOT:iso,
-    FARAVAN_PREVIEW_SYSTEMCTL:join(work, 'fake/systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN:join(work, 'fake/systemd-run')};
+  const config = {SPAREKIN_PREVIEW_STAGE:stage, SPAREKIN_PREVIEW_DIST:dist, SPAREKIN_PREVIEW_ROOT:iso,
+    SPAREKIN_PREVIEW_SYSTEMCTL:join(work, 'fake/systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN:join(work, 'fake/systemd-run')};
   await generate(config);
   const bundle = await realpath(join(dist, NAME));
   return {work, config, iso, bundle, unitNames:units(iso, bundle), launcher:join(bundle, 'usr/bin', `${NAME}-launch`), env:{
@@ -583,10 +749,10 @@ async function fixture(t) {
 
 test('a failed first app start before v1 initialization permits a working retry', {timeout:60000}, async t => {
   const f = await fixture(t);
-  const destination = join(f.env.HOME, '.local/share', `Faravan`);
+  const destination = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
   const executable = join(f.bundle, 'usr/bin/faravan');
   // Collect a failed stub process just as the real transient unit is collected.
-  await writeExecutable(f.config.FARAVAN_PREVIEW_SYSTEMD_RUN, FAKE_SYSTEMD_RUN + String.raw`
+  await writeExecutable(f.config.SPAREKIN_PREVIEW_SYSTEMD_RUN, FAKE_SYSTEMD_RUN + String.raw`
 status=$?
 if [ "$status" -ne 0 ]; then rmdir "$FAKE_SYSTEMD_STATE/active/$unit"; fi
 exit "$status"
@@ -600,14 +766,15 @@ exit "$status"
     return true;
   });
   assert.equal(await exists(join(destination, 'v1')), false, 'the failed child initialized no device state');
-  assert.equal(await exists(destination), true);
+  const markerBefore = await readFile(join(destination, '.migration-complete'), 'utf8');
 
   await writeExecutable(executable, FAKE_CLI);
   await run(f.launcher, [], {env:f.env});
+  assert.equal(await readFile(join(destination, '.migration-complete'), 'utf8'), markerBefore, 'retry uses the original committed fresh transaction');
   assert.equal(JSON.parse(await readFile(join(destination, 'v1/state.json'), 'utf8')).version, 1);
   assert.equal(await exists(join(destination, 'v1/device.pem')), true);
   assert.equal(await exists(join(destination, 'preview-app-stderr.log')), false);
-  const diagnostics = join(f.env.HOME, '.local/share', '.Faravan.diagnostics', 'preview-app-stderr.log');
+  const diagnostics = join(f.env.HOME, '.local/share', `.Faravan Preview ${LABEL}.diagnostics`, 'preview-app-stderr.log');
   assert.ok(failure.stderr.includes(diagnostics), 'failure prints the actual sibling diagnostic path');
   assert.equal(await exists(diagnostics), true);
 });
@@ -616,7 +783,7 @@ test('a repeat generated launch reuses a destination with a real running app loc
   const f = await fixture(t);
   await seedProfile(join(f.iso, 'state'));
   await run(f.launcher, [], {env:f.env});
-  const destination = join(f.env.HOME, '.local/share', `Faravan`);
+  const destination = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
   const app = await startApp({home:destination, port:0, freshLending:'off'});
   try { await run(f.launcher, [], {env:f.env}); }
   finally { await app.close(); }
@@ -626,11 +793,27 @@ test('a repeat generated launch reuses a destination with a real running app loc
 
 test('reserved collision labels and overlong labels are rejected', async t => {
   const f = await fixture(t);
-  for (const label of ['x'.repeat(81), 'a..b', 'a.']) {
+  for (const label of [`${LABEL}-tray`, 'x'.repeat(81), 'a..b', 'a.']) {
     await assert.rejects(generate(f.config, label), e => /LABEL|valid channel identity/.test(e.stderr));
   }
 });
 
+test('same label with different roots has distinct app and tray identities', async t => {
+  const f = await fixture(t);
+  await seedProfile(join(f.iso, 'state'), {circle:true});
+  await writeFile(join(f.iso, 'state', 'v1', 'root.json'), 'first');
+  const secondRoot = join(f.work, 'second-root');
+  const secondDist = join(f.work, 'dist-second');
+  await generate({...f.config, SPAREKIN_PREVIEW_ROOT:secondRoot, SPAREKIN_PREVIEW_DIST:secondDist});
+  await seedProfile(join(secondRoot, 'state'), {circle:true});
+  await writeFile(join(secondRoot, 'state', 'v1', 'root.json'), 'second');
+  await Promise.all([run(f.launcher, [], {env:f.env}), run(join(secondDist, NAME, 'usr/bin', `${NAME}-launch`), [], {env:{...f.env}})]);
+  assert.equal(new Set((await systemdCalls(f.env.FAKE_SYSTEMD_LOG)).map(c => c.unit)).size, 4);
+  const migrated = await readFile(join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`, 'v1', 'root.json'), 'utf8');
+  assert.ok(['first', 'second'].includes(migrated), 'the destination contains one complete source snapshot');
+  assert.equal(await readFile(join(f.iso, 'state', 'v1', 'root.json'), 'utf8'), 'first');
+  assert.equal(await readFile(join(secondRoot, 'state', 'v1', 'root.json'), 'utf8'), 'second');
+});
 
 for (const role of ['app', 'tray']) {
   test(`retained failed ${role} is reset exactly once and restarted`, async t => {
@@ -720,8 +903,8 @@ test('unit-property-only rebuild changes identity and identical specification is
   const stage = await stagedTree(join(work, 'stage'));
   const dist = join(work, 'dist');
   const env = {PATH:process.env.PATH, HOME:'/nonexistent',
-    FARAVAN_PREVIEW_STAGE:stage, FARAVAN_PREVIEW_DIST:dist,
-    FARAVAN_PREVIEW_ROOT:join(work, 'iso')};
+    SPAREKIN_PREVIEW_STAGE:stage, SPAREKIN_PREVIEW_DIST:dist,
+    SPAREKIN_PREVIEW_ROOT:join(work, 'iso')};
   const launcher = join(dist, NAME, 'usr/bin', NAME + '-launch');
   const identity = async () => (await readFile(launcher, 'utf8')).match(/^build_identity='([a-f0-9]{64})'$/m)[1];
   await generate(env);
@@ -741,7 +924,7 @@ test('diagnostic app unit keeps the app command tail and launches that exact chi
   const f = await fixture(t);
   await run(f.launcher, [], {env:f.env});
   const [appCall] = await systemdCalls(f.env.FAKE_SYSTEMD_LOG);
-  const destination = join(f.env.HOME, '.local/share', `Faravan`);
+  const destination = join(f.env.HOME, '.local/share', `Faravan Preview ${LABEL}`);
   assert.deepEqual(appCall.args.slice(-5), [
     '--app', destination, join(f.bundle, 'usr/bin/faravan'), 'app', '--json',
   ], 'the diagnostics wrapper retains the public app command tail');
@@ -750,5 +933,5 @@ test('diagnostic app unit keeps the app command tail and launches that exact chi
   assert.ok(appCall.args.includes('--property=KillMode=control-group'));
   assert.ok(appCall.args.includes('--property=StandardError=null'));
   assert.equal(await exists(join(destination, 'preview-app-stderr.log')), false, 'diagnostics never contaminate the profile');
-  assert.equal(await exists(join(f.env.HOME, '.local/share', '.Faravan.diagnostics', 'preview-app-stderr.log')), true, 'the diagnostics wrapper still runs');
+  assert.equal(await exists(join(f.env.HOME, '.local/share', `.Faravan Preview ${LABEL}.diagnostics`, 'preview-app-stderr.log')), true, 'the diagnostics wrapper still runs');
 });

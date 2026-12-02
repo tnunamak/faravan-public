@@ -9,7 +9,7 @@ import { baseScript, diffScript, parseBaseOutput, parseUnifiedDiff, diffstat, pa
 import { guestExec, makeRepo, git } from './helpers/git-guest.mjs';
 
 const guest = async (dir, command) => { const handle = { scratch_dir: dir }; assert.equal(await guestExec(handle, command), true); return handle._lastExecStdout; };
-const temp = async t => { const dir = await mkdtemp(join(tmpdir(), 'faravan-candidate-')); t.after(() => rm(dir, { recursive: true, force: true })); return dir; };
+const temp = async t => { const dir = await mkdtemp(join(tmpdir(), 'sparekin-candidate-')); t.after(() => rm(dir, { recursive: true, force: true })); return dir; };
 
 test('archive workspace: base is committed in the guest and the diff is real git output', async t => {
   const dir = await temp(t);

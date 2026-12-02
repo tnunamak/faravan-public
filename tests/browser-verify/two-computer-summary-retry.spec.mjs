@@ -35,7 +35,7 @@ for(const zeroChanges of [false,true])for(const arrival of ['changes-first','tra
     const detail=new URL('/api/jobs/'+digest+'?circle='+encodeURIComponent(circle),j.apps.friend.origin).href;
     const token=j.apps.friend.token;
     await expect.poll(async()=>{
-      const response=await j.friend.request.get(detail,{headers:{'x-faravan-session-token':token}});
+      const response=await j.friend.request.get(detail,{headers:{'x-sparekin-session-token':token}});
       expect(response.ok()).toBe(true);
       const job=await response.json();
       if(job.state==='failed')throw new Error('The deterministic executor failed: '+JSON.stringify(job));

@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {renderCask} from '../packaging/homebrew-tap/render.mjs';
-const template=await readFile(new URL('../packaging/homebrew-tap/Casks/faravan.rb.in',import.meta.url),'utf8');
-const valid={version:'0.1.0',sha256:'a'.repeat(64),url:'https://downloads.example.org/Faravan-0.1.0.zip',homepage:'https://example.org/faravan'};
+const template=await readFile(new URL('../packaging/homebrew-tap/Casks/sparekin.rb.in',import.meta.url),'utf8');
+const valid={version:'0.1.0',sha256:'a'.repeat(64),url:'https://downloads.example.org/Sparekin-0.1.0.zip',homepage:'https://example.org/sparekin'};
 test('cask pins reviewed binary bytes, supplies CLI and never removes quarantine or enables autostart',()=>{
  const cask=renderCask(template,valid);
  assert.match(cask,/version "0.1.0"/);assert.match(cask,/sha256 "a{64}"/);
  assert.match(cask,/app "Faravan.app"/);assert.match(cask,/binary/);
- assert.match(cask,/zap launchctl: "com.faravan.agent"/);assert.doesNotMatch(cask,/uninstall launchctl:/,'upgrades preserve the login choice');assert.doesNotMatch(cask,/@VERSION@|no_check|auto_updates|depends_on "(?:node|go)"|xattr|spctl|postflight/);
+ assert.match(cask,/zap launchctl: "com.sparekin.agent"/);assert.doesNotMatch(cask,/uninstall launchctl:/,'upgrades preserve the login choice');assert.doesNotMatch(cask,/@VERSION@|no_check|auto_updates|depends_on "(?:node|go)"|xattr|spctl|postflight/);
 });
 test('refuse mutable versions, absent checksums, unsafe URLs and Ruby interpolation',()=>{
  for(const patch of [{version:'latest'},{sha256:'TODO'},{url:'https://example.org/#{system(1)}'},{url:'https://example.org/app.zip?token=secret'},{url:'https://user:password@example.org/app.zip'},{homepage:'http://example.org'}])assert.throws(()=>renderCask(template,{...valid,...patch}));

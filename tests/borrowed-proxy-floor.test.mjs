@@ -38,8 +38,8 @@ for (const {id, spec} of specs) {
 for (const strategy of GUEST_VISIBLE) {
   test(`borrowed ${strategy} is refused before any sandbox step, and no fake key reaches argv or env`, async t => {
     const home = await mkdtemp(join(tmpdir(), 'proxy-floor-'));
-    const saved = Object.fromEntries(['FARAVAN_SBX_HOME', 'FARAVAN_SCRATCH_ROOT', ...KEY_VARS].map(name => [name, process.env[name]]));
-    process.env.FARAVAN_SBX_HOME = home; process.env.FARAVAN_SCRATCH_ROOT = home;
+    const saved = Object.fromEntries(['FARAVAN_SBX_HOME', 'SPAREKIN_SCRATCH_ROOT', ...KEY_VARS].map(name => [name, process.env[name]]));
+    process.env.FARAVAN_SBX_HOME = home; process.env.SPAREKIN_SCRATCH_ROOT = home;
     for (const name of KEY_VARS) process.env[name] = FAKE_KEY;
     t.after(async () => {
       for (const [name, value] of Object.entries(saved)) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
@@ -99,7 +99,7 @@ const lendingSpecs = HARNESS_ADAPTERS.map(adapter => adapter.lendingSpec ?? adap
 for (const image of new Set(lendingSpecs.map(spec => spec.install))) {
   test(`borrowed ${image}: synthetic provider values never enter guest env, argv or files`, async t => {
     const home = await mkdtemp(join(tmpdir(), 'pf2-'));
-    const envNames = ['FARAVAN_SBX_HOME', 'FARAVAN_SCRATCH_ROOT', ...KEY_VARS, 'GH_TOKEN', 'CODEX_API_KEY',
+    const envNames = ['FARAVAN_SBX_HOME', 'SPAREKIN_SCRATCH_ROOT', ...KEY_VARS, 'GH_TOKEN', 'CODEX_API_KEY',
       'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN'];
     const saved = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
     for (const name of envNames) process.env[name] = name.endsWith('HOME') || name.endsWith('ROOT') ? home : FAKE_KEY;

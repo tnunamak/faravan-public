@@ -2,7 +2,7 @@
 # Create and remove the narrow host-side network policy for one Faravan VM.
 set -euo pipefail
 
-state_dir="${FARAVAN_FIREWALL_STATE_DIR:-/run/faravan-firewall}"
+state_dir="${SPAREKIN_FIREWALL_STATE_DIR:-/run/sparekin-firewall}"
 
 usage() {
   echo "usage: $0 up <tap-name> <vm-ip-cidr> <host-tap-ip> | down <tap-name>" >&2
@@ -13,7 +13,7 @@ require_privileges() {
   local cap_eff
   cap_eff="$(awk '/^CapEff:/ { print $2 }' /proc/self/status)"
   if (( (16#$cap_eff & 0x1000) == 0 )); then
-    echo "faravan-firewall-helper: root with CAP_NET_ADMIN is required" >&2
+    echo "sparekin-firewall-helper: root with CAP_NET_ADMIN is required" >&2
     exit 1
   fi
 }
@@ -92,7 +92,7 @@ up() {
   local egress_if forward_chain input_chain file ip_forward_before
 
   [[ "$vm_ip_cidr" =~ ^[0-9.]+/[0-9]{1,2}$ ]] || {
-    echo "faravan-firewall-helper: vm IP must be an IPv4 CIDR" >&2
+    echo "sparekin-firewall-helper: vm IP must be an IPv4 CIDR" >&2
     exit 2
   }
   prefix=${vm_ip_cidr#*/}
@@ -102,7 +102,7 @@ up() {
 
   egress_if="$(ip -4 route show default | awk '/^default/ { for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit } }')"
   [[ -n "$egress_if" ]] || {
-    echo "faravan-firewall-helper: no IPv4 default-route interface" >&2
+    echo "sparekin-firewall-helper: no IPv4 default-route interface" >&2
     exit 1
   }
 
@@ -162,13 +162,13 @@ main() {
   case "$command" in
     up)
       [[ $# == 4 ]] || usage
-      valid_tap_name "$2" || { echo "faravan-firewall-helper: invalid tap name" >&2; exit 2; }
+      valid_tap_name "$2" || { echo "sparekin-firewall-helper: invalid tap name" >&2; exit 2; }
       require_privileges
       up "$2" "$3" "$4"
       ;;
     down)
       [[ $# == 2 ]] || usage
-      valid_tap_name "$2" || { echo "faravan-firewall-helper: invalid tap name" >&2; exit 2; }
+      valid_tap_name "$2" || { echo "sparekin-firewall-helper: invalid tap name" >&2; exit 2; }
       require_privileges
       down "$2"
       ;;

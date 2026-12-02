@@ -25,21 +25,21 @@ test('changed-files endpoint downloads the verified result from the saved folder
  const f=await appFixture(t),{owner,lender,circle}=await f.connect();
  const folder=join(f.root,'plain-project');await mkdir(folder);
  for(const [path,text] of Object.entries({'notes.txt':'old\n','keep.txt':'keep\n','delete.txt':'gone\n'}))await writeFile(join(folder,path),text);
- const sent=await api(owner.app,'/api/jobs',{method:'POST',headers:{'faravan-confirm':'yes'},body:{circle:circle.id,repo:{path:folder},prompt:'Update notes and make a plan.',harness:'codex',send_anyway:true}});
+ const sent=await api(owner.app,'/api/jobs',{method:'POST',headers:{'sparekin-confirm':'yes'},body:{circle:circle.id,repo:{path:folder},prompt:'Update notes and make a plan.',harness:'codex',send_anyway:true}});
  await f.complete(sent.jobDigest,'lender',{candidate:patch,candidateMediaType:'text/x-diff'});
  await rename(folder,folder+'-moved');
  const path='/api/jobs/'+encodeURIComponent(sent.jobDigest)+'/changed-files?circle='+circle.id;
- const response=await fetch(owner.app.origin+path,{headers:{'x-faravan-session-token':owner.app.token}});
+ const response=await fetch(owner.app.origin+path,{headers:{'x-sparekin-session-token':owner.app.token}});
  assert.equal(response.status,200,await response.clone().text());assert.equal(response.headers.get('content-type'),'application/zip');
  assert.match(response.headers.get('content-disposition'),/-changed-files.zip/);
  assert.deepEqual(entries(Buffer.from(await response.arrayBuffer())),{'notes.txt':'new\n','sub/':'','sub/plan.txt':'plan\n'});
  assert.equal(await readFile(join(folder+'-moved','notes.txt'),'utf8'),'old\n');
- const refused=await fetch(lender.app.origin+path,{headers:{'x-faravan-session-token':lender.app.token}});assert.equal(refused.status,409);
+ const refused=await fetch(lender.app.origin+path,{headers:{'x-sparekin-session-token':lender.app.token}});assert.equal(refused.status,409);
 });
 
 test('binary additions keep exact bytes and a deletion-only result produces an empty ZIP',async t=>{
  const {mkdtemp,writeFile,rm}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {execFileSync}=await import('node:child_process');
- const root=await mkdtemp(join(tmpdir(),'faravan-binary-download-test-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ const root=await mkdtemp(join(tmpdir(),'sparekin-binary-download-test-'));t.after(()=>rm(root,{recursive:true,force:true}));
  const git=(...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null',...args],{cwd:root});
  git('init','-q','--template=');const binary=Buffer.from([0,1,2,0,255]);await writeFile(join(root,'blob.bin'),binary);git('add','blob.bin');
  const out=await prepareFolderResultDownload({source:source(),patch:git('diff','--cached','--binary')});

@@ -22,7 +22,7 @@ test('MCP Git-root discovery keeps an exact non-sandbox process proof',()=>{
  const sites=executableSites(source,file);
  assert.equal(sites.filter(site=>site.scope==='runMcpServer').length,1,'one startup Git-root discovery launches a process');
  assert.deepEqual(unfencedSites(sites,exceptions),[],'the MCP lookup requires its exact reviewed proof');
- assert.throws(()=>nonSbxCommand('git',{FARAVAN_SBX_BIN:'git'}),error=>error.sbxLaunchRefused===true);
+ assert.throws(()=>nonSbxCommand('git',{SPAREKIN_SBX_BIN:'git'}),error=>error.sbxLaunchRefused===true);
  const replaced=source.replace("nonSbxCommand('git')","'sbx'");
  assert.notEqual(replaced,source,'the lookup checks its executable before launch');
  assert.equal(unfencedSites(executableSites(replaced,file),exceptions).length,1,'the proof cannot authorize sandbox execution');
@@ -31,7 +31,7 @@ for(const [name,source] of Object.entries({
  dynamic:"const {spawn:launch}=await import('node:child_process');launch('sbx',[])",
  commonjs:"const {execFile:run}=require('child_process');run('sbx',[])",
  alias:"import {spawn as launch} from 'node:child_process';launch('sbx',[])",
- promisify:"import {execFile as raw} from 'node:child_process';import {promisify} from 'node:util';const execute=promisify(raw);execute(process.env.FARAVAN_SBX_BIN,[])",
+ promisify:"import {execFile as raw} from 'node:child_process';import {promisify} from 'node:util';const execute=promisify(raw);execute(process.env.SPAREKIN_SBX_BIN,[])",
  namespace:"import cp from 'node:child_process';const launch=cp.spawn;launch(bin,args)",
  injected:"import {execFile} from 'node:child_process';function probe({run=execFile}={}){run(binary,args)}",
  untagged:"runCommand('systemd-run',['--',owner.executable,'daemon','start'],options)",
@@ -45,7 +45,7 @@ test('shell entrypoints cannot delegate an unfenced sbx launch',()=>{for(const s
 
 test('reviewed host preflight boundary refuses the sandbox executable',()=>{
  assert.throws(()=>nonSbxCommand('sbx',{}),error=>error.sbxLaunchRefused===true);
- assert.throws(()=>nonSbxCommand('/configured/sandbox',{FARAVAN_SBX_BIN:'/configured/sandbox'}),error=>error.sbxLaunchRefused===true);
- assert.throws(()=>nonSbxCommand('/bin/ps',{FARAVAN_SBX_BIN:'/bin/ps'}),error=>error.sbxLaunchRefused===true);
- assert.equal(nonSbxCommand('/bin/ps',{FARAVAN_SBX_BIN:'/missing/sandbox'}),'/bin/ps');
+ assert.throws(()=>nonSbxCommand('/configured/sandbox',{SPAREKIN_SBX_BIN:'/configured/sandbox'}),error=>error.sbxLaunchRefused===true);
+ assert.throws(()=>nonSbxCommand('/bin/ps',{SPAREKIN_SBX_BIN:'/bin/ps'}),error=>error.sbxLaunchRefused===true);
+ assert.equal(nonSbxCommand('/bin/ps',{SPAREKIN_SBX_BIN:'/missing/sandbox'}),'/bin/ps');
 });

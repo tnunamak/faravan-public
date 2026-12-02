@@ -176,22 +176,22 @@ func TestRunningMenuMatchesMacRunning(t *testing.T) {
 }
 
 func TestTrayLifetimeHelperProcess(t *testing.T) {
-	if os.Getenv("FARAVAN_TRAY_LIFETIME_HELPER") != "1" { return }
-	if os.Getenv("FARAVAN_TRAY_LIFETIME_SPAWN") == "1" {
-		child := trayLifetimeTestCommand(context.Background(), os.Getenv("FARAVAN_TRAY_LIFETIME_CHILD_READY"))
-		child.Env = append(child.Env, "FARAVAN_TRAY_LIFETIME_SPAWN=0", "FARAVAN_TRAY_LIFETIME_EXIT=0")
+	if os.Getenv("SPAREKIN_TRAY_LIFETIME_HELPER") != "1" { return }
+	if os.Getenv("SPAREKIN_TRAY_LIFETIME_SPAWN") == "1" {
+		child := trayLifetimeTestCommand(context.Background(), os.Getenv("SPAREKIN_TRAY_LIFETIME_CHILD_READY"))
+		child.Env = append(child.Env, "SPAREKIN_TRAY_LIFETIME_SPAWN=0", "SPAREKIN_TRAY_LIFETIME_EXIT=0")
 		child.Stdout, child.Stderr = os.Stdout, os.Stderr
 		if err := child.Start(); err != nil { os.Exit(3) }
 		go func() { _ = child.Wait() }()
 	}
-	if err := os.WriteFile(os.Getenv("FARAVAN_TRAY_LIFETIME_READY"), []byte(strconv.Itoa(os.Getpid())), 0600); err != nil { os.Exit(2) }
-	if os.Getenv("FARAVAN_TRAY_LIFETIME_EXIT") == "1" { return }
+	if err := os.WriteFile(os.Getenv("SPAREKIN_TRAY_LIFETIME_READY"), []byte(strconv.Itoa(os.Getpid())), 0600); err != nil { os.Exit(2) }
+	if os.Getenv("SPAREKIN_TRAY_LIFETIME_EXIT") == "1" { return }
 	for { time.Sleep(time.Hour) }
 }
 
 func trayLifetimeTestCommand(ctx context.Context, ready string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestTrayLifetimeHelperProcess$")
-	cmd.Env = append(os.Environ(), "FARAVAN_TRAY_LIFETIME_HELPER=1", "FARAVAN_TRAY_LIFETIME_READY="+ready)
+	cmd.Env = append(os.Environ(), "SPAREKIN_TRAY_LIFETIME_HELPER=1", "SPAREKIN_TRAY_LIFETIME_READY="+ready)
 	return cmd
 }
 
@@ -216,7 +216,7 @@ func TestTrayLifetimeQuitStopsHelperButLeavesDetachedApp(t *testing.T) {
 	if !lifetime.Go(func(context.Context) {
 		_, err := RunHelperCommand(helperCtx, func(cmd *exec.Cmd) func() {
 			cmd.Env = trayLifetimeTestCommand(helperCtx, ready).Env
-			cmd.Env = append(cmd.Env, "FARAVAN_TRAY_LIFETIME_SPAWN=1", "FARAVAN_TRAY_LIFETIME_CHILD_READY="+childReady)
+			cmd.Env = append(cmd.Env, "SPAREKIN_TRAY_LIFETIME_SPAWN=1", "SPAREKIN_TRAY_LIFETIME_CHILD_READY="+childReady)
 			return prepareTrayLifetimeTestGroup(cmd)
 		}, os.Args[0], "-test.run=^TestTrayLifetimeHelperProcess$")
 		helperDone <- err
@@ -313,7 +313,7 @@ func TestTrayNotificationShowOutlivesRequestNotTray(t *testing.T) {
 }
 
 func TestTrayLifetimeProductionWiring(t *testing.T) {
-	source, err := os.ReadFile(filepath.Join("..", "..", "cmd", "faravan-tray", "main.go"))
+	source, err := os.ReadFile(filepath.Join("..", "..", "cmd", "sparekin-tray", "main.go"))
 	if err != nil { t.Fatal(err) }
 	main := string(source)
 	for _, want := range []string{"systray.Run(app.onReady, app.onExit)", "app.lifetime.Shutdown(2 * time.Second)", "faravantray.RunHelperCommand(ctx, prepareHelperProcess, name, args...)"} {
@@ -339,7 +339,7 @@ func TestTrayHelperCleansChildrenAfterParentExits(t *testing.T) {
 	start := time.Now()
 	_, err := RunHelperCommand(ctx, func(cmd *exec.Cmd) func() {
 		cmd.Env = trayLifetimeTestCommand(ctx, ready).Env
-		cmd.Env = append(cmd.Env, "FARAVAN_TRAY_LIFETIME_SPAWN=1", "FARAVAN_TRAY_LIFETIME_CHILD_READY="+childReady, "FARAVAN_TRAY_LIFETIME_EXIT=1")
+		cmd.Env = append(cmd.Env, "SPAREKIN_TRAY_LIFETIME_SPAWN=1", "SPAREKIN_TRAY_LIFETIME_CHILD_READY="+childReady, "SPAREKIN_TRAY_LIFETIME_EXIT=1")
 		return prepareTrayLifetimeTestGroup(cmd)
 	}, os.Args[0], "-test.run=^TestTrayLifetimeHelperProcess$")
 	if err != nil && !errors.Is(err, exec.ErrWaitDelay) { t.Fatal(err) }

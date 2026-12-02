@@ -46,7 +46,7 @@ test('malformed archives, traversal, links and special entries fail closed befor
 });
 
 test('plain folders omit noise; working trees preserve tracked generated source and omit untracked noise', async t => {
-  const root=await mkdtemp(join(tmpdir(),'faravan-filter-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-filter-'));t.after(()=>rm(root,{recursive:true,force:true}));
   for(const path of ['main.js','.env','.env.example','dist/committed.js','build/cache.js','node_modules/pkg/index.js']) {
     await mkdir(join(root,path,'..'),{recursive:true}); await writeFile(join(root,path),'fixture '+path);
   }
@@ -72,7 +72,7 @@ test('plain folders omit noise; working trees preserve tracked generated source 
 });
 
 test('working-tree paths cannot read through a symlinked parent directory', async t => {
-  const root=await mkdtemp(join(tmpdir(),'faravan-parent-link-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-parent-link-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const repo=join(root,'repo'),outside=join(root,'outside');
   await mkdir(join(repo,'config'),{recursive:true});await mkdir(outside);
   await writeFile(join(repo,'config/settings.js'),'source fixture');
@@ -89,7 +89,7 @@ test('credential basenames do not remove source directories with the same names'
 });
 
 test('repository packaging does not execute fsmonitor or clean filters while finding uncommitted work', async t => {
-  const root=await mkdtemp(join(tmpdir(),'faravan-git-commands-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-git-commands-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const git=(...args)=>execFileSync('git',['-C',root,...args],{stdio:'pipe'});
   git('init','-q');await writeFile(join(root,'main.js'),'safe');
   await writeFile(join(root,'.gitattributes'),'main.js filter=fixture\n');
@@ -106,7 +106,7 @@ test('repository packaging does not execute fsmonitor or clean filters while fin
 
 
 test('standard auth and private-key names never reach received bytes on any packaging path', async t => {
-  const root=await mkdtemp(join(tmpdir(),'faravan-auth-names-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-auth-names-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const blocked=['nested/.yarnrc.yml','nested/.YARNRC','auth/_NETRC','keys/server.PpK'];
   const templates=['.env.example','.env.sample','.env.template'];
   for(const path of [...blocked,...templates,'main.js']) {
@@ -127,7 +127,7 @@ test('standard auth and private-key names never reach received bytes on any pack
 
 
 test('metadata in actual archive bytes is rejected for working trees and removed committed folders', async t => {
-  const root=await mkdtemp(join(tmpdir(),'faravan-metadata-bytes-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'sparekin-metadata-bytes-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const paths=['vendor/fixture-meta/HEAD','vendor/fixture-meta/config','vendor/fixture-meta/objects/aa/'+'b'.repeat(38)];
   for(const path of [...paths,'main.js']) {
     await mkdir(join(root,path,'..'),{recursive:true});await writeFile(join(root,path),'INERT_METADATA_FIXTURE');

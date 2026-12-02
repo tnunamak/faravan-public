@@ -116,7 +116,7 @@ posixTest('coordinator wait expires without deleting a verified live owner', asy
   assert.equal(fs.readlinkSync(f.choosing), JSON.stringify(f.record));
 });
 test('coordinator executable awaits admission and reports stale-lock errors', () => {
-  const source = fs.readFileSync(new URL('../bin/faravan-coordinator', import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL('../bin/sparekin-coordinator', import.meta.url), 'utf8');
   assert.match(source, /await acquireCoordinatorProcessLockWait\(home\)/);
   assert.match(source, /\['coordinator_already_running', 'coordinator_stale_lock', 'host_not_wanted'\]/);
 });

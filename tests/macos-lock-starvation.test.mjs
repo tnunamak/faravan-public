@@ -20,10 +20,6 @@ import {appFixture,api} from './helpers/v1-app-fixture.mjs';
 const claude=getHarnessAdapter('claude-code-subscription'),codex=getHarnessAdapter('codex');
 import {acquireProcessLockSync} from '../lib/v1/lock.mjs';
 
-import {configHome} from '../lib/local-state.mjs';
-const fixtureAppHome = configHome();
-process.env.FARAVAN_HOME = fixtureAppHome;
-
 // Exercise real publication/cleanup/read locks with Darwin's subprocesses doubled.
 // No real sbx, model, process probe, installed profile or Mac is used.
 test('Darwin workspace publication and lending sweeps do not repeatedly block HTTP and deadlines on process probes', async t => {
@@ -194,4 +190,3 @@ test('idle lending and status polls add no Darwin identity spawns after initiali
     Object.defineProperty(process,'platform',descriptor);cp.execFileSync=exec;fs.symlinkSync=symlink;syncBuiltinESMExports();
   }
 });
-

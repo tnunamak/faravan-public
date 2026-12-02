@@ -42,9 +42,9 @@ for(const corruption of ['cleanup JSON','deadline fields','deadline status'])tes
   const {fileSbx,receiptBackend,receiptJob,writeCreateReceipt}=await import('./helpers/sandbox-receipt-fixture.mjs');
   const f=await appFixture(t),name='malformed-'+corruption.replaceAll(' ','-'),home=await f.home(name);
   const directory=join(home,'v1','sandbox-cleanup'),scratchRoot=join(f.root,name+'-scratch');
-  const previousScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT=scratchRoot;fs.mkdirSync(scratchRoot,{recursive:true});
-  t.after(()=>{if(previousScratch===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previousScratch;});
+  const previousScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT=scratchRoot;fs.mkdirSync(scratchRoot,{recursive:true});
+  t.after(()=>{if(previousScratch===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previousScratch;});
   let guardLaunches=0;
   const deadlines=createSandboxDeadlineManager({binary:'/fake/sbx',platform:'darwin',directory,clock,
     spawnGuard:()=>{guardLaunches++;throw Object.assign(Error(privateMarker+' guard unavailable'),{code:'EIO'});}});

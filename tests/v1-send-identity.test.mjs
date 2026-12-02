@@ -85,7 +85,7 @@ test('the uncertain-send message names the job and who acts, and never asks for 
 
 test('the operation route the command line, MCP and HTTP share: the uncertain answer names the job, and retries follow it',{timeout:120000},async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
-  const send=status=>api(owner.app,'/api/ops/jobs.submit',{method:'POST',headers:{'faravan-confirm':'yes'},status,
+  const send=status=>api(owner.app,'/api/ops/jobs.submit',{method:'POST',headers:{'sparekin-confirm':'yes'},status,
     body:{circle:circle.id,noSource:true,result:{kind:'message'},prompt:'Summarise the release notes'}});
   const previous=f.override;
   f.override=async context=>{if(context.req.method==='POST'&&context.route==='/jobs'){context.res.destroy();return true;}return previous(context);};

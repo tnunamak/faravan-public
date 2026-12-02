@@ -38,7 +38,7 @@ const collect = async iterable => { const out = []; for await (const item of ite
 
 // Members: 0 borrower, 1 and 3 lenders.
 async function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-offers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-offers-'));
   const requests = [], errors = [];
   let handler, store, now = start;
   const server = createServer((req, res) => {
@@ -78,7 +78,7 @@ async function fixture(t) {
       const proof = p.buildRequestProof({ circle, roster_epoch: epoch, method, target: origin + base + route, body: bytes,
         content_type: read ? '' : 'application/json', artifact_media_type: '', idempotency_key: key, created: now,
         nonce: randomBytes(24).toString('base64url') }, keys[index]);
-      return fetch(origin + base + route, { method, headers: { 'Faravan-Proof': proof,'Faravan-Client-Capabilities':'run_request_v1', ...headers,
+      return fetch(origin + base + route, { method, headers: { 'Sparekin-Proof': proof,'Sparekin-Client-Capabilities':'run_request_v1', ...headers,
         ...(read ? {} : { 'Content-Type': 'application/json', 'Content-Length': String(bytes.length), ...(key ? { 'Idempotency-Key': key } : {}) }) },
         ...(read ? {} : { body: bytes }) });
     },
@@ -145,13 +145,13 @@ test('job list and detail agree on comma-spaced client capabilities', async t =>
   const f=await fixture(t),digest=await f.publish(f.client(0));
   await f.client(1).declineJob(digest);
   for(const value of ['results_v1, decline_count_v1, run_request_v1','  decline_count_v1 , run_request_v1  ','unknown_v1, decline_count_v1, run_request_v1, invalid-token']){
-    const headers={'Faravan-Client-Capabilities':value};
+    const headers={'Sparekin-Client-Capabilities':value};
     const list=await (await f.raw(0,'GET','/jobs?limit=50',undefined,f.epoch,headers)).json();
     const detail=await (await f.raw(0,'GET','/jobs/'+digest.slice(7),undefined,f.epoch,headers)).json();
     assert.equal(list.items[0].declined_count,1,value);
     assert.equal(detail.declined_count,1,value);
   }
-  const unknown={'Faravan-Client-Capabilities':'unknown_v1, invalid-token'};
+  const unknown={'Sparekin-Client-Capabilities':'unknown_v1, invalid-token'};
   const unsupported=await (await f.raw(0,'GET','/jobs/'+digest.slice(7),undefined,f.epoch,unknown)).json();
   assert.equal(Object.hasOwn(unsupported,'declined_count'),false);
   const old=await (await f.raw(0,'GET','/jobs/'+digest.slice(7))).json();

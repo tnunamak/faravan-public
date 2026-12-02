@@ -45,20 +45,20 @@ export async function bounded(promise, label, timeout = 20000) {
 }
 export async function boundedFetch(url, options = {}) {
   assert.equal(new URL(url).hostname, '127.0.0.1', 'test traffic must remain on loopback');
-  const timeout = AbortSignal.timeout(Number(process.env.FARAVAN_TEST_FETCH_MS) || 30000); // a hang detector, not a speed test: this host is shared and often overloaded
+  const timeout = AbortSignal.timeout(Number(process.env.SPAREKIN_TEST_FETCH_MS) || 30000); // a hang detector, not a speed test: this host is shared and often overloaded
   return fetch(url, {...options, signal: options.signal ? AbortSignal.any([timeout, options.signal]) : timeout});
 }
 // A bare-token POST /api/jobs is an agent send, and the app refuses it with 428 until the person confirms
 // (confirmationPolicy in lib/v1/app.mjs). The fixture's caller is a confirmed HTTP client: it sends the
-// `Faravan-Confirm: yes` header that docs/agents.md documents for HTTP (scripts/bar-hosted-borrow.mjs does the same).
+// `Sparekin-Confirm: yes` header that docs/agents.md documents for HTTP (scripts/bar-hosted-borrow.mjs does the same).
 // The local web app is admitted differently, as the browser owner (cookie and same Origin, no token): a test that
 // models the web app or its composer sends with browserApi(), never with this header. A test that proves the
-// refusal passes `confirm:false`; an explicit `faravan-confirm` header always wins.
+// refusal passes `confirm:false`; an explicit `sparekin-confirm` header always wins.
 export async function api(app, path, {method = 'GET', body, token = app.token, headers = {}, status = 200, confirm = true} = {}) {
   const confirmsSend = confirm && method === 'POST' && path === '/api/jobs' && token !== null;
   const response = await boundedFetch(app.origin + path, {method,
-    headers: {...(token === null ? {} : {'x-faravan-session-token': token}),
-      ...(confirmsSend ? {'faravan-confirm':'yes'} : {}),
+    headers: {...(token === null ? {} : {'x-sparekin-session-token': token}),
+      ...(confirmsSend ? {'sparekin-confirm':'yes'} : {}),
       ...(body === undefined ? {} : {'content-type':'application/json'}), ...headers},
     ...(body === undefined ? {} : {body: JSON.stringify(body)})});
   // Read the option without duplicating the authentication-bearing parameter declaration.
@@ -72,7 +72,7 @@ export async function api(app, path, {method = 'GET', body, token = app.token, h
   return text ? JSON.parse(text) : null;
 }
 // The caller the local web app is: no token, the same Origin, the cookie its handoff link sets, and the
-// surface label ui/v1/src/api.mjs adds. It sends no `faravan-confirm` header. Returns api() bound to that principal.
+// surface label ui/v1/src/api.mjs adds. It sends no `sparekin-confirm` header. Returns api() bound to that principal.
 export async function browserApi(app) {
   const handoff = await boundedFetch(app.handoffUrl(), {redirect: 'manual'});
   await handoff.text();
@@ -82,7 +82,7 @@ export async function browserApi(app) {
 export function hostRequest(app, host) {
   return new Promise((resolve, reject) => {
     const request = httpRequest(app.origin + '/api/status',
-      {headers:{host, 'x-faravan-session-token':app.token}}, response => {
+      {headers:{host, 'x-sparekin-session-token':app.token}}, response => {
         response.resume();
         response.once('end', () => resolve(response.statusCode));
       });
@@ -119,8 +119,8 @@ export function syntheticBackend(root, options = {}) {
     async cloneGitSource(handle, source) {calls.push(['clone',source]);handle._execution.verified_commit=source.commit;},
     async start(handle, opts = {}) {
       // Source preparation has its own real-shell coverage; this backend has no cloned tree.
-      if(handle._sourcePreparation&&handle._entrypoint.includes('FARAVAN_GIT_SOURCE_OK')){handle._lastExecStdout='FARAVAN_GIT_SOURCE_OK\n';return;}
-      if(handle._sourcePreparation&&handle._entrypoint.includes('FARAVAN_WORKDIR_OK')){handle._lastExecStdout='FARAVAN_WORKDIR_OK\n';return;}
+      if(handle._sourcePreparation&&handle._entrypoint.includes('SPAREKIN_GIT_SOURCE_OK')){handle._lastExecStdout='SPAREKIN_GIT_SOURCE_OK\n';return;}
+      if(handle._sourcePreparation&&handle._entrypoint.includes('SPAREKIN_WORKDIR_OK')){handle._lastExecStdout='SPAREKIN_WORKDIR_OK\n';return;}
       if (await guestExec(handle, handle._entrypoint)) return;
       if (handle._entrypoint.startsWith('mkdir -p .wf-result')) {calls.push(['pack']);return;}
       if (handle._entrypoint === 'codex login status') {calls.push(['status']);return;}
@@ -199,7 +199,7 @@ export async function appFixture(t, options = {}) {
   f.networkTrace = networkTrace;
   const requestTimeMs = req => {
     try {
-      const created = JSON.parse(Buffer.from(req.headers['faravan-proof'], 'base64url')).payload.created;
+      const created = JSON.parse(Buffer.from(req.headers['sparekin-proof'], 'base64url')).payload.created;
       if (Number.isSafeInteger(created)) return created * 1000;
     } catch {}
     return Date.now();
@@ -219,7 +219,7 @@ export async function appFixture(t, options = {}) {
   f.override = async ({req, res, body, route, circleId}) => {
     // P22: a host profile a test can change (f.hostCapabilities); by default a current host.
     // This fake serves no /enrollments/reject route, so it does not advertise it.
-    if (route === '/capabilities') {json(res,{artifact_head:false,faravan:null,min_member:null,capabilities:HOST_CAPABILITIES.filter(c=>c!=='enrollment_reject_v1'),...f.hostCapabilities});return true;}
+    if (route === '/capabilities') {json(res,{artifact_head:false,sparekin:null,min_member:null,capabilities:HOST_CAPABILITIES.filter(c=>c!=='enrollment_reject_v1'),...f.hostCapabilities});return true;}
     if (route === '/heartbeat') {(f.heartbeats ??= []).push(body);json(res,{received_at:requestInstant(req),online_seconds:90});return true;}
     if(route==='/offers'){json(res,{items:[...f.jobs.values()].filter(v=>v.job.payload.circle===circleId&&v.state==='queued').map(v=>({...v,published_at:v.job.payload.created_at})),next_cursor:null,revision:f.jobs.size});return true;}
     if(req.method==='GET'&&/^\/jobs\/[0-9a-f]{64}\/watch$/.test(route)){
@@ -237,11 +237,11 @@ export async function appFixture(t, options = {}) {
     }
     const namedClaim=/^\/jobs\/(?:[0-9a-f]{64})\/claim$/.test(route);
     if (route === '/jobs/claim-next'||namedClaim) {
-      const signer = JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload.key_id;
+      const signer = JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload.key_id;
       const view = [...f.jobs.values()].find(view => view.job.payload.circle === circleId &&
         view.state === 'queued' && (!namedClaim||view.job_digest==='sha256:'+route.split('/')[2]) && !(body.exclude ?? []).includes(view.job_digest) &&
         p.canSatisfy(view.job.payload.requirements, body.advertisement,{job:view.job.payload}).ok);
-      if (!view) {if(namedClaim){res.writeHead(409,{'content-type':'application/problem+json'});res.end(JSON.stringify({type:'urn:faravan:problem:conflict',title:'conflict',code:'conflict',status:409,retryable:false,outcome:'not_applied'}));}else json(res,null);return true;}
+      if (!view) {if(namedClaim){res.writeHead(409,{'content-type':'application/problem+json'});res.end(JSON.stringify({type:'urn:federation:problem:conflict',title:'conflict',code:'conflict',status:409,retryable:false,outcome:'not_applied'}));}else json(res,null);return true;}
       const claimedAt = requestTimeMs(req);
       const attempt = {attempt_id:randomUUID(),job_digest:view.job_digest,generation:(view.current_attempt?.generation ?? 0)+1,holder:signer,
         state:'active',claimed_at:requestInstant(req),lease_expires_at:new Date(Math.floor(claimedAt/1000)*1000+120000).toISOString().replace('.000Z','Z'),
@@ -333,7 +333,7 @@ export async function appFixture(t, options = {}) {
       freshLending:extra.freshLending??options.freshLending??'off',shutdownProofMs:extra.shutdownProofMs,fetch:async (url,options) => {
         try {
           // The synthetic coordinator reads the sender's clock from this header (see v1-journey.mjs).
-          // Keep a plain object: test hooks read Faravan-Proof from it, and a Headers instance hides that name.
+          // Keep a plain object: test hooks read Sparekin-Proof from it, and a Headers instance hides that name.
           const headers = {...options?.headers,'x-test-device':name};
           const response = await boundedFetch(url,{...options,headers});
           let code;
@@ -425,7 +425,7 @@ export async function appFixture(t, options = {}) {
     let incumbentDown = false;
     const incumbent = {down() { incumbentDown = true; }, up() { incumbentDown = false; }};
     const server = createServer((req,res) => {
-      const proof = req.headers['faravan-proof'];
+      const proof = req.headers['sparekin-proof'];
       const record={route:req.url,method:req.method,device:proof?JSON.parse(Buffer.from(proof,'base64url')).payload.key_id:null};
       realRequests.push(record);
       if (incumbentDown) return void req.socket.destroy();
@@ -514,17 +514,17 @@ export async function twoFreshInstalls({root, hostHome = process.env.HOME, autom
     const directory = join(root,name);
     const installedRoot = installedRoots && await realpath(installedRoots[name]);
     const execPath = installedRoot ? join(installedRoot,'runtime/bin/node') : process.execPath;
-    const paths = {FARAVAN_HOME:join(directory,'faravan'), HOME:join(directory,'home'),
+    const paths = {SPAREKIN_HOME:join(directory,'faravan'), HOME:join(directory,'home'),
       CODEX_HOME:join(directory,'codex'), CLAUDE_CONFIG_DIR:join(directory,'claude')};
     for (const path of [...Object.values(paths),join(directory,'tmp')]) await mkdir(path,{recursive:true});
     initializeFixtureHome(paths.HOME);
     // Both installations run on this machine, so their circle address is the one local address the harness can name.
     // Under `test-sandbox --net none` that is loopback; the preload lets each app's host processes see it (lan-interfaces.mjs).
     const lanPreload = new URL('./lan-interfaces.mjs', import.meta.url).href;
-    const env = {...process.env,...paths,FARAVAN_TEST_HOME:paths.HOME,TMPDIR:join(directory,'tmp'),
-      FARAVAN_COORDINATOR_HOME:join(directory,'coordinator'),
-      FARAVAN_NO_BROWSER:'1',FARAVAN_NO_UPDATE:'1',DISPLAY:'',WAYLAND_DISPLAY:'',FARAVAN_TEST_LAN_ADDRESS:'127.0.0.1',
-      FARAVAN_TEST_AUTOMATIC_EVIDENCE:automaticEvidence?'1':'0',
+    const env = {...process.env,...paths,FEDERATION_TEST_HOME:paths.HOME,TMPDIR:join(directory,'tmp'),
+      SPAREKIN_COORDINATOR_HOME:join(directory,'coordinator'),
+      SPAREKIN_NO_BROWSER:'1',SPAREKIN_NO_UPDATE:'1',DISPLAY:'',WAYLAND_DISPLAY:'',SPAREKIN_TEST_LAN_ADDRESS:'127.0.0.1',
+      SPAREKIN_TEST_AUTOMATIC_EVIDENCE:automaticEvidence?'1':'0',
       NODE_OPTIONS:[process.env.NODE_OPTIONS,'--import='+lanPreload].filter(Boolean).join(' ')};
     let child, nextId=0;
     const pending = new Map();
@@ -562,8 +562,8 @@ export async function twoFreshInstalls({root, hostHome = process.env.HOME, autom
           // Run it inside the same bundled Node as the original coordinator.
           const source = 'import {stopFixtureCoordinator} from ' + JSON.stringify(import.meta.url) +
             ';await stopFixtureCoordinator(...process.argv.slice(1));';
-          await promisify(execFile)(execPath,['--input-type=module','-e',source,env.FARAVAN_COORDINATOR_HOME,installedRoot],{env,timeout:12000});
-        } else await stopFixtureCoordinator(env.FARAVAN_COORDINATOR_HOME);
+          await promisify(execFile)(execPath,['--input-type=module','-e',source,env.SPAREKIN_COORDINATOR_HOME,installedRoot],{env,timeout:12000});
+        } else await stopFixtureCoordinator(env.SPAREKIN_COORDINATOR_HOME);
       }
       actor.forcedCleanup=Boolean(gracefulError);
     }};

@@ -128,11 +128,11 @@ test('L131: Lend omits an absent provider five-hour window even if objective poi
 });
 
 test('guard meter lines are validated; guard usage normalizes to meter classes', () => {
-  const line = JSON.stringify({ type: 'faravan.meter', v: 1, at: new Date(T).toISOString(), model: 'gpt-6-luna', tokens: { input: 1000, cached_input: 600, output: 100, reasoning_output: 40 },
+  const line = JSON.stringify({ type: 'sparekin.meter', v: 1, at: new Date(T).toISOString(), model: 'gpt-6-luna', tokens: { input: 1000, cached_input: 600, output: 100, reasoning_output: 40 },
     windows: [{ window_id: 'codex:10080', window_minutes: 10080, used_pct: 33, resets_at: '2026-10-27T06:32:06.000Z' }, { window_id: 'BAD ID', window_minutes: 1, used_pct: 1 }] });
   const out = parseGuardMeterLine(line);
   assert.equal(out.readings.length, 1); assert.equal(out.readings[0].observed_at, T);
-  assert.equal(parseGuardMeterLine('{"type":"faravan.heartbeat"}'), null);
+  assert.equal(parseGuardMeterLine('{"type":"sparekin.heartbeat"}'), null);
   assert.deepEqual(normalizeGuardUsage('codex', out.tokens), { fresh_input: 400, cache_read: 600, cache_write_5m: 0, cache_write_1h: 0, output: 100, reasoning: 40 });
   assert.deepEqual(normalizeGuardUsage('claude', { input: 8, cached_input: 30879, cache_write: 1177, output: 128 }),
     { fresh_input: 8, cache_read: 30879, cache_write_5m: 0, cache_write_1h: 1177, output: 128, reasoning: 0 });

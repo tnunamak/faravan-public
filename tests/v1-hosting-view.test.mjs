@@ -12,7 +12,7 @@ const device = {keyId: 'me', listCircles: async () => [circle], rosterCache: () 
 const presence = async () => ({devices: [{device: 'me', last_poll_at: '2026-10-19T09:59:00Z'}, {device: 'a', last_poll_at: '2026-10-19T09:58:00Z', last_heartbeat_at: '2026-10-19T09:57:00Z'}, {device: 'b', last_poll_at: null, last_heartbeat_at: null}]});
 const NOW = () => Date.parse('2026-10-19T10:00:00Z');
 async function home(t, {config, status}) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-hosting-')); t.after(() => rm(dir, {recursive: true, force: true}));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-hosting-')); t.after(() => rm(dir, {recursive: true, force: true}));
   if (config) await writeFile(join(dir, 'host.json'), JSON.stringify({schema_version: 1, protocol_version: 1, port: 8787, collective_name: 'Weekend projects', status_path: join(dir, 'status.json'), circle_id: circle.id, ...config}));
   if (status) await writeFile(join(dir, 'status.json'), JSON.stringify({protocol_version: 1, pid: process.pid, port: 8787, status: 'public_listening', ...status}));
   return dir;

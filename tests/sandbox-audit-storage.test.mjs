@@ -9,7 +9,7 @@ import { lenderFixture, until } from './helpers/v1-lender-fixture.mjs';
 import { lendingBlockers } from '../lib/v1/blockers.mjs';
 import { createStoragePool, storageVolumes } from '../lib/sandbox-storage.mjs';
 import { JOB_DEFAULTS } from '../lib/v1/job-defaults.mjs';
-import { probeFaravanIdentity } from '../lib/executor.mjs';
+import { probeSparekinIdentity } from '../lib/executor.mjs';
 
 const GiB = 1024 ** 3;
 const diskAt = bytes => ({ free: async () => ({ free: bytes, volumes: [] }) });
@@ -48,29 +48,29 @@ test('R2: first setup qualifies guest disks once, while lending is available', a
     storage:{supported:async()=>true},
     lenderCapabilities:async()=>({available:true,guest_block_device_capacity:qualified,preflight:{ok:true,version:'0.49.2'}}),
     testWorkspace:async()=>{probes++;qualified=true;return {ok:true};},
-    prepare:async()=>({_lastExecStdout:'FARAVAN_INSTALLED=1\n{"loggedIn":true,"authMethod":"claude.ai"}\n'}),
+    prepare:async()=>({_lastExecStdout:'SPAREKIN_INSTALLED=1\n{"loggedIn":true,"authMethod":"claude.ai"}\n'}),
     start:async()=>{},destroy:async()=>({removed:true}),
   };
-  const report=await probeFaravanIdentity({harnessNames:['claude-code-subscription'],backendFactory:()=>backend,readDockerAccount:async()=>null});
+  const report=await probeSparekinIdentity({harnessNames:['claude-code-subscription'],backendFactory:()=>backend,readDockerAccount:async()=>null});
   assert.equal(probes,1);
   assert.equal(report.providers[0].signedIn,true);
 });
 
 test('R3: a Codex-only identity qualifies its guest disks with a Codex workspace', async t => {
   const home=await mkdtemp(join(tmpdir(),'wf-codex-qualify-'));
-  const oldHome=process.env.FARAVAN_SBX_HOME, oldScratch=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SBX_HOME=home; process.env.FARAVAN_SCRATCH_ROOT=home;
+  const oldHome=process.env.FARAVAN_SBX_HOME, oldScratch=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.FARAVAN_SBX_HOME=home; process.env.SPAREKIN_SCRATCH_ROOT=home;
   t.after(()=>{ if(oldHome===undefined) delete process.env.FARAVAN_SBX_HOME; else process.env.FARAVAN_SBX_HOME=oldHome;
-    if(oldScratch===undefined) delete process.env.FARAVAN_SCRATCH_ROOT; else process.env.FARAVAN_SCRATCH_ROOT=oldScratch; });
+    if(oldScratch===undefined) delete process.env.SPAREKIN_SCRATCH_ROOT; else process.env.SPAREKIN_SCRATCH_ROOT=oldScratch; });
   let qualified=false;
   const images=[], policy=createSbxPolicy({globalRules:[]});
   const runner=sbxRunner(policy,args=>({code:0,stdout:args[0]==='ls'?JSON.stringify(Object.keys(policy.state.sandboxes).map(name=>({name,status:'running'}))):
-    args[0]==='exec'?'FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n':''}),
+    args[0]==='exec'?'SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n':''}),
     {kitAllow:[],secretResult:{code:0,stdout:JSON.stringify({secrets:[{type:'service',name:'openai',scope:'global'}],custom_secrets:[],shadowed_services:[],env_only_count:0})}});
   const backend=new DockerSbxBackend({storage:{supported:async()=>true,available:async()=>qualified,reserve:async()=>{},release:async()=>{},verify:async()=>true,recordQualification:async value=>{qualified=value!==false;}},
     runCommand:async(args,options)=>{if(args[0]==='create') { images.push(args.at(-1)); policy.createSandbox(args[args.indexOf('--name')+1]); return {code:0,stdout:''}; } return runner.run(args,options);}});
   backend.lenderCapabilities=async()=>({available:true,guest_block_device_capacity:qualified,preflight:{ok:true,version:'0.49.2'}});
-  const report=await probeFaravanIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null});
+  const report=await probeSparekinIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null});
   assert.equal(qualified,true);
   assert.match(images[0],/^docker\.io\/sbx\/codex@sha256:[0-9a-f]{64}$/);
   assert.equal(report.providers[0].signedIn,true);

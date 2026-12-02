@@ -8,8 +8,8 @@ const [source,root,destination]=process.argv.slice(2).map(value=>resolve(value))
 const load=file=>import(pathToFileURL(join(source,file)));
 const {syntheticBackend}=await load('tests/helpers/v1-app-fixture.mjs');
 await mkdir(root,{recursive:true});
-for(const key of ['HOME','FARAVAN_HOME','FARAVAN_HOME','FARAVAN_DATA_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR','FARAVAN_COORDINATOR_HOME','FARAVAN_COORDINATOR_HOME'])process.env[key]=root;
-for(const key of ['FARAVAN_NO_BROWSER','FARAVAN_NO_BROWSER','FARAVAN_NO_AUTOSTART','FARAVAN_NO_AUTOSTART','FARAVAN_NO_UPDATE'])process.env[key]='1';
+for(const key of ['HOME','FARAVAN_HOME','SPAREKIN_HOME','FARAVAN_DATA_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR','FARAVAN_COORDINATOR_HOME','SPAREKIN_COORDINATOR_HOME'])process.env[key]=root;
+for(const key of ['FARAVAN_NO_BROWSER','SPAREKIN_NO_BROWSER','FARAVAN_NO_AUTOSTART','SPAREKIN_NO_AUTOSTART','SPAREKIN_NO_UPDATE'])process.env[key]='1';
 process.env.DISPLAY='';process.env.WAYLAND_DISPLAY='';
 const bin=join(root,'bin');await mkdir(bin,{recursive:true});
 for(const name of ['sbx','docker'])await writeFile(join(bin,name),'#!/bin/sh\necho "forbidden sandbox command" >&2\nexit 97\n',{mode:0o755});
@@ -31,7 +31,7 @@ const limits={dailyJobs:7,dailyMinutes:91,maxWallSeconds:1200,quotaReserve:35,id
   lendingPolicy:{strategy:'automatic',strategyParams:{perJobPct:9},protectionPosition:'share_more',warningPct:17,
     machineSlots:3,accountSlots:1,providerConsent:{claude:true,codex:true},accountPlans:{claude:'max20',codex:'pro'}}};
 try {
- const response=await fetch(app.origin+'/api/lending/limits',{method:'POST',headers:{'content-type':'application/json','x-faravan-session-token':app.token},body:JSON.stringify(limits)});
+ const response=await fetch(app.origin+'/api/lending/limits',{method:'POST',headers:{'content-type':'application/json','x-sparekin-session-token':app.token},body:JSON.stringify(limits)});
  if(!response.ok)throw Error(await response.text());
 }finally{await app.close();}
 const settings=JSON.parse(await readFile(join(home,'v1/app-settings.json'),'utf8'));

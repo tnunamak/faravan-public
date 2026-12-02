@@ -128,7 +128,7 @@ export function resendJobDialog({storage, jobCircle, job, prompt, sourceFolder, 
     children:<><p data-telemetry-private="jobs" class="ph-no-capture">Anything the earlier job did outside your code may have happened already: messages, uploads, deployments or other changes. A second run can repeat those effects.</p><p data-telemetry-private="jobs" class="ph-no-capture">Check the source and request before sending. The new job starts from the source you choose and needs fresh acceptance.</p>{(draft=>draft.sourceKind==='files'?<p data-telemetry-private="jobs" class="ph-no-capture">{RESELECT_FILES_LINE}</p>:draft.sourceUnknown?<p data-telemetry-private="jobs" class="ph-no-capture">{SOURCE_UNKNOWN_LINE}</p>:null)(newDraftFromJob(job,{path:sourceFolder}))}</>,
     onConfirm:() => {
       // Inspect again at confirmation: another tab may have saved work since this dialog opened.
-      const raw = storage.getItem('faravan-compose-draft:' + jobCircle);
+      const raw = storage.getItem('sparekin-compose-draft:' + jobCircle);
       const current = loadDraft(storage,jobCircle);
       if (raw) {
         let saved;
@@ -141,8 +141,8 @@ export function resendJobDialog({storage, jobCircle, job, prompt, sourceFolder, 
       }
       const next = resendResultDraft({current,job,prompt,sourceFolder});
       if (!saveDraft(storage,jobCircle,next)) throw new Error('This browser couldn’t save the new request. Keep this page open and try again.');
-      storage.setItem('faravan-compose-circle',jobCircle);
-      if (storage.getItem('faravan-compose-circle') !== jobCircle) throw new Error('The new request was saved, but this browser couldn’t select its circle. Open the composer and choose this circle before sending.');
+      storage.setItem('sparekin-compose-circle',jobCircle);
+      if (storage.getItem('sparekin-compose-circle') !== jobCircle) throw new Error('The new request was saved, but this browser couldn’t select its circle. Open the composer and choose this circle before sending.');
       navigate();
     }};
 }
@@ -239,7 +239,7 @@ export function JobsList({ vm, onFilter, query = '', onSearch }) {
 
 // Keep successful rows across route unmounts; each API instance owns its own session cache.
 const jobsCache = new WeakMap();
-const deletionNoticeKey = 'faravan-job-deleted';
+const deletionNoticeKey = 'sparekin-job-deleted';
 function takeDeletionNotice() {
   try { const text = sessionStorage.getItem(deletionNoticeKey) || ''; sessionStorage.removeItem(deletionNoticeKey); return text; } catch { return ''; }
 }
@@ -678,7 +678,7 @@ export function Job({id, requestedCircle, api, circle, circles, data, revision: 
     const next=prepared.draft;
     const stored=loadDraft(storage,jobCircle);
     if(stored.id!==next.id||stored.prompt!==request||stored.followup?.parentJob!==next.followup.parentJob)throw Object.assign(new Error('followup_storage'),{code:'followup_storage'});
-    storage.setItem('faravan-compose-circle',jobCircle);
+    storage.setItem('sparekin-compose-circle',jobCircle);
     location.hash='#/new';
   }
   async function deleteJob() {

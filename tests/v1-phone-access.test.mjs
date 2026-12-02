@@ -13,7 +13,7 @@ let network = {eth0: [{address: '127.0.0.1', family: 'IPv4', internal: false}]};
 const loopbackAsLan = () => network;
 
 async function scratch(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-phone-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-phone-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   return dir;
 }
@@ -32,7 +32,7 @@ async function phoneFixture(t, {tls = false, cards = [], answer} = {}) {
   if (tls) {
     const key = join(dir, 'key.pem'), cert = join(dir, 'cert.pem');
     execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-      '-subj', '/CN=faravan.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
+      '-subj', '/CN=sparekin.test', '-keyout', key, '-out', cert], {stdio: 'ignore'});
     settings = {...settings, certFile: cert, keyFile: key};
   }
   const status = await access.owner({method: 'POST', parts: ['settings'], input: settings, browserSession: true});
@@ -243,7 +243,7 @@ test('the device listener refuses other host names, foreign origins, origin-less
   assert.equal((await call(f.origin(), '/phone/api/pair/claim', {method: 'POST', body: {code}, originHeader: 'https://evil.example'})).status, 403);
   assert.equal((await call(f.origin(), '/phone/api/pair/claim', {method: 'POST', body: {code}, originHeader: null})).status, 403);
   const local = await f.sessions.create({kind: 'local', label: 'Browser'});
-  const name = 'faravan_phone_' + f.sessions.instance;
+  const name = 'sparekin_phone_' + f.sessions.instance;
   assert.equal((await call(f.origin(), '/phone/api/inbox', {cookie: name + '=' + local.secret})).status, 401, 'a local session is not a device session');
   const page = await call(f.origin(), '/pair');
   assert.equal(page.status, 200);
@@ -374,7 +374,7 @@ test('an HTTP claim keeps its confirmed metadata-only grant when HTTPS is enable
   assert.deepEqual(claim.json.scopes,['inbox:read']);
   await f.access.owner({method:'POST',parts:['pairing','confirm'],input:{id:started.pairing.id,confirmed:true},browserSession:true});
   const key=join(f.dir,'upgrade-key.pem'),cert=join(f.dir,'upgrade-cert.pem');
-  execFileSync('openssl',['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','1','-subj','/CN=faravan.test','-keyout',key,'-out',cert],{stdio:'ignore'});
+  execFileSync('openssl',['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','1','-subj','/CN=sparekin.test','-keyout',key,'-out',cert],{stdio:'ignore'});
   await f.access.owner({method:'POST',parts:['settings'],input:{enabled:true,address:'127.0.0.1',certFile:cert,keyFile:key},browserSession:true});
   assert.deepEqual(f.access.status().pairing.scopes,['inbox:read']);
   const collected=await call(f.origin(),'/phone/api/pair/status',{cookie:cookieOf(claim)});

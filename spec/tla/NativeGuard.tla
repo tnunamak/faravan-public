@@ -56,7 +56,7 @@ RequestStop == /\ x.decisionDue /\ x.stopRequestedAt = -1
 \* lender:735-736,758-761: delivery acknowledgement retains live exposure.
 StopDelivered == /\ x.stopRequestedAt # -1 /\ ~x.delivered
  /\ x' = [x EXCEPT !.delivered = TRUE, !.proven = Mode = "ack"]
-\* faravan-guard:355-410: group cessation, not leader exit or pipe closure.
+\* sparekin-guard:355-410: group cessation, not leader exit or pipe closure.
 ActualCessation == /\ x.running /\ x.delivered
  /\ x' = [x EXCEPT !.running = FALSE, !.actualCeasedAt = x.now, !.proven = TRUE]
 \* guard:138-161: forged low in-band output cannot refresh trusted evidence.
@@ -68,7 +68,7 @@ InbandMeter == /\ x.armed /\ ~x.forged /\ x.now > x.lastFreshAt
 Crash == /\ ~x.crashed /\ x.stopRequestedAt = -1
  /\ x' = [x EXCEPT !.crashed = TRUE, !.armed = FALSE, !.decisionDue = FALSE,
    !.crashAt = x.now]
-\* faravan-guard:189-204,396-402: assumed independent watchdog contract.
+\* sparekin-guard:189-204,396-402: assumed independent watchdog contract.
 \* The model does not prove OS process-tree containment or these bounds.
 Watchdog == /\ x.crashed /\ x.running
  /\ x' = [x EXCEPT !.running = FALSE, !.actualCeasedAt = x.now, !.proven = TRUE]

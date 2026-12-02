@@ -5,54 +5,54 @@
 #   packaging/macos/sign-notarize.sh path/to/Faravan.app [outdir]
 #
 # Identities come only from the environment:
-#   FARAVAN_MAC_SIGN_IDENTITY   "Developer ID Application: Name (TEAMID)", as `security find-identity` lists it
+#   SPAREKIN_MAC_SIGN_IDENTITY   "Developer ID Application: Name (TEAMID)", as `security find-identity` lists it
 #   one way to notarize, either
-#     FARAVAN_NOTARY_PROFILE    a keychain profile made once with `xcrun notarytool store-credentials`
-#     FARAVAN_NOTARY_KEY_PATH + FARAVAN_NOTARY_KEY_ID + FARAVAN_NOTARY_ISSUER   an App Store Connect API key
-# Or, for a preview with no Developer ID, set only FARAVAN_MAC_UNSIGNED_PREVIEW=1: every part gets an ad-hoc
+#     SPAREKIN_NOTARY_PROFILE    a keychain profile made once with `xcrun notarytool store-credentials`
+#     SPAREKIN_NOTARY_KEY_PATH + SPAREKIN_NOTARY_KEY_ID + SPAREKIN_NOTARY_ISSUER   an App Store Connect API key
+# Or, for a preview with no Developer ID, set only SPAREKIN_MAC_UNSIGNED_PREVIEW=1: every part gets an ad-hoc
 # signature, nothing is notarized, and the zip is named Faravan-unsigned-preview.zip. Setting both is refused,
 # so a signed release job can never fall back to an unsigned one.
-# Native thin previews may set FARAVAN_MAC_PREVIEW_ARCH=arm64 or x86_64. It is only valid with the explicit
+# Native thin previews may set SPAREKIN_MAC_PREVIEW_ARCH=arm64 or x86_64. It is only valid with the explicit
 # unsigned-preview mode. The default remains universal, and signed releases always require universal input.
-# Optional: FARAVAN_SIGN_DRY_RUN=1 prints each command and runs none (used by the tests, with stub tools).
+# Optional: SPAREKIN_SIGN_DRY_RUN=1 prints each command and runs none (used by the tests, with stub tools).
 # The script prints no secret: key paths and profile names only, never a key's contents.
 # Input: a universal bundle from build-universal.sh, or an explicit native preview leg. It is checked first and
 # must not be changed after signing.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="${1:?path to Faravan.app}"; out="${2:-$(dirname "$app")}"
-dry="${FARAVAN_SIGN_DRY_RUN:-}"
-preview="${FARAVAN_MAC_UNSIGNED_PREVIEW:-}"
-node="${FARAVAN_BUILD_NODE:-node}"
+dry="${SPAREKIN_SIGN_DRY_RUN:-}"
+preview="${SPAREKIN_MAC_UNSIGNED_PREVIEW:-}"
+node="${SPAREKIN_BUILD_NODE:-node}"
 preview_arch=universal
 
-if [ -n "${FARAVAN_MAC_PREVIEW_ARCH+x}" ]; then
+if [ -n "${SPAREKIN_MAC_PREVIEW_ARCH+x}" ]; then
   if [ -z "$preview" ]; then
-    echo "sign-notarize: FARAVAN_MAC_PREVIEW_ARCH is only valid for an unsigned preview (set FARAVAN_MAC_UNSIGNED_PREVIEW=1)." >&2
+    echo "sign-notarize: SPAREKIN_MAC_PREVIEW_ARCH is only valid for an unsigned preview (set SPAREKIN_MAC_UNSIGNED_PREVIEW=1)." >&2
     exit 2
   fi
-  preview_arch="$FARAVAN_MAC_PREVIEW_ARCH"
+  preview_arch="$SPAREKIN_MAC_PREVIEW_ARCH"
   case "$preview_arch" in
     arm64|x86_64|universal) ;;
-    *) echo "sign-notarize: FARAVAN_MAC_PREVIEW_ARCH must be arm64, x86_64, or universal." >&2; exit 2 ;;
+    *) echo "sign-notarize: SPAREKIN_MAC_PREVIEW_ARCH must be arm64, x86_64, or universal." >&2; exit 2 ;;
   esac
 fi
 
 if [ -n "$preview" ]; then
-  if [ -n "${FARAVAN_MAC_SIGN_IDENTITY:-}" ]; then
-    echo "sign-notarize: FARAVAN_MAC_UNSIGNED_PREVIEW and FARAVAN_MAC_SIGN_IDENTITY are both set. Choose one: a signed release never becomes an unsigned preview." >&2
+  if [ -n "${SPAREKIN_MAC_SIGN_IDENTITY:-}" ]; then
+    echo "sign-notarize: SPAREKIN_MAC_UNSIGNED_PREVIEW and SPAREKIN_MAC_SIGN_IDENTITY are both set. Choose one: a signed release never becomes an unsigned preview." >&2
     exit 2
   fi
 else
   missing=()
-  [ -n "${FARAVAN_MAC_SIGN_IDENTITY:-}" ] || missing+=(FARAVAN_MAC_SIGN_IDENTITY)
-  if [ -z "${FARAVAN_NOTARY_PROFILE:-}" ]; then
-    for v in FARAVAN_NOTARY_KEY_PATH FARAVAN_NOTARY_KEY_ID FARAVAN_NOTARY_ISSUER; do [ -n "${!v:-}" ] || missing+=("$v"); done
+  [ -n "${SPAREKIN_MAC_SIGN_IDENTITY:-}" ] || missing+=(SPAREKIN_MAC_SIGN_IDENTITY)
+  if [ -z "${SPAREKIN_NOTARY_PROFILE:-}" ]; then
+    for v in SPAREKIN_NOTARY_KEY_PATH SPAREKIN_NOTARY_KEY_ID SPAREKIN_NOTARY_ISSUER; do [ -n "${!v:-}" ] || missing+=("$v"); done
   fi
   if [ ${#missing[@]} -gt 0 ]; then
     echo "sign-notarize: missing ${missing[*]}. Signing is off until the product owner decides on an Apple Developer ID (T27)." >&2
-    echo "sign-notarize: for notarization set FARAVAN_NOTARY_PROFILE, or all of FARAVAN_NOTARY_KEY_PATH, _KEY_ID and _ISSUER." >&2
-    echo "sign-notarize: for an explicitly labelled unsigned preview set only FARAVAN_MAC_UNSIGNED_PREVIEW=1." >&2
+    echo "sign-notarize: for notarization set SPAREKIN_NOTARY_PROFILE, or all of SPAREKIN_NOTARY_KEY_PATH, _KEY_ID and _ISSUER." >&2
+    echo "sign-notarize: for an explicitly labelled unsigned preview set only SPAREKIN_MAC_UNSIGNED_PREVIEW=1." >&2
     exit 2
   fi
 fi
@@ -63,7 +63,7 @@ verify_arch=universal
 "$here/verify-app.sh" "$app" "$verify_arch" >/dev/null || { echo "sign-notarize: $app failed verify-app.sh; nothing was signed" >&2; exit 1; }
 
 run() { if [ -n "$dry" ]; then printf 'DRY-RUN:'; printf ' %q' "$@"; printf '\n'; else "$@"; fi; }
-if [ -n "$preview" ]; then identity=(--sign -); else identity=(--timestamp --sign "$FARAVAN_MAC_SIGN_IDENTITY"); fi
+if [ -n "$preview" ]; then identity=(--sign -); else identity=(--timestamp --sign "$SPAREKIN_MAC_SIGN_IDENTITY"); fi
 
 # Inside out: the runtime, the helper bundle, the tray, the CLI script, then the app (and its launcher).
 # --deep is not used to sign: it hides which parts were signed. Only Node gets the JIT entitlements.
@@ -82,8 +82,8 @@ fi
 
 zip="$out/$(basename "$app" .app)-notarize.zip"
 run ditto -c -k --keepParent "$app" "$zip"
-if [ -n "${FARAVAN_NOTARY_PROFILE:-}" ]; then creds=(--keychain-profile "$FARAVAN_NOTARY_PROFILE")
-else creds=(--key "$FARAVAN_NOTARY_KEY_PATH" --key-id "$FARAVAN_NOTARY_KEY_ID" --issuer "$FARAVAN_NOTARY_ISSUER"); fi
+if [ -n "${SPAREKIN_NOTARY_PROFILE:-}" ]; then creds=(--keychain-profile "$SPAREKIN_NOTARY_PROFILE")
+else creds=(--key "$SPAREKIN_NOTARY_KEY_PATH" --key-id "$SPAREKIN_NOTARY_KEY_ID" --issuer "$SPAREKIN_NOTARY_ISSUER"); fi
 if [ -n "$dry" ]; then
   run xcrun notarytool submit "$zip" "${creds[@]}" --wait --output-format json
 else

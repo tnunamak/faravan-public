@@ -29,14 +29,14 @@ export function soakProviders(directory, clock, physical = {failure:new Set(),ca
   const shortReset = () => START + HOUR + Math.max(0,Math.floor((clock.at-START-HOUR)/(5*HOUR))+1)*5*HOUR;
   const probe = createLendingProbe({ledger,now:() => clock.at,runGuest:async ({provider}) => {
     calls.push([clock.at,provider,!failure.has(provider)]);
-    if (failure.has(provider)) return {stdout:JSON.stringify({faravan_probe:1,status:503}),usage_seen_at:clock.at};
+    if (failure.has(provider)) return {stdout:JSON.stringify({sparekin_probe:1,status:503}),usage_seen_at:clock.at};
     const used = provider === 'codex' ? 87 : 14;
     const body = provider === 'claude' ? {
       seven_day:{utilization:used+extra[provider],resets_at:new Date(weeklyReset(provider)).toISOString()},
       five_hour:{utilization:14+extra[provider],resets_at:new Date(shortReset()).toISOString()},extra_usage:{is_enabled:false},
     } : {plan_type:'pro',spend_control:{reached:false},credits:{has_credits:false},rate_limit:{allowed:true,limit_reached:false,
       primary_window:{used_percent:used+extra[provider],limit_window_seconds:604800,reset_at:weeklyReset(provider)/1000}}};
-    return {stdout:JSON.stringify({faravan_probe:1,status:200,body,
+    return {stdout:JSON.stringify({sparekin_probe:1,status:200,body,
       identity:{status:200,account_sha256_16:identities[provider],email_sha256_16:identities[provider]},
       guest_auth:{loggedIn:true,authMethod:'claude.ai',apiProvider:'firstParty'}}),usage_seen_at:clock.at,
       executor:{backend_id:'soak',sbx_version:'test/1'},

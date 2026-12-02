@@ -18,14 +18,14 @@ import (
 // the same panic (exit status non-zero, the panic text on stderr), and the telemetry inbox must hold the one crash record
 // that was written before it died.
 func TestWorkerPanicIsRecordedAndStillCrashes(t *testing.T) {
-	if os.Getenv("FARAVAN_TRAY_PANIC_CHILD") == "1" {
-		childPanics(os.Getenv("FARAVAN_TRAY_PANIC_DIR"), false)
+	if os.Getenv("SPAREKIN_TRAY_PANIC_CHILD") == "1" {
+		childPanics(os.Getenv("SPAREKIN_TRAY_PANIC_DIR"), false)
 		return
 	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("DO_NOT_TRACK", "0")
 	t.Setenv("FARAVAN_NO_TELEMETRY", "0")
-	t.Setenv("FARAVAN_NO_TELEMETRY", "0")
+	t.Setenv("SPAREKIN_NO_TELEMETRY", "0")
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "policy.json"),
 		[]byte(`{"version":1,"level":"counts","region":null,"noticeShownAt":1,"decidedAt":1,"generation":1}`), 0o600); err != nil {
@@ -66,8 +66,8 @@ func TestWorkerPanicIsRecordedAndStillCrashes(t *testing.T) {
 // TestRecorderPanicDoesNotReplaceTheWorkerPanic: if the recorder itself fails, the process still dies of the worker's panic.
 // The recorder's failure must not become the panic that is re-raised.
 func TestRecorderPanicDoesNotReplaceTheWorkerPanic(t *testing.T) {
-	if os.Getenv("FARAVAN_TRAY_PANIC_CHILD") == "1" {
-		childPanics(os.Getenv("FARAVAN_TRAY_PANIC_DIR"), true)
+	if os.Getenv("SPAREKIN_TRAY_PANIC_CHILD") == "1" {
+		childPanics(os.Getenv("SPAREKIN_TRAY_PANIC_DIR"), true)
 		return
 	}
 	t.Setenv("HOME", t.TempDir())
@@ -88,7 +88,7 @@ func runPanicChild(t *testing.T, dir string, recorderFails bool) string {
 		name = "TestRecorderPanicDoesNotReplaceTheWorkerPanic"
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^"+name+"$")
-	cmd.Env = append(os.Environ(), "FARAVAN_TRAY_PANIC_CHILD=1", "FARAVAN_TRAY_PANIC_DIR="+dir)
+	cmd.Env = append(os.Environ(), "SPAREKIN_TRAY_PANIC_CHILD=1", "SPAREKIN_TRAY_PANIC_DIR="+dir)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	err := cmd.Run()

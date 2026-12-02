@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 import { lendPageVM } from '../ui/v1/src/view-models.mjs';
 
-const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
-const env = home => ({...process.env, FARAVAN_HOME:home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_NO_BROWSER:'1'});
+const BIN = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
+const env = home => ({...process.env, SPAREKIN_HOME:home, SPAREKIN_NO_AUTOSTART:'1', SPAREKIN_NO_BROWSER:'1'});
 
 async function run(home, args) {
   const child = spawn(process.execPath, [BIN, ...args], {env:env(home), stdio:['ignore','pipe','pipe']});

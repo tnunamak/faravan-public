@@ -21,7 +21,7 @@ test('live and stored app transcripts preserve safe lines and withhold oversized
     if(emitted)raw=handle._lastExecStdout=normal+image+handle._lastExecStdout;
   };
   const {owner,lender,circle}=await f.connect({backend});
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task',harness:'codex'}});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
@@ -35,9 +35,9 @@ test('live and stored app transcripts preserve safe lines and withhold oversized
     const view=await api(app,route),lines=view.text.trimEnd().split('\n');
     assert.equal(view.live,live);
     assert.equal(lines.length,33);
-    assert.equal(JSON.parse(lines[32]).type,'faravan.continuation');
+    assert.equal(JSON.parse(lines[32]).type,'sparekin.continuation');
     assert.equal(JSON.parse(lines[32]).handoff.trust,'untrusted');
-    assert.equal(JSON.parse(lines[31]).type,'faravan.job_context');
+    assert.equal(JSON.parse(lines[31]).type,'sparekin.job_context');
     assert.equal(JSON.parse(lines[31]).job_framing_version,1);
     assert.equal(view.text.slice(0,normal.length),normal);
     assert.deepEqual(JSON.parse(lines[29]).message.content[0].content[0],{type:'image',omitted:true,media_type:'image/png',bytes:data.length});
@@ -49,11 +49,11 @@ test('live and stored app transcripts preserve safe lines and withhold oversized
   assert.equal(signed.subarray(0,Buffer.byteLength(normal)).toString(),normal,'safe native records stay unchanged');
   const [context,handoff]=signed.toString().trim().split('\n').slice(-2).map(line=>JSON.parse(line));
   assert.equal(handoff.handoff.scan.status,'passed','only bounded selected context is scanned; omitted media is not context');
-  assert.equal(handoff.type,'faravan.continuation');
+  assert.equal(handoff.type,'sparekin.continuation');
   assert.equal(handoff.binding.job_digest,jobDigest);
   assert.equal(handoff.binding.circle,circle.id);
   assert.equal(typeof handoff.signature,'string');
-  assert.equal(context.type,'faravan.job_context');
+  assert.equal(context.type,'sparekin.job_context');
   assert.equal(context.job_framing_version,1);
   assert.ok(context.workspace_path.endsWith('/repo'));
 });

@@ -36,7 +36,7 @@ func TestQuitConnectionRetainsLiveConfirmationAndShutdown(t *testing.T) {
 	asked, calls := 0, 0
 	client := AppClient{HTTPClient: appHTTP(t, func(r *http.Request) string {
 		calls++
-		if r.URL.Path != "/api/shutdown" || r.Method != "POST" || r.Header.Get("X-Faravan-Session-Token") != info.Token { t.Fatal("wrong shutdown route") }
+		if r.URL.Path != "/api/shutdown" || r.Method != "POST" || r.Header.Get("X-Sparekin-Session-Token") != info.Token { t.Fatal("wrong shutdown route") }
 		return `{}`
 	})}
 	flow := QuitFlow{Env: QuitEnv{Client: client, Alive: func(int) bool { return false }}, Status: func(context.Context) (AppStatus, error) { return status, nil }, Ask: func(QuitPrompt) (QuitChoice, error) { asked++; return QuitCancel, nil }}

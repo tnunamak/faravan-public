@@ -79,7 +79,7 @@ test('missing git in the sandbox falls back to the tree candidate', { timeout: 2
   f.artifacts.set(sourceOf(bytes).artifact.digest, bytes);
   const start = f.backend.start;
   f.backend.start = async (handle, opts) => {
-    if (handle._entrypoint.startsWith(': faravan-git-base')) { handle._lastExecStdout = 'FARAVAN_NOGIT=git_unavailable\n'; return; }
+    if (handle._entrypoint.startsWith(': sparekin-git-base')) { handle._lastExecStdout = 'SPAREKIN_NOGIT=git_unavailable\n'; return; }
     return start(handle, opts);
   };
   launch(f); await until(() => finished(f), 'finished'); await f.stop();
@@ -110,13 +110,13 @@ test('an agent that changes nothing produces an empty, valid diff', { timeout: 2
   assert.equal(f.result.payload.candidate.bytes, 0);
 });
 
-test('gitignored faravan-output is returned as added files without collecting other ignored files', { timeout: 20000 }, async t => {
+test('gitignored sparekin-output is returned as added files without collecting other ignored files', { timeout: 20000 }, async t => {
   const repo = await makeRepo({ 'README.md':'hello\n', '.gitignore':'*\n!README.md\n!.gitignore\n' });
   t.after(() => rm(repo.dir, { recursive:true, force:true }));
   const bytes = gitArchive(repo.dir);
   const f = await lenderFixture(t, { mutateJob:job => {job.source=sourceOf(bytes);}, agent:async dir => {
-    await mkdir(join(dir,'faravan-output'),{recursive:true});
-    await writeFile(join(dir,'faravan-output/render.png'),Buffer.from([137,80,78,71,0,1,2]));
+    await mkdir(join(dir,'sparekin-output'),{recursive:true});
+    await writeFile(join(dir,'sparekin-output/render.png'),Buffer.from([137,80,78,71,0,1,2]));
     await writeFile(join(dir,'ignored-secret.txt'),'do not collect\n');
   }});
   f.artifacts.set(sourceOf(bytes).artifact.digest,bytes);
@@ -124,16 +124,16 @@ test('gitignored faravan-output is returned as added files without collecting ot
   const {candidate,receipt}=f.result.payload;
   const patch=f.artifacts.get(candidate.digest);
   assert.match(patch.toString(), /new file mode 100644/);
-  assert.match(patch.toString(), /faravan-output\/render.png/);
+  assert.match(patch.toString(), /sparekin-output\/render.png/);
   assert.doesNotMatch(patch.toString(), /ignored-secret/);
   assert.deepEqual(receipt.diffstat,{files:1,insertions:0,deletions:0});
   const transcript=f.artifacts.get(f.result.payload.transcript.digest).toString();
-  const context=transcript.split('\n').filter(Boolean).map(line=>JSON.parse(line)).find(event=>event.type==='faravan.job_context');
-  assert.ok(f.events.some(event=>event.status==='transcript'&&event.chunk?.includes('faravan.job_context')),'the local live transcript receives the same metadata');
-  assert.equal(context.type,'faravan.job_context');
+  const context=transcript.split('\n').filter(Boolean).map(line=>JSON.parse(line)).find(event=>event.type==='sparekin.job_context');
+  assert.ok(f.events.some(event=>event.status==='transcript'&&event.chunk?.includes('sparekin.job_context')),'the local live transcript receives the same metadata');
+  assert.equal(context.type,'sparekin.job_context');
   assert.equal(context.job_framing_version,1);
   assert.equal(context.workspace_path,'/workspace');
-  assert.doesNotMatch(JSON.stringify(context),/faravan-lender|\/home\/|\/tmp\//,'framing contains no private scratch prefix');
+  assert.doesNotMatch(JSON.stringify(context),/sparekin-lender|\/home\/|\/tmp\//,'framing contains no private scratch prefix');
   assert.equal(receipt.job_framing_version,undefined,'v1 receipt remains readable by older validators');
   execFileSync('git',['apply','--check','-'],{cwd:repo.dir,input:patch});
 });
@@ -154,35 +154,35 @@ test('every signed result transcript carries a scanned summary-only continuation
  const f=await lenderFixture(t,{stdout:JSON.stringify({type:'result',result:'Updated greeting; no further steps.'})+'\n'});
  launch(f);await until(()=>finished(f),'finished');await f.stop();
  const text=Buffer.from(f.artifacts.get(f.result.payload.transcript.digest)).toString('utf8');
- const record=text.trim().split('\n').map(line=>JSON.parse(line)).find(record=>record.type==='faravan.continuation');
+ const record=text.trim().split('\n').map(line=>JSON.parse(line)).find(record=>record.type==='sparekin.continuation');
  assert.ok(record,'signed transcript must contain the handoff');
  assert.equal(record.handoff.trust,'untrusted');assert.equal(record.handoff.mode,'summary');
  assert.equal(record.handoff.scan.status,'passed');assert.match(record.handoff.agent_claims,/Updated greeting/);
 });
 
 test('lender known values never enter the signed handoff, even without a token-shaped format', {timeout:20000},async t=>{
- const name='FARAVAN_CONTINUATION_TEST_TOKEN',previous=process.env[name];
+ const name='SPAREKIN_CONTINUATION_TEST_TOKEN',previous=process.env[name];
  process.env[name]='obscure-known-lender-value-42';t.after(()=>{if(previous===undefined)delete process.env[name];else process.env[name]=previous;});
  const f=await lenderFixture(t,{stdout:JSON.stringify({type:'result',result:'found obscure-known-lender-value-42'})+'\n'});
  launch(f);await until(()=>finished(f),'finished');await f.stop();
  const text=Buffer.from(f.artifacts.get(f.result.payload.transcript.digest)).toString('utf8');
- const record=text.trim().split('\n').map(line=>JSON.parse(line)).find(record=>record.type==='faravan.continuation');
+ const record=text.trim().split('\n').map(line=>JSON.parse(line)).find(record=>record.type==='sparekin.continuation');
  assert.equal(record.handoff.scan.status,'withheld');assert.doesNotMatch(JSON.stringify(record),/obscure-known-lender-value-42/);
 });
 
 test('public transcript normalizes saved project paths before live events and signing',{timeout:20000},async t=>{
   let privateRoot;
   const options={agent:async dir=>{
-    privateRoot=dir;await mkdir(join(dir,'repo/faravan-output'),{recursive:true});await writeFile(join(dir,'repo/faravan-output/report.txt'),'result');
+    privateRoot=dir;await mkdir(join(dir,'repo/sparekin-output'),{recursive:true});await writeFile(join(dir,'repo/sparekin-output/report.txt'),'result');
     options.stdout=JSON.stringify({type:'turn.completed',usage:{input_tokens:1,output_tokens:1}})+'\n'+
-      JSON.stringify({type:'assistant',message:{content:[{type:'text',text:'Saved '+dir+'/repo/faravan-output/report.txt'}]}})+'\n';
+      JSON.stringify({type:'assistant',message:{content:[{type:'text',text:'Saved '+dir+'/repo/sparekin-output/report.txt'}]}})+'\n';
   }};
   const f=await lenderFixture(t,options);launch(f);await until(()=>finished(f),'finished');await f.stop();
   const transcript=f.artifacts.get(f.result.payload.transcript.digest).toString();
   assert.equal(transcript.includes(privateRoot),false,'private prefix never enters the signed transcript');
   assert.equal(f.events.filter(e=>e.status==='transcript').map(e=>e.chunk).join('').includes(privateRoot),false,'live output is normalized too');
   const events=transcript.split('\n').filter(Boolean).map(line=>JSON.parse(line));
-  const context=events.find(e=>e.type==='faravan.job_context'),summary=events.find(e=>e.type==='assistant').message.content[0].text;
+  const context=events.find(e=>e.type==='sparekin.job_context'),summary=events.find(e=>e.type==='assistant').message.content[0].text;
   const {jobOutputWarningVM}=await import('../ui/v1/src/view-models.mjs');
   assert.equal(jobOutputWarningVM(summary,context.workspace_path),'','returned project files never get an outside-project warning');
 });

@@ -143,7 +143,7 @@ for (const [label, stderr, expected] of [
   const {execFile} = await import('node:child_process');
   const {promisify} = await import('node:util');
   const {createRequire} = await import('node:module');
-  const {preflightHumanLines} = createRequire(import.meta.url)('../bin/faravan');
+  const {preflightHumanLines} = createRequire(import.meta.url)('../bin/sparekin');
   const {blockersFor} = await import('../ui/v1/src/view-models.mjs');
   const f = await appFixture(t), stub = conflictingDockerEvidence();
   const fakeSbx = join(f.root, 'sbx');
@@ -178,7 +178,7 @@ for (const [label, stderr, expected] of [
   const status = await api(app, '/api/status'), agents = await api(app, '/api/agents');
   const ui = blockersFor({status, readiness, agents});
   const doctorLine = preflightHumanLines(doctor).find(line=>line.includes('docker_login:'));
-  await api(owner.app, '/api/jobs', {method:'POST', headers:{'faravan-confirm':'yes'}, body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
+  await api(owner.app, '/api/jobs', {method:'POST', headers:{'sparekin-confirm':'yes'}, body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
   await new Promise(resolve=>setTimeout(resolve,900));
   const approvals = await api(app, '/api/approvals');
   console.log(JSON.stringify({label,claims:approvals.length,can_lend:blockers.can_lend,blockers:blockers.blockers,readiness:readiness.checks.find(c=>c.name==='docker_login'),doctor:doctorLine,ui:ui.items.filter(c=>c.key.startsWith('docker'))}));
@@ -231,7 +231,7 @@ test('a healthy machine whose listing no create has confirmed yet still claims i
   assert.equal(login.ok, true);
   assert.equal(login.signinVerified, false, 'the listing is working but no create has confirmed it');
   assert.notEqual(login.createAccepted, true);
-  await api(owner.app, '/api/jobs', {method:'POST', headers:{'faravan-confirm':'yes'}, body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
+  await api(owner.app, '/api/jobs', {method:'POST', headers:{'sparekin-confirm':'yes'}, body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
   await waitFor(async () => (await api(app, '/api/approvals'))[0], 'a healthy lender claims without a manual step or a confirmed create');
 });
 

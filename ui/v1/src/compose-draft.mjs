@@ -30,10 +30,10 @@ const requestState = saved => ({
 // The composer's draft lives on this computer (EXPERIENCE M7, R3-05): the text, the folder and the choices are kept
 // until the job is sent, and one draft carries one idempotency key. A definite refusal starts a new send identity;
 // an uncertain outcome and an explicit Send anyway response keep the original identity.
-const PREFIX = 'faravan-compose-draft:';
+const PREFIX = 'sparekin-compose-draft:';
 export const COMPOSE_DRAFT_PREFIX = PREFIX;
-const FOLDER = 'faravan-compose-folder';
-const SOURCE = 'faravan-compose-source';
+const FOLDER = 'sparekin-compose-folder';
+const SOURCE = 'sparekin-compose-source';
 export const newDraftId = () => (globalThis.crypto?.randomUUID?.() ?? 'd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12)).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
 const fresh = (folder = '') => ({id: newDraftId(), prompt: '', path: folder, sourceKind:'folder', workingDirectory:'', gitUrl:'', gitCommit:'', gitBranch:'', files:[], zip:null, includeUncommitted: false, agent: '', model: '', effort: '', verifyCmd: '', verifyEdited: false, sending: false, uncertainSince: null, retryNotBefore: null, sendAnyway: false, agentRefusal: null});
 const read = (storage, key) => { try { return storage?.getItem(key) ?? null; } catch { return null; } };
@@ -206,8 +206,8 @@ export function handoffHomeDraft(storage, circle, prompt, {replace=false, keep=f
     // Opening the earlier draft keeps Home's new text on this computer; Home puts it back in its box.
     if (keep && prompt.trim() && !keepHomeText(storage,prompt)) return {state:'preserve'};
     // Establish the route binding before touching the draft; any error leaves Home text visible.
-    storage.setItem('faravan-compose-circle',circle);
-    if (storage.getItem('faravan-compose-circle')!==circle) return {state:'failed'};
+    storage.setItem('sparekin-compose-circle',circle);
+    if (storage.getItem('sparekin-compose-circle')!==circle) return {state:'failed'};
     if (!keep && prompt.trim() && !same) {
       // Validate default reads too: loadDraft intentionally swallows errors for background use.
       storage.getItem(FOLDER); storage.getItem(SOURCE);

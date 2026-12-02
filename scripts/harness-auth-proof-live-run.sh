@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Owner-run privileged/live proof of the six-column auth matrix for a Faravan
 # v0 harness, per the auth-model-tightening correction (2026-07-20). Supersedes
-# scripts/faravan-auth-proof-live-run.sh, which treated auth as one solved
+# scripts/federation-auth-proof-live-run.sh, which treated auth as one solved
 # case (a single Docker-native-OAuth proof shared by Codex and Claude, with no
 # distinction between "token extractable" and "subscription usable
 # indefinitely", and no third custom-harness extensibility proof).

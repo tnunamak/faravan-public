@@ -25,7 +25,7 @@ test('Pause holds open modern offers without hiding them on Resume or restart',{
  const restarted=await f.start('lender');
  // Resume answers within one second: 200 when the start finished, or 202 resume_pending (saved) when the disk is slow.
  // Both are the same intent, so wait for lending to be on rather than for one answer.
- const answered=await fetch(restarted.app.origin+'/api/lending/resume',{method:'POST',headers:{'x-faravan-session-token':restarted.app.token,'content-type':'application/json'},body:JSON.stringify({circle:circle.id})});
+ const answered=await fetch(restarted.app.origin+'/api/lending/resume',{method:'POST',headers:{'x-sparekin-session-token':restarted.app.token,'content-type':'application/json'},body:JSON.stringify({circle:circle.id})});
  assert.ok([200,202].includes(answered.status),'resume answered '+answered.status);
  const body=await answered.json();
  if(answered.status===202) {

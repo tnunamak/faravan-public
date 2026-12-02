@@ -11,7 +11,7 @@ test('a deleted job stays hidden until the list stops naming it', () => {
   assert.equal(isJobDeleted(other, D), false, 'another api object (another sign-in) sees nothing');
 });
 test('an apply response becomes the applied record the page reads', () => {
-  assert.deepEqual(appliedFrom({status: 'applied', branch: 'faravan/x', repo: '/work/site'}), {branch: 'faravan/x', repo: '/work/site'});
+  assert.deepEqual(appliedFrom({status: 'applied', branch: 'sparekin/x', repo: '/work/site'}), {branch: 'sparekin/x', repo: '/work/site'});
   assert.deepEqual(appliedFrom({branch: 'b', repo: '/r', commit: 'abc', at: '2026-10-21T00:00:00Z', status: 'applied'}), {branch: 'b', repo: '/r', commit: 'abc', at: '2026-10-21T00:00:00Z'});
   assert.equal(appliedFrom({status: 'applied'}), null);
   assert.equal(appliedFrom(null), null);

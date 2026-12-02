@@ -39,7 +39,7 @@ test('an unchanged designated member installs an accepted newer roster and keeps
     created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},
     owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey)};
   const install=await fetch(circle.origin+'/v1/circles/'+circle.id+'/roster',{method:'PUT',
-    headers:{'content-type':'application/json','faravan-proof':installProof.proof},body:p.canonicalize(roster)});
+    headers:{'content-type':'application/json','sparekin-proof':installProof.proof},body:p.canonicalize(roster)});
   if(install.status!==200)console.log('INSTALL-BODY',install.status,await install.text());
   assert.equal(install.status,200,'the owner-signed roster installs through the existing route');
   await owner.app.device.rosterCache(circle.id).set({current:roster,history:[],
@@ -55,7 +55,7 @@ test('an unchanged designated member installs an accepted newer roster and keeps
   const submissions=[], acceptedBeforeDrop=[];
   lender.app.memberListener.server.prependListener('request',(req,res)=>{
     if(req.method!=='POST'||!req.url.endsWith('/jobs'))return;
-    const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload;
+    const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload;
     submissions.push({digest:proof.body_digest,key:req.headers['idempotency-key']});
     if(!dropReplies)return;
     const end=res.end.bind(res);
@@ -106,7 +106,7 @@ test('an unchanged designated member installs an accepted newer roster and keeps
     created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},
     owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey);
   const published=await fetch(originalOrigin,{method:'PUT',
-    headers:{'content-type':'application/json','faravan-proof':nextProof},body});
+    headers:{'content-type':'application/json','sparekin-proof':nextProof},body});
   assert.equal(published.status,200,'the incumbent has already accepted the valid newer signed roster');
   await owner.app.device.refreshRoster(circle.id);
   await lender.app.device.refreshRoster(circle.id);
@@ -117,7 +117,7 @@ test('an unchanged designated member installs an accepted newer roster and keeps
   const staleProof=p.buildRequestProof({circle:circle.id,roster_epoch:roster.payload.epoch,method:'GET',
     target,body:Buffer.alloc(0),created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},
     owner.app.device.deviceKey.privateKey??owner.app.device.deviceKey);
-  const oldRead=await fetch(target,{headers:{'faravan-proof':staleProof}});
+  const oldRead=await fetch(target,{headers:{'sparekin-proof':staleProof}});
   await oldRead.text();
   assert.ok(oldRead.status >= 400,'an old-epoch request cannot read the retained job');
 

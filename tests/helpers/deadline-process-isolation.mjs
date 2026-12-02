@@ -4,7 +4,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join,delimiter} from 'node:path';
 import {SANDBOX_GUARD_BUILD_ID} from '../../lib/sandbox-deadline.mjs';
-const directory=join(process.env.FARAVAN_TEST_HOME,'.deadline-process-shims');
+const directory=join(process.env.FEDERATION_TEST_HOME,'.deadline-process-shims');
 mkdirSync(directory,{recursive:true});
 const control=`#!${process.execPath}
 import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';

@@ -25,7 +25,7 @@ async function fixture(t) {
   for (const name of ['bundle-node.sh', 'bundle-guest-runtime.sh']) await script(join(root, 'packaging', name), 'exit 0\n');
   await writeFile(join(root, 'packaging/check-staged-runtime.mjs'), '// Synthetic runtime check only.\n');
   await script(join(mac, 'build-notify-helper.sh'), 'mkdir -p "$1/Contents"\n');
-  await script(join(mac, 'verify-app.sh'), '[ -f "$1/Contents/Info.plist" ]\n[ -x "$1/Contents/MacOS/faravan-launch" ]\nif [ "${FAIL_VERIFY:-}" = 1 ]; then exit 43; fi\n');
+  await script(join(mac, 'verify-app.sh'), '[ -f "$1/Contents/Info.plist" ]\n[ -x "$1/Contents/MacOS/sparekin-launch" ]\nif [ "${FAIL_VERIFY:-}" = 1 ]; then exit 43; fi\n');
   await script(join(bin, 'uname'), 'echo arm64\n');
   const compiler = 'while [ "$#" -gt 0 ]; do if [ "$1" = -o ]; then shift; mkdir -p "$(dirname "$1")"; printf "#!/bin/sh\\nexit 0\\n" > "$1"; chmod +x "$1"; exit 0; fi; shift; done\nexit 1\n';
   for (const name of ['go', 'swiftc', 'clang', 'iconutil']) await script(join(bin, name), compiler);
@@ -36,8 +36,8 @@ async function fixture(t) {
     // Deliberate exported-source identity; no ambient source metadata.
     PACKAGE_SOURCE_SHA: 'c'.repeat(40),
     TMPDIR: root,
-    FARAVAN_NODE_BIN: process.execPath,
-    FARAVAN_BUILD_NODE: process.execPath,
+    SPAREKIN_NODE_BIN: process.execPath,
+    SPAREKIN_BUILD_NODE: process.execPath,
     FINAL_APP: join(out, 'Faravan.app'),
   };
   const run = extra => spawnSync('/bin/bash', [join(mac, 'build-app.sh'), out], { env: { ...env, ...extra }, encoding: 'utf8', timeout: 15000 });
@@ -63,13 +63,13 @@ test('successful install stages a complete bundle and replaces only after verifi
   const f = await fixture(t); await previous(f.out);
   const r = f.run({});
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(await readFile(join(f.out, 'Faravan.app/Contents/Resources/faravan/identity'), 'utf8'), 'new artifact');
+  assert.equal(await readFile(join(f.out, 'Faravan.app/Contents/Resources/sparekin/identity'), 'utf8'), 'new artifact');
   const plist = await readFile(join(f.out, 'Faravan.app/Contents/Info.plist'), 'utf8');
-  assert.match(plist, /<key>CFBundleExecutable<\/key><string>faravan-launch<\/string>/);
-  assert.match(plist, /<key>CFBundleIdentifier<\/key><string>com.faravan.app<\/string>/);
+  assert.match(plist, /<key>CFBundleExecutable<\/key><string>sparekin-launch<\/string>/);
+  assert.match(plist, /<key>CFBundleIdentifier<\/key><string>com.sparekin.app<\/string>/);
   assert.doesNotMatch(plist, /@@/);
-  assert.equal(JSON.parse(await readFile(join(f.out, 'Faravan.app/Contents/Resources/faravan/channel.json'), 'utf8')).id, 'stable');
-  assert.deepEqual(JSON.parse(await readFile(join(f.out, 'Faravan.app/Contents/Resources/faravan/installed-source.json'), 'utf8')),
+  assert.equal(JSON.parse(await readFile(join(f.out, 'Faravan.app/Contents/Resources/sparekin/channel.json'), 'utf8')).id, 'stable');
+  assert.deepEqual(JSON.parse(await readFile(join(f.out, 'Faravan.app/Contents/Resources/sparekin/installed-source.json'), 'utf8')),
     { schemaVersion: 1, sourceSha: 'c'.repeat(40), version: '0.1.0' });
   await clean(f.out);
 });
@@ -89,6 +89,6 @@ test('first build failure leaves no partial Applications bundle and can be retri
   assert.deepEqual(await readdir(f.out), []);
   const retry = f.run({});
   assert.equal(retry.status, 0, retry.stderr);
-  assert.equal(await readFile(join(f.out, 'Faravan.app/Contents/Resources/faravan/identity'), 'utf8'), 'new artifact');
+  assert.equal(await readFile(join(f.out, 'Faravan.app/Contents/Resources/sparekin/identity'), 'utf8'), 'new artifact');
   await clean(f.out);
 });

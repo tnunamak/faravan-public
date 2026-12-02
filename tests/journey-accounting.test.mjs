@@ -100,9 +100,9 @@ test('spend ledger comparison ignores mutable metadata but requires accounting c
 });
 
 test('installed launcher and channel identity name the normal app and its shared data home', () => {
-  assert.deepEqual(desktopLauncher('[Desktop Entry]\nExec=/home/user/.local/bin/faravan\n'),
-    {binary: '/home/user/.local/bin/faravan', args: []});
-  assert.equal(desktopLauncher('[Desktop Entry]\nExec=faravan\n'), null);
-  assert.equal(installedDataHome('channel=faravan\ndata_home=/home/user/.faravan\n'), '/home/user/.faravan');
-  assert.equal(installedDataHome('channel=faravan\n'), null);
+  assert.deepEqual(desktopLauncher('[Desktop Entry]\nExec=/home/user/.local/bin/sparekin\n'),
+    {binary: '/home/user/.local/bin/sparekin', args: []});
+  assert.equal(desktopLauncher('[Desktop Entry]\nExec=sparekin\n'), null);
+  assert.equal(installedDataHome('channel=stable\ndata_home=/home/user/.faravan\n'), '/home/user/.faravan');
+  assert.equal(installedDataHome('channel=stable\n'), null);
 });

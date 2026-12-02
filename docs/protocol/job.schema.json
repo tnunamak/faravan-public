@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/job.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/job.schema.json",
   "title": "Faravan v1 job",
   "type": "object",
   "additionalProperties": false,
@@ -10,7 +10,7 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "faravan.job.v1"
+          "const": "sparekin.job.v1"
         },
         "circle": {
           "type": "string",
@@ -120,7 +120,7 @@
           "additionalProperties": false,
           "properties": {
             "schema": {
-              "const": "faravan.source-manifest.v1"
+              "const": "sparekin.source-manifest.v1"
             },
             "project_name": {
               "type": "string",

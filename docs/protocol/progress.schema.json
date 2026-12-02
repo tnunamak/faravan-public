@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/progress.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/progress.schema.json",
   "title": "Faravan v1 progress entry (optional channel)",
   "description": "An optional coarse action step or runtime stage. The request proof authenticates the attempt holder. Both variants share per-attempt limits; neither carries agent prose, contents or command lines.",
   "type": "object",

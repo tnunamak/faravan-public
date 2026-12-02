@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/invite-publication.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/invite-publication.schema.json",
   "title": "Faravan v1 invite publication",
   "type": "object",
   "additionalProperties": false,

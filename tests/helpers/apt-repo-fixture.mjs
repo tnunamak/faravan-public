@@ -30,12 +30,12 @@ export async function fixture(t) {
     if (built.has(id)) return built.get(id);
     const dir = join(root, 'pkg-' + architecture + '-' + version + '-' + note.replaceAll(' ', '_'));
     await mkdir(join(dir, 'DEBIAN'), {recursive: true});
-    await mkdir(join(dir, 'usr/lib/faravan'), {recursive: true});
-    await writeFile(join(dir, 'usr/lib/faravan/VERSION'), version + '\n');
-    await writeFile(join(dir, 'DEBIAN/control'), `Package: faravan\nVersion: ${version}\nArchitecture: ${architecture}\nMaintainer: Test <test@example.invalid>\nDescription: ${note}\n`);
+    await mkdir(join(dir, 'usr/lib/sparekin'), {recursive: true});
+    await writeFile(join(dir, 'usr/lib/sparekin/VERSION'), version + '\n');
+    await writeFile(join(dir, 'DEBIAN/control'), `Package: sparekin\nVersion: ${version}\nArchitecture: ${architecture}\nMaintainer: Test <test@example.invalid>\nDescription: ${note}\n`);
     // One directory per note: the same file name with different bytes is what a rebuilt release looks like.
     await mkdir(join(root, 'debs', note.replaceAll(' ', '_')), {recursive: true});
-    const file = join(root, 'debs', note.replaceAll(' ', '_'), `faravan_${version}_${architecture}.deb`);
+    const file = join(root, 'debs', note.replaceAll(' ', '_'), `sparekin_${version}_${architecture}.deb`);
     await run('dpkg-deb', ['--build', '--root-owner-group', dir, file]);
     built.set(id, file);
     return file;

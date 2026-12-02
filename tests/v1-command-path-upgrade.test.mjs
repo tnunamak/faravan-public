@@ -12,14 +12,14 @@ import {createCommandPath} from '../lib/v1/command-path.mjs';
 import {runOp} from '../lib/v1/ops/execute.mjs';
 
 const exec=promisify(execFile);
-const preview={id:'faravan',name:'Faravan',dataFolder:'Faravan',bundleId:'com.faravan.app',helperBundleId:'com.faravan.app.notify',launchAgentLabel:'com.faravan.agent',linuxPrefix:'faravan'};
+const preview={id:'preview-upgrade',name:'Faravan Preview upgrade',dataFolder:'Faravan Preview upgrade',bundleId:'com.sparekin.preview.upgrade',helperBundleId:'com.sparekin.preview.upgrade.notify',launchAgentLabel:'com.sparekin.preview.upgrade.agent',linuxPrefix:'faravan-preview-upgrade'};
 
 async function fixture(t,platform='linux') {
   const root=await mkdtemp(path.join(tmpdir(),'faravan-command-upgrade-'));
   t.after(()=>rm(root,{recursive:true,force:true}));
   const home=path.join(root,'home'), bin=path.join(home,'.local','bin');
   const app=platform==='darwin'?path.join(root,'Applications','Faravan Preview.app','Contents'):path.join(root,'preview','usr');
-  const install=platform==='darwin'?path.join(app,'Resources','faravan'):path.join(app,'lib','faravan');
+  const install=platform==='darwin'?path.join(app,'Resources','sparekin'):path.join(app,'lib','sparekin');
   const launcher=platform==='darwin'?path.join(app,'MacOS','faravan'):path.join(app,'bin','faravan');
   const stableLauncher=path.join(root,'stable','faravan');
   await Promise.all([mkdir(home),mkdir(path.dirname(launcher),{recursive:true}),mkdir(path.dirname(stableLauncher),{recursive:true}),mkdir(path.join(install,'lib'),{recursive:true})]);
@@ -39,12 +39,16 @@ async function fixture(t,platform='linux') {
   return {root,home,bin,install,launcher,stableLauncher,data,stableData,env,channel,ops,stable};
 }
 
-for(const platform of ['linux','darwin'])test(`upgrading the command preserves data and ownership (${platform} layout)`,async t=>{
+for(const platform of ['linux','darwin'])test(`preview upgrade preserves channel, data and command owners (${platform} layout)`,async t=>{
   const f=await fixture(t,platform);
+  assert.equal((await f.stable.install()).installed,true);
+  const stableProfile=await readFile(path.join(f.home,'.profile'),'utf8');
   const installed=await f.ops().install();
   assert.equal(installed.error,undefined);
   assert.equal(installed.path,path.join(f.bin,preview.linuxPrefix));
   assert.equal(await readlink(installed.path),f.launcher);
+  assert.equal(await readlink(path.join(f.bin,'faravan')),f.stableLauncher);
+  const stableMarker=await readFile(path.join(f.stableData,'command-path-installed'),'utf8');
   const marker=await readFile(path.join(f.data,'command-path-installed'),'utf8');
   assert.equal(JSON.parse(marker).launcher,f.launcher);
 
@@ -56,18 +60,34 @@ for(const platform of ['linux','darwin'])test(`upgrading the command preserves d
   assert.deepEqual(f.channel(),preview);
   assert.equal(channelDataHome({channel:f.channel(),home:f.home,platform,env:f.env}),f.data);
   assert.equal(await readFile(path.join(f.data,'settings.json'),'utf8'),'preview data');
+  assert.equal(await readFile(path.join(f.stableData,'settings.json'),'utf8'),'stable data');
   assert.equal(await readFile(path.join(f.data,'command-path-installed'),'utf8'),marker);
+  assert.equal(await readFile(path.join(f.stableData,'command-path-installed'),'utf8'),stableMarker);
   assert.equal((await exec(installed.path,[],{env:f.env})).stdout.trim(),'preview-v2');
+  assert.equal((await exec(path.join(f.bin,'faravan'),[],{env:f.env})).stdout.trim(),'stable');
 
   // A missing preview link may be repaired only by its own marker after upgrading.
   await rename(installed.path,installed.path+'.retained');
   assert.equal((await f.ops().verifyOnLaunch()).installed,true);
   assert.equal(await readlink(installed.path),f.launcher);
   await f.ops().uninstall();
-  await assert.rejects(readlink(installed.path),{code:'ENOENT'});
-  await assert.rejects(readFile(path.join(f.data,'command-path-installed')),{code:'ENOENT'});
+  assert.equal((await f.stable.status()).installed,true);
+  assert.equal(await readFile(path.join(f.home,'.profile'),'utf8'),stableProfile);
+  assert.equal(await readFile(path.join(f.stableData,'command-path-installed'),'utf8'),stableMarker);
 });
 
+test('a shared legacy marker still lets preview own its channel command',async t=>{
+  const f=await fixture(t);
+  const legacy=path.join(f.home,'.local','share','faravan','command-path-installed');
+  await mkdir(path.dirname(legacy),{recursive:true});
+  await writeFile(legacy,'managed\n');
+  const verified=await f.ops().verifyOnLaunch();
+  assert.equal(verified.installed,true);
+  assert.equal(verified.path,path.join(f.bin,preview.linuxPrefix));
+  assert.equal(await readlink(verified.path),f.launcher);
+  await assert.rejects(readlink(path.join(f.bin,'faravan')),{code:'ENOENT'});
+  assert.equal(await readFile(legacy,'utf8'),'managed\n');
+});
 
 test('preview setup sharing an explicit data home preserves stable ownership and missing-link repair',async t=>{
   const f=await fixture(t);
@@ -86,7 +106,7 @@ test('preview setup sharing an explicit data home preserves stable ownership and
   assert.equal(result.error?.code,'command_path_data_home_conflict');
   assert.equal(result.error.path,marker);
   assert.match(result.error.message,/data home.*faravan.*different data home/i);
-  assert.equal(await readlink(previewOps.link),f.stableLauncher);
+  await assert.rejects(readlink(previewOps.link),{code:'ENOENT'});
   assert.deepEqual(await readFile(path.join(f.home,'.bashrc')),bashrc);
   assert.deepEqual(await readFile(path.join(f.home,'.profile')),profile);
 
@@ -98,9 +118,10 @@ test('preview setup sharing an explicit data home preserves stable ownership and
 
 test('a managed command link cannot replace another command ownership record',async t=>{
   const f=await fixture(t);
-  const stable=createCommandPath({env:f.env,dataHome:f.data,launcher:f.stableLauncher,channel:STABLE_CHANNEL});
+  const stable=createCommandPath({env:f.env,dataHome:f.data,launcher:f.launcher,channel:STABLE_CHANNEL});
   assert.equal((await stable.install()).installed,true);
   const ops=f.ops();
+  await symlink(f.launcher,ops.link);
   const marker=path.join(f.data,'command-path-installed');
   const before=await readFile(marker);
   const bashrc=await readFile(path.join(f.home,'.bashrc'));
@@ -109,7 +130,7 @@ test('a managed command link cannot replace another command ownership record',as
   assert.deepEqual(await readFile(marker),before);
   assert.deepEqual(await readFile(path.join(f.home,'.bashrc')),bashrc);
   assert.deepEqual(await readFile(path.join(f.home,'.profile')),profile);
-  assert.equal(await readlink(ops.link),f.stableLauncher);
+  assert.equal(await readlink(ops.link),f.launcher);
 });
 
 test('a missing command link cannot replace another launcher ownership record',async t=>{
@@ -147,6 +168,15 @@ test('uninstall from another install cannot remove the preview owner profile or 
   assert.equal(await readFile(path.join(f.data,'command-path-installed'),'utf8'),marker);
 });
 
+test('removing stable command setup leaves the preview command available',async t=>{
+  const f=await fixture(t);
+  await f.ops().install();
+  await f.stable.install();
+  await f.stable.uninstall();
+  assert.equal((await f.ops().status()).installed,true);
+  assert.equal((await exec(path.join(f.bin,preview.linuxPrefix),[],{env:f.env})).stdout.trim(),'preview-v1');
+  assert.equal(JSON.parse(await readFile(path.join(f.data,'command-path-installed'),'utf8')).launcher,f.launcher);
+});
 
 test('installed command setup discovers preview metadata beside its packaged module',async t=>{
   const f=await fixture(t,'darwin'), module=path.join(f.install,'lib','v1','command-path.mjs');
@@ -159,13 +189,13 @@ test('installed command setup discovers preview metadata beside its packaged mod
   const ops=installed.createCommandPath({env:f.env,launcher:f.launcher,platform:'darwin'});
   assert.equal((await ops.install()).path,path.join(f.bin,preview.linuxPrefix));
   assert.equal(JSON.parse(await readFile(path.join(f.data,'command-path-installed'),'utf8')).command,preview.linuxPrefix);
-  assert.equal(await readlink(path.join(f.bin,'faravan')),f.launcher);
+  await assert.rejects(readlink(path.join(f.bin,'faravan')),{code:'ENOENT'});
 });
 
-test('command metadata rejects uppercase names and paths',async t=>{
+test('preview metadata cannot select a stable command name or a path',async t=>{
   const f=await fixture(t);
-  for(const linuxPrefix of ['FARAVAN','../faravan','nested/command']) {
-    assert.throws(()=>createCommandPath({home:f.home,launcher:f.launcher,channel:{...preview,linuxPrefix},env:f.env}),/Invalid (?:command channel identity|channel command name)/);
+  for(const linuxPrefix of ['faravan','sparekin','FARAVAN','../faravan','nested/command']) {
+    assert.throws(()=>createCommandPath({home:f.home,launcher:f.launcher,channel:{...preview,linuxPrefix},env:f.env}),/Invalid channel command name/);
   }
   await assert.rejects(readlink(path.join(f.bin,'faravan')),{code:'ENOENT'});
 });
@@ -184,7 +214,7 @@ test('Windows preview upgrade keeps modeled data and alias ownership while comma
   const f=await fixture(t);
   const windowsHome='C:\\Users\\owner';
   const windowsData=channelDataHome({channel:f.channel(),home:windowsHome,platform:'win32',env:{}});
-  assert.equal(windowsData,'C:\\Users\\owner\\AppData\\Local\\Faravan');
+  assert.equal(windowsData,'C:\\Users\\owner\\AppData\\Local\\Faravan Preview upgrade');
   const modeledData=path.join(f.root,...windowsData.slice(3).split('\\'));
   const alias=path.join(f.root,'WindowsApps','faravan.exe');
   await Promise.all([mkdir(modeledData,{recursive:true}),mkdir(path.dirname(alias))]);

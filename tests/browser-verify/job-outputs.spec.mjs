@@ -10,7 +10,7 @@ let harness;
 test.beforeAll(async()=>{harness=await startHarness();});
 test.afterAll(async()=>{await harness?.stop();});
 const png=(await readFile(new URL('../../ui/v1/src/fixtures/mandelbrot.png',import.meta.url))).toString('base64');
-async function fixture(page,changes,summary='Created the image in faravan-output/circle.png.'){
+async function fixture(page,changes,summary='Created the image in sparekin-output/circle.png.'){
  const circle={id:'outputs-circle',name:'Outputs',origin:'http://fixture'},digest='sha256:'+'c'.repeat(64);
  const job={job_digest:digest,circle,state:'result-accepted',result_digest:'sha256:'+'d'.repeat(64),local:{title:'Create a red circle',prompt:'create a 64x64 PNG of a red circle'}};
  await page.route('**/api/circles',r=>r.fulfill({json:[circle]}));
@@ -20,14 +20,14 @@ async function fixture(page,changes,summary='Created the image in faravan-output
   if(path.endsWith('/image'))return route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')});
   if(path.endsWith('/changes'))return route.fulfill({json:changes});
   if(path.endsWith('/receipt'))return route.fulfill({json:{receipt:changes.receipt,checks:[]}});
-  if(path.endsWith('/transcript'))return route.fulfill({json:{text:JSON.stringify({type:'result',result:summary})+'\n'+JSON.stringify({type:'faravan.job_context',job_framing_version:1,workspace_path:'/work/project'})}});
+  if(path.endsWith('/transcript'))return route.fulfill({json:{text:JSON.stringify({type:'result',result:summary})+'\n'+JSON.stringify({type:'sparekin.job_context',job_framing_version:1,workspace_path:'/work/project'})}});
   if(path.endsWith('/retention'))return route.fulfill({json:{}});
   return route.fulfill({json:job});
  });
  await page.goto((await harness.link('owner'))+'#/job/'+encodeURIComponent(digest)+'/'+circle.id);
 }
 test('an added PNG in the returned patch loads as a preview on desktop and phone',async({page})=>{
- const dir=await mkdtemp(join(tmpdir(),'faravan-image-preview-'));
+ const dir=await mkdtemp(join(tmpdir(),'sparekin-image-preview-'));
  let changes;
  try {
   execFileSync('git',['init','-q',dir]);
@@ -48,7 +48,7 @@ test('an added PNG in the returned patch loads as a preview on desktop and phone
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('output previews share bounded work and release blob URLs when scrolled away',async({page})=>{
- const dir=await mkdtemp(join(tmpdir(),'faravan-image-budget-'));
+ const dir=await mkdtemp(join(tmpdir(),'sparekin-image-budget-'));
  let changes;
  try {
   execFileSync('git',['init','-q',dir]);
@@ -116,7 +116,7 @@ test('inline output images retain the two-preview budget and release object URLs
  await page.setViewportSize({width:1440,height:1600});
  await page.addInitScript(()=>{const revoke=URL.revokeObjectURL.bind(URL),create=URL.createObjectURL.bind(URL),images=new Set();window.previewRevocations=[];URL.createObjectURL=blob=>{const url=create(blob);if(blob.type.startsWith('image/'))images.add(url);return url;};URL.revokeObjectURL=url=>{if(images.delete(url))window.previewRevocations.push(url);return revoke(url);};});
  let imageRequests=0;page.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/image'))imageRequests++;});
- const files=[1,2,3].map(n=>({path:'faravan-output/'+n+'.png',bytes:27144,preview:{media_type:'image/png',width:480,height:320,url:'/api/jobs/x/image?path='+n+'.png'},url:'/api/jobs/x/file'}));
+ const files=[1,2,3].map(n=>({path:'sparekin-output/'+n+'.png',bytes:27144,preview:{media_type:'image/png',width:480,height:320,url:'/api/jobs/x/image?path='+n+'.png'},url:'/api/jobs/x/file'}));
  await fixture(page,{format:'message',message:{markdown:'# Images'},files,receipt:{}},'Images');
  await expect(page.locator('.job-image-preview img')).toHaveCount(2);
  await expect.poll(()=>imageRequests).toBeGreaterThanOrEqual(2);

@@ -9,7 +9,7 @@ exec python3 - "$@" <<'PY'
 import argparse, json, math, os, re, shlex, subprocess, sys, time
 from urllib.parse import urlsplit
 p = argparse.ArgumentParser(description='Read-only semantic/window visibility evidence; never certifies compositor pixels.')
-p.add_argument('--home', required=True, help='Absolute Faravan state home (FARAVAN_HOME/FARAVAN_HOME), not OS HOME')
+p.add_argument('--home', required=True, help='Absolute Faravan state home (FARAVAN_HOME/SPAREKIN_HOME), not OS HOME')
 p.add_argument('--json', action='store_true')
 p.add_argument('--url', help='Known local HTTP origin, e.g. http://127.0.0.1:43123; no token')
 a = p.parse_args()
@@ -33,7 +33,7 @@ def run(argv, report_argv=None):
 def env_for(pid):
     # Read process metadata only, never app.json, token files or credential stores.
     # Keep only the explicit identity/session allow-list, never print raw environment.
-    keys = {'FARAVAN_HOME', 'FARAVAN_HOME', 'DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS'}
+    keys = {'FARAVAN_HOME', 'SPAREKIN_HOME', 'DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS'}
     try:
         raw = open('/proc/' + str(pid) + '/environ', 'rb').read(1048576)
         return {k:v for item in raw.decode(errors='replace').split('\0') if '=' in item
@@ -235,7 +235,7 @@ def units(role):
             continue
         pid = int(props['MainPID'])
         env = env_for(pid) if pid else None
-        selected = env.get('FARAVAN_HOME') or env.get('FARAVAN_HOME') if env is not None else None
+        selected = env.get('FARAVAN_HOME') or env.get('SPAREKIN_HOME') if env is not None else None
         if selected and os.path.realpath(selected) == home:
             matches.append((pid, env, props.get('ActiveState'), show))
     if len(matches) != 1:
@@ -358,7 +358,7 @@ elif platform == 'Darwin':
             fields = line.strip().split(None, 3)
             if len(fields) == 4 and fields[0].isdigit() and fields[1].isdigit() and fields[2] == str(os.getuid()):
                 processes[int(fields[0])] = (int(fields[1]), fields[3])
-                if fields[3].endswith('/Faravan.app/Contents/MacOS/faravan-launch'):
+                if fields[3].endswith('/Faravan.app/Contents/MacOS/sparekin-launch'):
                     bundle_pids.append(int(fields[0]))
     add('bundle_process', 'PASS' if len(bundle_pids) == 1 else 'UNKNOWN', cmd,
         'One current-user bundle launcher found' if len(bundle_pids) == 1 else 'Need one unambiguous running Faravan bundle launcher')
@@ -374,7 +374,7 @@ elif platform == 'Darwin':
     tray_pids = []
     if len(bundle_pids) == 1:
         launcher = bundle_pids[0]
-        expected = processes[launcher][1].rsplit('/', 1)[0] + '/faravan-tray'
+        expected = processes[launcher][1].rsplit('/', 1)[0] + '/sparekin-tray'
         for pid, (parent, executable) in processes.items():
             if executable != expected:
                 continue

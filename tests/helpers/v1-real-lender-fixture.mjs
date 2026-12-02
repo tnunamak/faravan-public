@@ -40,7 +40,7 @@ export async function realLenderFixture(t,options={}) {
   });
   if(options.memberStore===true) {
     memberServer=createServer((req,res)=>{
-      const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url'));
+      const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url'));
       memberRequests.push({url:req.url,key:req.headers['idempotency-key'],bodyDigest:proof.payload.body_digest});
       if(options.memberIntercept?.(req,res)===true)return;
       memberHandler(req,res);
@@ -59,7 +59,7 @@ export async function realLenderFixture(t,options={}) {
   const circle=roster.payload.circle;
   const requests=[];
   server=createServer((req,res)=>{
-    const proof=JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url'));
+    const proof=JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url'));
     requests.push({url:req.url,key:req.headers['idempotency-key'],bodyDigest:proof.payload.body_digest});
     if(options.intercept?.(req,res)===true)return;
     handler(req,res);

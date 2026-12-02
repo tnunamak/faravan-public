@@ -161,7 +161,7 @@ test('app: pending actions list, status count and attention are owner-only', {ti
 });
 test('app: approve needs the Strict browser session and a same-origin Origin; the token alone cannot approve', {timeout:120000},async t=>{
   const {app,approvals}=await connected(t,'approve'),id=randomUUID();approvals.add({id,label:'turn lending on',what:'Lend'});
-  const token={'x-faravan-session-token':app.token};
+  const token={'x-sparekin-session-token':app.token};
   assert.equal((await post(app,'/api/chatgpt/actions/'+id+'/approve',{headers:{...token,origin:app.origin}})).status,403);
   const {cookie}=await cookieFor(app);
   assert.equal((await post(app,'/api/chatgpt/actions/'+id+'/approve',{headers:{cookie,origin:'https://evil.example'},form:{}})).status,403);
@@ -178,7 +178,7 @@ test('app: approve needs the Strict browser session and a same-origin Origin; th
 test('app: decline accepts a bodyless tray POST and an HTML form', {timeout:120000},async t=>{
   const {app,approvals}=await connected(t,'decline'),a=randomUUID(),b=randomUUID();
   approvals.add({id:a,label:'x',what:'x'});approvals.add({id:b,label:'y',what:'y'});
-  const tray=await post(app,'/api/chatgpt/actions/'+a+'/decline',{headers:{'x-faravan-session-token':app.token}});
+  const tray=await post(app,'/api/chatgpt/actions/'+a+'/decline',{headers:{'x-sparekin-session-token':app.token}});
   assert.equal(tray.status,200);assert.equal((await tray.json()).status,'declined');
   const {cookie}=await cookieFor(app);
   const form=await post(app,'/api/chatgpt/actions/'+b+'/decline',{headers:{cookie,origin:app.origin},form:{}});
@@ -207,7 +207,7 @@ test('app: the action page is local, escaped and form-action self only', {timeou
 test('app: handoff accepts only a valid chatgpt_action UUID and no arbitrary next', {timeout:120000},async t=>{
   const {app}=await connected(t,'handoff'),id=randomUUID();
   const good=await cookieFor(app,'&chatgpt_action='+id);
-  assert.equal(good.status,302);assert.equal(good.location,'/connect/chatgpt?action='+id);assert.match(good.cookie,/^faravan_local_session_/);
+  assert.equal(good.status,302);assert.equal(good.location,'/connect/chatgpt?action='+id);assert.match(good.cookie,/^sparekin_local_session_/);
   for(const q of ['&next=https://evil.example','&chatgpt_action=https://evil.example','&chatgpt_action=../api','&chatgpt_action='+id+'&chatgpt_action='+randomUUID()])
     assert.equal((await cookieFor(app,q)).location,'/',q);
 });
@@ -243,8 +243,8 @@ test('app: explicit start opens pairing, also when already running; automatic re
 });
 test('app: per-connection revoke and local-only activity clear', {timeout:120000},async t=>{
   const {app}=await connected(t,'revoke');
-  assert.equal((await post(app,'/api/chatgpt/connections/missing/revoke',{headers:{'x-faravan-session-token':app.token}})).status,404);
-  assert.equal((await post(app,'/api/chatgpt/audit/clear',{headers:{'x-faravan-session-token':app.token,origin:app.origin}})).status,403,'clearing needs the browser session');
+  assert.equal((await post(app,'/api/chatgpt/connections/missing/revoke',{headers:{'x-sparekin-session-token':app.token}})).status,404);
+  assert.equal((await post(app,'/api/chatgpt/audit/clear',{headers:{'x-sparekin-session-token':app.token,origin:app.origin}})).status,403,'clearing needs the browser session');
   const {cookie}=await cookieFor(app);
   const cleared=await post(app,'/api/chatgpt/audit/clear',{headers:{cookie,origin:app.origin},form:{}});
   assert.equal(cleared.status,303);assert.equal(cleared.headers.get('location'),'/connect/chatgpt');

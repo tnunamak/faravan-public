@@ -20,13 +20,13 @@ const keys = () => {
   return {pub: publicKey.export({type: 'spki', format: 'pem'}), priv: privateKey.export({type: 'pkcs8', format: 'pem'})};
 };
 
-// A real tarball in the release layout, built with the system tar: usr/lib/faravan/{bin/faravan,VERSION}.
+// A real tarball in the release layout, built with the system tar: usr/lib/sparekin/{bin/sparekin,VERSION}.
 async function tarballFor(root, version) {
   const tree = join(root, 'pack-' + version);
-  await mkdir(join(tree, 'usr/lib/faravan/bin'), {recursive: true});
-  await writeFile(join(tree, 'usr/lib/faravan/bin/faravan'), '#!/bin/sh\necho ' + version + '\n');
-  await writeFile(join(tree, 'usr/lib/faravan/VERSION'), version + '\n');
-  const file = join(root, `faravan_${version}.tar.gz`);
+  await mkdir(join(tree, 'usr/lib/sparekin/bin'), {recursive: true});
+  await writeFile(join(tree, 'usr/lib/sparekin/bin/sparekin'), '#!/bin/sh\necho ' + version + '\n');
+  await writeFile(join(tree, 'usr/lib/sparekin/VERSION'), version + '\n');
+  const file = join(root, `sparekin_${version}.tar.gz`);
   await run('tar', ['-czf', file, '-C', tree, 'usr']);
   return readFile(file);
 }
@@ -34,30 +34,30 @@ async function tarballFor(root, version) {
 // Signs a release dated `released`, served from the fake feed in the setup below.
 function serveRelease(s, {version, released, tarball, assets}) {
   const signed = buildSignedManifest({tarball, version, releasedAt: new Date(released), assets,
-    tarballUrl: 'https://example.test/rel/faravan.tar.gz', privateKeyPem: s.priv});
+    tarballUrl: 'https://example.test/rel/sparekin.tar.gz', privateKeyPem: s.priv});
   s.files.set('https://example.test/rel/update.json', signed.bytes);
   s.files.set('https://example.test/rel/update.json.sig', Buffer.from(signed.signature));
-  s.files.set('https://example.test/rel/faravan.tar.gz', tarball);
+  s.files.set('https://example.test/rel/sparekin.tar.gz', tarball);
 }
 
 async function setup(t, {installed = '0.1.0', serve = '0.2.0', smoke, tamper, trailingSlash = false, lockWaitMs, hosts, log} = {}) {
   const root = await mkdtemp(join(tmpdir(), 'spk-upd-'));
   t.after(() => rm(root, {recursive: true, force: true}));
-  const installDir = join(root, 'lib', 'faravan');
+  const installDir = join(root, 'lib', 'sparekin');
   await mkdir(join(installDir, 'bin'), {recursive: true});
   await writeFile(join(installDir, 'VERSION'), installed + '\n');
   await writeFile(join(installDir, '.installed-via'), 'tarball\n');
-  await writeFile(join(installDir, 'bin/faravan'), 'old\n');
+  await writeFile(join(installDir, 'bin/sparekin'), 'old\n');
   const {pub, priv} = keys();
   const files = new Map();
   if (serve) {
     const tarball = await tarballFor(root, serve);
     // Dated on the updater's fixed clock below, so the release is never more than a day ahead of it.
     const {bytes, signature} = buildSignedManifest({tarball, version: serve, releasedAt: new Date('2026-10-19T11:00:00Z'),
-      tarballUrl: 'https://example.test/rel/faravan.tar.gz', privateKeyPem: priv});
+      tarballUrl: 'https://example.test/rel/sparekin.tar.gz', privateKeyPem: priv});
     files.set('https://example.test/rel/update.json', bytes);
     files.set('https://example.test/rel/update.json.sig', Buffer.from(signature));
-    files.set('https://example.test/rel/faravan.tar.gz', tamper ? Buffer.concat([tarball, Buffer.from('x')]) : tarball);
+    files.set('https://example.test/rel/sparekin.tar.gz', tamper ? Buffer.concat([tarball, Buffer.from('x')]) : tarball);
   }
   const requests = [];
   const fetch = async url => {
@@ -85,7 +85,7 @@ test('automatic update reports the real legacy host refusal until a later update
     },
     start: async () => { events.push('start'); },
   }});
-  const service = createUpdateService({updater:s.updater, currentVersion:'0.1.0', owner:'faravan'});
+  const service = createUpdateService({updater:s.updater, currentVersion:'0.1.0', owner:'sparekin'});
   const guidance = 'Review the saved legacy exposure before trying the update again. Your current version keeps running.';
   assert.equal(await service.tick({idle:true}), 'failed');
   assert.equal(service.status().error, guidance);
@@ -123,7 +123,7 @@ test('a checked older release cannot replace a newer installed release', async t
   serveRelease(s,{version,released:'2026-10-19T11:30:00Z',tarball:await tarballFor(s.root,version)});
   const {manifest:newer}=await s.updater.check();
   await s.updater.stage(newer);await s.updater.apply(newer);
-  serveRelease(s,{version:older.version,released:older.released,tarball:await readFile(join(s.root,'faravan_0.2.0.tar.gz'))});
+  serveRelease(s,{version:older.version,released:older.released,tarball:await readFile(join(s.root,'sparekin_0.2.0.tar.gz'))});
   await s.updater.stage(older);
   await assert.rejects(s.updater.apply(older),{code:'metadata_rollback'});
   assert.equal(await s.version(),version);
@@ -157,7 +157,7 @@ test('an idle app takes a signed newer version, keeps the old tree, and keeps th
   assert.equal(await readFile(join(s.installDir + '.prev', 'VERSION'), 'utf8'), '0.1.0\n', 'the previous tree stays for a manual rollback');
   assert.equal((await readFile(join(s.installDir, '.installed-via'), 'utf8')).trim(), 'tarball');
   assert.equal(await exists(s.installDir + '.next'), false);
-  assert.deepEqual((await readdir(join(s.root, 'lib'))).filter(n => n.startsWith('.faravan-update-')), [], 'no scratch left behind');
+  assert.deepEqual((await readdir(join(s.root, 'lib'))).filter(n => n.startsWith('.sparekin-update-')), [], 'no scratch left behind');
 });
 
 test('an install path with a trailing slash still swaps beside the install, not inside it', async t => {
@@ -195,7 +195,7 @@ test('checks are rate limited', async t => {
 test('a manifest signed by another key changes nothing', async t => {
   const s = await setup(t);
   const other = keys();
-  const forged = buildSignedManifest({tarball: Buffer.from('evil'), version: '9.9.9', tarballUrl: 'https://example.test/rel/faravan.tar.gz', privateKeyPem: other.priv});
+  const forged = buildSignedManifest({tarball: Buffer.from('evil'), version: '9.9.9', tarballUrl: 'https://example.test/rel/sparekin.tar.gz', privateKeyPem: other.priv});
   s.files.set('https://example.test/rel/update.json', forged.bytes);
   s.files.set('https://example.test/rel/update.json.sig', Buffer.from(forged.signature));
   assert.equal(await s.updater.tick({idle: true}), 'failed');
@@ -213,10 +213,10 @@ test('a tarball that does not match its signed hash is never unpacked', async t 
 test('a tarball whose version differs from its manifest is refused', async t => {
   const s = await setup(t, {serve: null});
   const tarball = await tarballFor(s.root, '0.1.5');
-  const {bytes, signature} = buildSignedManifest({tarball, version: '0.3.0', tarballUrl: 'https://example.test/rel/faravan.tar.gz', privateKeyPem: s.priv});
+  const {bytes, signature} = buildSignedManifest({tarball, version: '0.3.0', tarballUrl: 'https://example.test/rel/sparekin.tar.gz', privateKeyPem: s.priv});
   s.files.set('https://example.test/rel/update.json', bytes);
   s.files.set('https://example.test/rel/update.json.sig', Buffer.from(signature));
-  s.files.set('https://example.test/rel/faravan.tar.gz', tarball);
+  s.files.set('https://example.test/rel/sparekin.tar.gz', tarball);
   assert.equal(await s.updater.tick({idle: true}), 'failed');
   assert.equal(await s.version(), '0.1.0');
 });
@@ -225,7 +225,7 @@ test('a new version that cannot start is rolled back and not tried again', async
   const s = await setup(t, {smoke: async () => { throw new Error('boom'); }});
   assert.equal(await s.updater.tick({idle: true}), 'failed');
   assert.equal(await s.version(), '0.1.0', 'the old tree is back');
-  assert.equal(await readFile(join(s.installDir, 'bin/faravan'), 'utf8'), 'old\n');
+  assert.equal(await readFile(join(s.installDir, 'bin/sparekin'), 'utf8'), 'old\n');
   assert.equal((await s.state()).failedVersion, '0.2.0');
   s.advance(3600_001);
   assert.equal(await s.updater.tick({idle: true}), 'skipped-failed-version');
@@ -241,7 +241,7 @@ test('without a pinned key nothing updates', async t => {
 test('only a tarball install builds an updater, and the opt-out works', async t => {
   const s = await setup(t);
   assert.ok(await updaterForInstall({home: s.root, installDir: s.installDir, env: {}}));
-  assert.equal(await updaterForInstall({home: s.root, installDir: s.installDir, env: {FARAVAN_NO_UPDATE: '1'}}), null);
+  assert.equal(await updaterForInstall({home: s.root, installDir: s.installDir, env: {SPAREKIN_NO_UPDATE: '1'}}), null);
   await rm(join(s.installDir, '.installed-via'));
   assert.equal(await updaterForInstall({home: s.root, installDir: s.installDir, env: {}}), null, 'a package or checkout is not ours to replace');
 });
@@ -276,10 +276,10 @@ test('stopping the schedule cancels the next tick', async () => {
 
 test('relaunch starts the new tree detached, without opening a browser', () => {
   const seen = [];
-  relaunchApp({installDir: '/home/u/.local/lib/faravan'}, {spawnProcess: (cmd, args, opts) => { seen.push({cmd, args, opts}); return {unref() { seen.push('unref'); }}; }, env: {A: '1'}});
-  assert.equal(seen[0].args.join(' '), '/home/u/.local/lib/faravan/bin/faravan app');
+  relaunchApp({installDir: '/home/u/.local/lib/sparekin'}, {spawnProcess: (cmd, args, opts) => { seen.push({cmd, args, opts}); return {unref() { seen.push('unref'); }}; }, env: {A: '1'}});
+  assert.equal(seen[0].args.join(' '), '/home/u/.local/lib/sparekin/bin/sparekin app');
   assert.equal(seen[0].opts.detached, true);
-  assert.equal(seen[0].opts.env.FARAVAN_NO_BROWSER, '1');
+  assert.equal(seen[0].opts.env.SPAREKIN_NO_BROWSER, '1');
   assert.equal(seen[1], 'unref');
 });
 
@@ -354,7 +354,7 @@ test('if the second rename fails the old tree goes back and the launcher is not 
     renameSync:(a,b)=>{calls++;if(a.endsWith('.next'))throw Object.assign(new Error('EXDEV'),{code:'EXDEV'});return renameSync(a,b);}});
   assert.equal(await updater.tick({idle: true}), 'failed');
   assert.equal(await s.version(), '0.1.0', 'the install is back');
-  assert.equal(await readFile(join(s.installDir, 'bin/faravan'), 'utf8'), 'old\n');
+  assert.equal(await readFile(join(s.installDir, 'bin/sparekin'), 'utf8'), 'old\n');
   assert.ok(calls >= 3);
 });
 
@@ -396,7 +396,7 @@ test('one updater at a time: a second apply or stage while another holds the ins
 });
 
 test('the tarball install launcher puts the old tree back when an update was interrupted', async t => {
-  const installer = await readFile(new URL('../bin/faravan-install.sh', import.meta.url), 'utf8');
+  const installer = await readFile(new URL('../bin/sparekin-install.sh', import.meta.url), 'utf8');
   const heredoc = /cat > "\$STUB_TMP" <<EOF\n([\s\S]*?)\nEOF\n/.exec(installer)?.[1];
   assert.ok(heredoc, 'the installer writes a temporary launcher before atomic replacement');
   const root = await mkdtemp(join(tmpdir(), 'spk-launch-'));
@@ -404,14 +404,14 @@ test('the tarball install launcher puts the old tree back when an update was int
   // Expand the heredoc the way sh does, with the install root filled in and \$@ left for the launcher.
   const launcher = heredoc.replaceAll('$INSTALL_ROOT', root).replaceAll('\\$@', '$@');
   await mkdir(join(root, 'bin'), {recursive: true});
-  await writeFile(join(root, 'bin/faravan'), launcher, {mode: 0o755});
+  await writeFile(join(root, 'bin/sparekin'), launcher, {mode: 0o755});
   // The old tree is stranded at .prev, as after a crash between the two renames. Its "node" just says it ran.
-  await mkdir(join(root, 'lib/faravan.prev/runtime/bin'), {recursive: true});
-  await writeFile(join(root, 'lib/faravan.prev/runtime/bin/node'), '#!/bin/sh\necho ran-old-tree\n', {mode: 0o755});
-  const {stdout} = await run(join(root, 'bin/faravan'), ['--help']);
+  await mkdir(join(root, 'lib/sparekin.prev/runtime/bin'), {recursive: true});
+  await writeFile(join(root, 'lib/sparekin.prev/runtime/bin/node'), '#!/bin/sh\necho ran-old-tree\n', {mode: 0o755});
+  const {stdout} = await run(join(root, 'bin/sparekin'), ['--help']);
   assert.equal(stdout.trim(), 'ran-old-tree');
-  assert.equal(await exists(join(root, 'lib/faravan')), true);
-  assert.equal(await exists(join(root, 'lib/faravan.prev')), false);
+  assert.equal(await exists(join(root, 'lib/sparekin')), true);
+  assert.equal(await exists(join(root, 'lib/sparekin.prev')), false);
 });
 
 test('scheduled updater publishes verified candidate and check time for Settings', async t => {
@@ -504,7 +504,7 @@ for (const [kind, cap] of [['manifest', 512 * 1024], ['signature', 4096], ['tarb
     const limit = cap ?? manifest.size;
     let reads = 0, cancelled = false;
     const chunk = Buffer.alloc(Math.min(limit, 1024), 32);
-    const url = 'https://example.test/rel/' + (kind === 'tarball' ? 'faravan.tar.gz' : 'update.json' + (kind === 'signature' ? '.sig' : ''));
+    const url = 'https://example.test/rel/' + (kind === 'tarball' ? 'sparekin.tar.gz' : 'update.json' + (kind === 'signature' ? '.sig' : ''));
     s.files.set(url, () => ({
       ok: true, status: 200, headers: new Headers(),
       body: {
@@ -532,10 +532,10 @@ test('accepted release and version marks reject replay across updater instances 
   const tarball = await tarballFor(s.root, '0.5.0');
   const serve = (version, released) => {
     const signed = buildSignedManifest({tarball, version, releasedAt: new Date(released),
-      tarballUrl: 'https://example.test/rel/faravan.tar.gz', privateKeyPem: s.priv});
+      tarballUrl: 'https://example.test/rel/sparekin.tar.gz', privateKeyPem: s.priv});
     s.files.set('https://example.test/rel/update.json', signed.bytes);
     s.files.set('https://example.test/rel/update.json.sig', Buffer.from(signed.signature));
-    s.files.set('https://example.test/rel/faravan.tar.gz', tarball);
+    s.files.set('https://example.test/rel/sparekin.tar.gz', tarball);
   };
   const fresh = () => createUpdater({installDir: s.installDir, stateFile: join(s.root, 'home/v1/update.json'),
     publicKey: s.pub, manifestUrl: 'https://example.test/rel/update.json', fetch: s.fetch, smoke: async () => {}});
@@ -572,9 +572,9 @@ for (const channel of ['stable', 'preview-20261029']) {
     const serve = (version, targetChannel, released) => {
       const tarball = Buffer.from('signed archive');
       const signed = buildSignedManifest({tarball, version, privateKeyPem: s.priv,
-        tarballUrl: 'https://example.test/rel/faravan.tar.gz', releasedAt: new Date(released),
+        tarballUrl: 'https://example.test/rel/sparekin.tar.gz', releasedAt: new Date(released),
         assets: [{archive: tarball, platform: 'linux', arch: process.arch, kind: 'tarball',
-          channel: targetChannel, url: 'https://example.test/rel/faravan.tar.gz'}]});
+          channel: targetChannel, url: 'https://example.test/rel/sparekin.tar.gz'}]});
       s.files.set('https://example.test/rel/update.json', signed.bytes);
       s.files.set('https://example.test/rel/update.json.sig', Buffer.from(signed.signature));
     };
@@ -635,9 +635,9 @@ test('a higher release that fails its smoke test never moves the floor, so a low
 
 for (const [label, installed, newer, channel, mark] of [
   ['a stable install ignores a preview mark', '0.1.0', '0.2.0', null,
-    {version: '0.1.0-preview.20261029.20', released: '2026-10-01T00:00:00.000Z', channel: 'faravan', parts: 5}],
+    {version: '0.1.0-preview.20261029.20', released: '2026-10-01T00:00:00.000Z', channel: 'preview-20261029', parts: 5}],
   ['a preview install ignores a stable mark', '0.1.0-preview.20261029.20', '0.1.0-preview.20261029.21', 'preview-20261029',
-    {version: '0.5.0', released: '2026-10-01T00:00:00.000Z', channel: 'faravan', parts: 3}],
+    {version: '0.5.0', released: '2026-10-01T00:00:00.000Z', channel: 'stable', parts: 3}],
 ]) {
   test(`${label}: a release for this install is still accepted`, async t => {
     const s = await setup(t, {installed, serve: null});
@@ -645,7 +645,7 @@ for (const [label, installed, newer, channel, mark] of [
     await mkdir(join(s.root, 'home/v1'), {recursive: true});
     await writeFile(join(s.root, 'home/v1/update.json'), JSON.stringify({accepted: mark}));
     const tarball = await tarballFor(s.root, newer);
-    const assets = channel ? [{archive: tarball, platform: 'linux', arch: process.arch, kind: 'tarball', channel, url: 'https://example.test/rel/faravan.tar.gz'}] : undefined;
+    const assets = channel ? [{archive: tarball, platform: 'linux', arch: process.arch, kind: 'tarball', channel, url: 'https://example.test/rel/sparekin.tar.gz'}] : undefined;
     serveRelease(s, {version: newer, released: '2026-10-19T09:00:00.000Z', tarball, assets});
     assert.equal((await s.updater.check()).manifest.version, newer);
   });
@@ -663,7 +663,7 @@ test('a feed with no asset for this installation reads as current when it offers
   const s = await setup(t, {serve: null});
   const tarball = await tarballFor(s.root, '0.1.0');
   serveRelease(s, {version: '0.1.0', released: '2026-10-19T09:00:00.000Z', tarball,
-    assets: [{archive: tarball, platform: 'linux', arch: process.arch, kind: 'tarball', channel: 'faravan', url: 'https://example.test/rel/faravan.tar.gz'}]});
+    assets: [{archive: tarball, platform: 'linux', arch: process.arch, kind: 'tarball', channel: 'preview-20261029', url: 'https://example.test/rel/sparekin.tar.gz'}]});
   assert.equal((await s.updater.check()).manifest, null);
 });
 
@@ -706,12 +706,12 @@ test('an applied update stays applied when its release mark cannot be saved', as
   const held = await acquireProcessLock(join(s.root, 'home/v1/update.json.lock'), {timeoutMs: 0});
   try { await s.updater.apply(manifest); }
   finally { held(); }
-  assert.equal((await readFile(join(s.root, 'lib/faravan/VERSION'), 'utf8')).trim(), '0.2.0');
+  assert.equal((await readFile(join(s.root, 'lib/sparekin/VERSION'), 'utf8')).trim(), '0.2.0');
 });
 
 test('the release floor is never below the installed version', () => {
-  const scope = {channel: 'faravan', parts: 3};
-  const state = {accepted: {version: '0.2.0', channel: 'faravan', parts: 3, released: '2026-10-19T09:00:00.000Z'}};
+  const scope = {channel: 'stable', parts: 3};
+  const state = {accepted: {version: '0.2.0', channel: 'stable', parts: 3, released: '2026-10-19T09:00:00.000Z'}};
   assert.equal(releaseFloor(state, scope, '0.3.0').version, '0.3.0');
   assert.equal(releaseFloor(state, scope, '0.1.0').version, '0.2.0');
 });
@@ -740,7 +740,7 @@ test('a staged Linux update can only be applied with the manifest for those exac
   const replacementRoot=join(s.root,'replacement');
   const baseline=await tarballFor(replacementRoot,original.version);
   // A second archive of the same version has distinct script contents and signed bytes.
-  await writeFile(join(replacementRoot,'pack-'+original.version,'usr/lib/faravan/bin/faravan'),'#!/bin/sh\necho replacement\n');
+  await writeFile(join(replacementRoot,'pack-'+original.version,'usr/lib/sparekin/bin/sparekin'),'#!/bin/sh\necho replacement\n');
   const packed=join(replacementRoot,'replacement.tar.gz');
   await run('tar',['-czf',packed,'-C',join(replacementRoot,'pack-'+original.version),'usr']);
   const replacement=await readFile(packed);
@@ -751,7 +751,7 @@ test('a staged Linux update can only be applied with the manifest for those exac
   await assert.rejects(s.updater.apply(latest),{code:'bad_tarball'});
   await s.updater.stage(latest);
   await s.updater.apply(latest);
-  assert.match(await readFile(join(s.installDir,'bin/faravan'),'utf8'),/echo replacement/);
+  assert.match(await readFile(join(s.installDir,'bin/sparekin'),'utf8'),/echo replacement/);
 });
 
 test('Quit beginning during update preparation fences the actual install swap and permits retry after refusal',async t=>{

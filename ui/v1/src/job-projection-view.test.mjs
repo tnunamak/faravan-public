@@ -105,10 +105,10 @@ test('a post-cancel authoritative stopped projection advances past the acknowled
 
 test('confirmed apply decorates accepted results only and keeps their execution phase', () => {
   const accepted={jobProjection:projection(phases[9])};
-  const applied=confirmedAppliedJob(accepted,{branch:'faravan/fix-login',repo:'/work/project'});
+  const applied=confirmedAppliedJob(accepted,{branch:'sparekin/fix-login',repo:'/work/project'});
   assert.equal(formatJobProjection(applied).key,'added_branch');
-  assert.equal(confirmedAppliedJob({jobProjection:projection(phases[4])},{branch:'faravan/fix-login'}).jobProjection.phase,'running');
-  assert.equal(confirmedAppliedJob({jobProjection:projection(phases[10])},{branch:'faravan/fix-login'}).jobProjection.phase,'unknown');
+  assert.equal(confirmedAppliedJob({jobProjection:projection(phases[4])},{branch:'sparekin/fix-login'}).jobProjection.phase,'running');
+  assert.equal(confirmedAppliedJob({jobProjection:projection(phases[10])},{branch:'sparekin/fix-login'}).jobProjection.phase,'unknown');
 });
 
 test('legacy cancellation needs attempt evidence before compute-stopped can override never-started', () => {

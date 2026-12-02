@@ -1,4 +1,3 @@
-import {ProfileMigrationNotice} from './profile-migration.jsx';
 import {focusOutcome} from './focus.mjs';
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback } from 'preact/hooks';
 import { Link, enc, Notices, Connection, Action, Note, go, Confirm } from './shared.jsx';
@@ -265,7 +264,7 @@ function AppSession({ api, takeJoinLink, viewerSession = {kind: 'local'}, fricti
     for (const id of fresh) {
       const card = cards.find((c) => c.id === id);
       try {
-        const note = new Notification(approvalNotificationTitle(card, data.devices?.fingerprint), { body: approvalNotificationBody(card), tag: 'faravan-approval-' + id });
+        const note = new Notification(approvalNotificationTitle(card, data.devices?.fingerprint), { body: approvalNotificationBody(card), tag: 'sparekin-approval-' + id });
         note.onclick = () => { window.focus(); go('lend'); note.close(); };
       } catch {
         // Some browsers only allow notifications from a service worker; the tab title still counts.
@@ -479,7 +478,6 @@ function AppSession({ api, takeJoinLink, viewerSession = {kind: 'local'}, fricti
 
           </div>
           {connection?.kind!=='session' && (route.page === 'jobs' || (route.page === 'home' && !data.approvals?.length)) && <RequestNotificationBanner data={data} />}
-          {connection?.kind!=='session' && <ProfileMigrationNotice notice={data.home?.profileMigration} api={api} />}
           {connection?.kind!=='session' && data.home && <FirstRunCard api={api} />}
           <div class={['home', 'lend', 'limits', 'jobs', 'job', 'request', 'host', 'borrow', 'settings', 'telemetry', 'not-found', 'circles', 'circle', 'devices', 'setup', 'signin'].includes(route.page) ? '' : 'legacy'}>
             {connection?.kind==='session' ? <div class="info-page"><h1 class="t-page">{connection.headline}</h1><ConnectionBanner vm={connection} /></div> : route.page === 'home' && errors.home && !data.home ? null : !data.home && !errors.home && route.page === 'lend' ? (

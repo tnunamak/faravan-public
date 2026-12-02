@@ -45,8 +45,8 @@ func TestAppInfoDiscovery(t *testing.T) {
 	if _, err := ReadAppInfo(path, func(int) bool { return false }); !errors.Is(err, ErrStaleApp) { t.Fatalf("stale: %v", err) }
 	info, err := ReadAppInfo(path, func(pid int) bool { return pid == 42 })
 	if err != nil || info.Port != 1234 { t.Fatalf("valid record: %#v %v", info, err) }
-	t.Setenv("FARAVAN_HOME", t.TempDir())
-	want := filepath.Join(os.Getenv("FARAVAN_HOME"), "v1", "app.json")
+	t.Setenv("SPAREKIN_HOME", t.TempDir())
+	want := filepath.Join(os.Getenv("SPAREKIN_HOME"), "v1", "app.json")
 	if got, err := AppInfoPath(); err != nil || got != want { t.Fatalf("home override: %s %v", got, err) }
 	if !ProcessAlive(os.Getpid()) || ProcessAlive(0) { t.Fatal("process liveness") }
 }
@@ -69,7 +69,7 @@ func hasEntry(m Menu, id string) bool {
 func TestAppClientTokenAndControls(t *testing.T) {
 	var paths []string
 	client := AppClient{HTTPClient:appHTTP(t, func(r *http.Request) string {
-		if r.URL.Host != "127.0.0.1:1234" || r.Header.Get("X-Faravan-Session-Token") != "secret" || r.URL.RawQuery != "" { t.Errorf("unsafe request: %s", r.URL.Path) }
+		if r.URL.Host != "127.0.0.1:1234" || r.Header.Get("X-Sparekin-Session-Token") != "secret" || r.URL.RawQuery != "" { t.Errorf("unsafe request: %s", r.URL.Path) }
 		paths = append(paths, r.Method+" "+r.URL.Path)
 		if r.Method == "POST" {
 			body, _ := io.ReadAll(r.Body)
@@ -111,22 +111,25 @@ func TestDiscoveryNeverFallsBackToV0(t *testing.T) {
 	if err := OpenConnection(connection, func(string) error { t.Fatal("opened without an app"); return nil }); err == nil { t.Fatal("open without an app succeeded") }
 }
 func TestHomePathMirrorsNodeConfigHome(t *testing.T) {
-  t.Setenv("FARAVAN_HOME", "")
-  t.Setenv("FARAVAN_DATA_HOME", "")
-  home := t.TempDir()
-  t.Setenv("HOME", home)
-  t.Setenv("XDG_DATA_HOME", "")
-  want := filepath.Join(home, ".local", "share", "Faravan")
-  if runtime.GOOS == "darwin" { want = filepath.Join(home, "Library", "Application Support", "Faravan") }
-  if runtime.GOOS == "windows" { want = filepath.Join(windowsDataBase(os.Getenv("LOCALAPPDATA"), home), "Faravan") }
-  if got, err := HomePath(); err != nil || got != want { t.Fatalf("default: %s %v", got, err) }
-  t.Setenv("FARAVAN_HOME", "override")
-  if got, err := HomePath(); err != nil || got != "override" { t.Fatalf("override: %s %v", got, err) }
+	t.Setenv("FARAVAN_DATA_HOME", "")
+	t.Setenv("FARAVAN_HOME", "")
+	override := t.TempDir()
+	t.Setenv("SPAREKIN_HOME", override)
+	if got, err := HomePath(); err != nil || got != override { t.Fatalf("override: %s %v", got, err) }
+	t.Setenv("SPAREKIN_HOME", "")
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if got, _ := HomePath(); got != filepath.Join(home, ".faravan") { t.Fatalf("default: %s", got) }
+	legacy := filepath.Join(home, ".waspflow", "federation")
+	if err := os.MkdirAll(legacy, 0o700); err != nil { t.Fatal(err) }
+	if got, _ := HomePath(); got != filepath.Join(home, ".faravan") { t.Fatalf("uncommitted legacy: %s", got) }
+	if err := os.MkdirAll(filepath.Join(home, ".sparekin"), 0o700); err != nil { t.Fatal(err) }
+	if got, _ := HomePath(); got != filepath.Join(home, ".sparekin") { t.Fatalf("current wins: %s", got) }
 }
 
 func TestHomePathHonorsCanonicalDataFolder(t *testing.T) {
 	t.Setenv("FARAVAN_HOME", "")
-	t.Setenv("FARAVAN_HOME", "")
+	t.Setenv("SPAREKIN_HOME", "")
 	want := filepath.Join(t.TempDir(), "preview")
 	t.Setenv("FARAVAN_DATA_HOME", want)
 	if got, err := HomePath(); err != nil || got != want {

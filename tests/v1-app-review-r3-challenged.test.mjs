@@ -17,7 +17,7 @@ test('real app never starts the account sandbox when deadline preparation fails'
   let preparations=0;
   backend.prepare=async()=>{preparations++;throw Object.assign(new Error('synthetic deadline arm failure'),{code:'sandbox_start_failed'});};
   const {owner,lender,circle}=await f.connect({backend});
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:job(circle)});
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:job(circle)});
   await enable(lender,circle);
   await waitFor(()=>preparations>0,'failed preparation',30000);
   await waitFor(()=>f.jobs.get(sent.jobDigest)?.state==='queued','job released after refusal',30000);
@@ -37,7 +37,7 @@ test('real app shutdown bound covers backend recovery callbacks and the lender l
   t.after(()=>{releaseRecovery();releaseCancel();backend.release();});
   const {owner,lender,circle}=await f.connect({backend,shutdownProofMs:100});
   await recoveryEntered;
-  await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:job(circle)});
+  await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:job(circle)});
   await enable(lender,circle);
   await waitFor(()=>backend.calls.some(([kind])=>kind==='run'),'running account job',30000);
   const closing=lender.app.close();

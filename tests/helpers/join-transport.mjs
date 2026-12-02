@@ -29,7 +29,7 @@ export function reply({status, text}) {
 export async function joinRequest(joiner, link) {
   return boundedFetch(joiner.app.origin + '/api/circles/join', {
     method: 'POST',
-    headers: {'x-faravan-session-token': joiner.app.token, 'content-type': 'application/json'},
+    headers: {'x-sparekin-session-token': joiner.app.token, 'content-type': 'application/json'},
     body: JSON.stringify({link}),
   });
 }

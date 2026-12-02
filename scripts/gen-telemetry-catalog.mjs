@@ -21,13 +21,13 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const CATALOG_FILE = join(ROOT, 'lib/v1/telemetry/catalog.json');
 export const DEFAULT_MAX_PER_PERIOD = 100000;
 
-/** The Node files that packaging/stage-app.sh ships (bin/faravan* entry points with a node shebang, every .mjs file under lib/): crash frames name only these. A source checkout uses the same list. */
+/** The Node files that packaging/stage-app.sh ships (bin/sparekin* entry points with a node shebang, every .mjs file under lib/): crash frames name only these. A source checkout uses the same list. */
 export function shippedFiles(root = ROOT) {
   const walk = directory => readdirSync(join(root, directory)).sort().flatMap(name => {
     const relative = directory + '/' + name;
     return statSync(join(root, relative)).isDirectory() ? walk(relative) : [relative];
   });
-  const isNodeEntry = name => name.startsWith('faravan') && statSync(join(root, 'bin', name)).isFile() && readFileSync(join(root, 'bin', name), 'utf8').startsWith('#!/usr/bin/env node');
+  const isNodeEntry = name => name.startsWith('sparekin') && statSync(join(root, 'bin', name)).isFile() && readFileSync(join(root, 'bin', name), 'utf8').startsWith('#!/usr/bin/env node');
   const bin = readdirSync(join(root, 'bin')).filter(isNodeEntry).map(name => 'bin/' + name);
   return [...bin, ...walk('lib').filter(file => file.endsWith('.mjs'))];
 }
@@ -125,7 +125,7 @@ export function buildCatalog({entries = ENTRIES, enums = ENUMS, bucketSets = BUC
   }
 
   const schemaVersion = changed ? version : previous.schema_version;
-  return {format: 'faravan-telemetry-catalog', schema_version: schemaVersion, bucket_sets: sortKeys(outSets), enums: sortKeys(outEnums), entries: sortKeys(outEntries)};
+  return {format: 'federation-telemetry-catalog', schema_version: schemaVersion, bucket_sets: sortKeys(outSets), enums: sortKeys(outEnums), entries: sortKeys(outEntries)};
 }
 const sortKeys = object => Object.fromEntries(Object.keys(object).sort().map(key => [key, object[key]]));
 

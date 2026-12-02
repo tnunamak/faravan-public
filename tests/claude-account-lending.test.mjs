@@ -91,7 +91,7 @@ for(const disabled of [0,1])test('a Claude job uses only the enabled broker acco
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   const chosen=accounts[1-disabled];
   await waitFor(()=>realHeartbeats.filter(row=>row.device===lender.app.device.keyId).at(-1)?.body.accounts?.some(a=>a.accountId===chosen.id),'enabled Claude account',30000);
-  const sent=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'Use the enabled account',
+  const sent=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,prompt:'Use the enabled account',
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),harness:'claude-code-subscription'}});
   const client=await owner.app.device.client(circle.id);
   const view=await waitFor(async()=>{const v=await client.getJob(sent.jobDigest);return v.state==='result-accepted'?v:null;},'Claude result',60000);

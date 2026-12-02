@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {runV1Command} from '../lib/v1/cli.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const installer = process.env.TEST_INSTALLER ?? join(root, 'bin', 'faravan-install.sh');
+const installer = process.env.TEST_INSTALLER ?? join(root, 'bin', 'sparekin-install.sh');
 
 test('portable bash install updates interactive and existing login profiles, then uninstall restores both', async t => {
   const home = await mkdtemp(join(tmpdir(), 'faravan-path-'));
@@ -18,24 +18,24 @@ test('portable bash install updates interactive and existing login profiles, the
   const source = join(home, 'source');
   const scratch = join(home, 'tmp');
   const bin = join(home, '.local', 'bin');
-  await mkdir(join(source, 'usr', 'lib', 'faravan', 'runtime', 'bin'), {recursive: true});
+  await mkdir(join(source, 'usr', 'lib', 'sparekin', 'runtime', 'bin'), {recursive: true});
   await mkdir(tools, {recursive: true});
   await mkdir(scratch);
   const originalBashrc = '# user bashrc\nexport TEST_BASHRC_VALUE=kept\n';
   const originalProfile = '# user profile\nexport TEST_PROFILE_VALUE=kept\n';
   await writeFile(join(home, '.bashrc'), originalBashrc);
   await writeFile(join(home, '.profile'), originalProfile);
-  await writeFile(join(source, 'usr', 'lib', 'faravan', 'runtime', 'bin', 'node'), '#!/bin/sh\nexit 0\n');
-  await chmod(join(source, 'usr', 'lib', 'faravan', 'runtime', 'bin', 'node'), 0o755);
-  await mkdir(join(source, 'usr', 'lib', 'faravan', 'bin'), {recursive: true});
-  await writeFile(join(source, 'usr', 'lib', 'faravan', 'bin', 'faravan'), '#!/bin/sh\n[ "$1" = --readiness ] || [ "$1" = --version ]\n');
+  await writeFile(join(source, 'usr', 'lib', 'sparekin', 'runtime', 'bin', 'node'), '#!/bin/sh\nexit 0\n');
+  await chmod(join(source, 'usr', 'lib', 'sparekin', 'runtime', 'bin', 'node'), 0o755);
+  await mkdir(join(source, 'usr', 'lib', 'sparekin', 'bin'), {recursive: true});
+  await writeFile(join(source, 'usr', 'lib', 'sparekin', 'bin', 'sparekin'), '#!/bin/sh\n[ "$1" = --readiness ] || [ "$1" = --version ]\n');
   const tarball = join(home, 'bundle.tar.gz');
   const tar = spawnSync('tar', ['-czf', tarball, '-C', source, 'usr'], {encoding: 'utf8'});
   assert.equal(tar.status, 0, tar.stderr);
-  await writeFile(join(tools, 'curl'), `#!/bin/sh\ncase "$*" in\n  *faravan_amd64.deb*) exit 22 ;;\n  *faravan_linux_amd64.tar.gz*) if [ "$3" = -o ]; then cp '${tarball}' "$4"; else exit 0; fi ;;\n  *) exit 22 ;;\nesac\n`);
+  await writeFile(join(tools, 'curl'), `#!/bin/sh\ncase "$*" in\n  *sparekin_amd64.deb*) exit 22 ;;\n  *sparekin_linux_amd64.tar.gz*) if [ "$3" = -o ]; then cp '${tarball}' "$4"; else exit 0; fi ;;\n  *) exit 22 ;;\nesac\n`);
   await chmod(join(tools, 'curl'), 0o755);
 
-  const env = {...process.env, HOME: home, SHELL: '/bin/bash', PATH: `${tools}:/usr/bin:/bin`, TMPDIR: scratch, FARAVAN_CHANNEL: 'stable', FARAVAN_DOWNLOAD_BASE: 'https://example.invalid', FARAVAN_NO_TRAY_LAUNCH: '1', FARAVAN_ALLOW_UNVERIFIED: '1', XDG_DATA_HOME: join(home, '.local', 'share'), XDG_CONFIG_HOME: join(home, '.config')};
+  const env = {...process.env, HOME: home, SHELL: '/bin/bash', PATH: `${tools}:/usr/bin:/bin`, TMPDIR: scratch, SPAREKIN_CHANNEL: 'stable', SPAREKIN_DOWNLOAD_BASE: 'https://example.invalid', SPAREKIN_NO_TRAY_LAUNCH: '1', SPAREKIN_ALLOW_UNVERIFIED: '1', XDG_DATA_HOME: join(home, '.local', 'share'), XDG_CONFIG_HOME: join(home, '.config')};
   const install = () => spawnSync('/bin/sh', [installer], {env, encoding: 'utf8'});
   const first = install();
   assert.equal(first.status, 0, first.stderr);
@@ -77,8 +77,8 @@ test('portable bash install updates interactive and existing login profiles, the
     ? {code: 3, stdout: '', stderr: ''}
     : command === 'pgrep' ? {code: 1, stdout: '', stderr: ''} : {code: 0, stdout: '', stderr: ''};
   const uninstalled = await runV1Command(['uninstall', '--yes'], {
-    home: join(home, '.faravan'), userHome: home, platform: 'linux', run, sleep: async () => {}, env: {SHELL: '/bin/bash'}, uid: 1000,
-    installDir: join(home, '.local', 'lib', 'faravan'), stdout, stderr,
+    home: join(home, '.sparekin'), userHome: home, platform: 'linux', run, sleep: async () => {}, env: {SHELL: '/bin/bash'}, uid: 1000,
+    installDir: join(home, '.local', 'lib', 'sparekin'), stdout, stderr,
     device: {listCircles: async () => [], leaveCircle: async () => ({left: true})},
   });
   assert.equal(uninstalled, 0);
@@ -94,14 +94,14 @@ test('portable bash install updates interactive and existing login profiles, the
 
   const foreignRoot = join(home, 'foreign-install');
   await mkdir(join(foreignRoot, 'bin'), {recursive: true});
-  const foreignFaravan = '#!/bin/sh\nprintf foreign faravan\n';
-  await writeFile(join(foreignRoot, 'bin', 'faravan'), foreignFaravan);
-  const faravanRejected = spawnSync('/bin/sh', [installer], {env: {...env, FARAVAN_INSTALL_ROOT: foreignRoot}, encoding: 'utf8'});
-  assert.notEqual(faravanRejected.status, 0, 'a foreign faravan command blocks installation');
-  assert.equal(await readFile(join(foreignRoot, 'bin', 'faravan'), 'utf8'), foreignFaravan);
+  const foreignFaravan = '#!/bin/sh\nprintf foreign sparekin\n';
+  await writeFile(join(foreignRoot, 'bin', 'sparekin'), foreignFaravan);
+  const sparekinRejected = spawnSync('/bin/sh', [installer], {env: {...env, SPAREKIN_INSTALL_ROOT: foreignRoot}, encoding: 'utf8'});
+  assert.notEqual(sparekinRejected.status, 0, 'a foreign sparekin command blocks installation');
+  assert.equal(await readFile(join(foreignRoot, 'bin', 'sparekin'), 'utf8'), foreignFaravan);
 
   const customRoot = join(home, 'custom-install');
-  const customInstall = spawnSync('/bin/sh', [installer], {env: {...env, FARAVAN_INSTALL_ROOT: customRoot}, encoding: 'utf8'});
+  const customInstall = spawnSync('/bin/sh', [installer], {env: {...env, SPAREKIN_INSTALL_ROOT: customRoot}, encoding: 'utf8'});
   assert.equal(customInstall.status, 0, customInstall.stderr);
   const customResolved = spawnSync('/usr/bin/env', ['-i', `HOME=${home}`, 'PATH=/usr/bin:/bin', '/bin/bash', '-lc', 'command -v faravan'], {encoding: 'utf8'});
   assert.equal(customResolved.status, 0, customResolved.stderr);
@@ -110,8 +110,8 @@ test('portable bash install updates interactive and existing login profiles, the
   assert.match(await readFile(join(home, '.profile'), 'utf8'), new RegExp(customLine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   await writeFile(join(home, '.profile'), `before profile line\n# Faravan command path\n${customLine}\nafter profile line\n`);
   const customUninstalled = await runV1Command(['uninstall', '--yes'], {
-    home: join(home, '.faravan'), userHome: home, platform: 'linux', run, sleep: async () => {}, env: {...env, FARAVAN_INSTALL_ROOT: customRoot}, uid: 1000,
-    installDir: join(customRoot, 'lib', 'faravan'), stdout, stderr,
+    home: join(home, '.sparekin'), userHome: home, platform: 'linux', run, sleep: async () => {}, env: {...env, SPAREKIN_INSTALL_ROOT: customRoot}, uid: 1000,
+    installDir: join(customRoot, 'lib', 'sparekin'), stdout, stderr,
     device: {listCircles: async () => [], leaveCircle: async () => ({left: true})},
   });
   assert.equal(customUninstalled, 0);
@@ -125,22 +125,22 @@ test('portable zsh install writes both ZDOTDIR startup files and uninstall resto
   const zdotdir = join(home, 'zsh-config');
   const tools = join(home, 'test-tools'), source = join(home, 'source'), scratch = join(home, 'tmp');
   await mkdir(zdotdir); await mkdir(tools); await mkdir(scratch);
-  await mkdir(join(source, 'usr', 'lib', 'faravan', 'runtime', 'bin'), {recursive: true});
-  await mkdir(join(source, 'usr', 'lib', 'faravan', 'bin'), {recursive: true});
+  await mkdir(join(source, 'usr', 'lib', 'sparekin', 'runtime', 'bin'), {recursive: true});
+  await mkdir(join(source, 'usr', 'lib', 'sparekin', 'bin'), {recursive: true});
   await writeFile(join(zdotdir, '.zshrc'), '# user zshrc\n');
   await writeFile(join(zdotdir, '.zprofile'), '# user zprofile\n');
-  await writeFile(join(source, 'usr', 'lib', 'faravan', 'runtime', 'bin', 'node'), '#!/bin/sh\nexit 0\n', {mode: 0o755});
-  await writeFile(join(source, 'usr', 'lib', 'faravan', 'bin', 'faravan'), '#!/bin/sh\n[ "$1" = --readiness ] || [ "$1" = --version ]\n');
+  await writeFile(join(source, 'usr', 'lib', 'sparekin', 'runtime', 'bin', 'node'), '#!/bin/sh\nexit 0\n', {mode: 0o755});
+  await writeFile(join(source, 'usr', 'lib', 'sparekin', 'bin', 'sparekin'), '#!/bin/sh\n[ "$1" = --readiness ] || [ "$1" = --version ]\n');
   const tarball = join(home, 'bundle.tar.gz');
   assert.equal(spawnSync('tar', ['-czf', tarball, '-C', source, 'usr'], {encoding: 'utf8'}).status, 0);
-  await writeFile(join(tools, 'curl'), `#!/bin/sh\ncase "$*" in\n  *faravan_amd64.deb*) exit 22 ;;\n  *faravan_linux_amd64.tar.gz*) if [ "$3" = -o ]; then cp '${tarball}' "$4"; else exit 0; fi ;;\n  *) exit 22 ;;\nesac\n`, {mode: 0o755});
-  const env = {...process.env, HOME: home, ZDOTDIR: zdotdir, SHELL: '/bin/zsh', PATH: `${tools}:/usr/bin:/bin`, TMPDIR: scratch, FARAVAN_CHANNEL: 'stable', FARAVAN_DOWNLOAD_BASE: 'https://example.invalid', FARAVAN_NO_TRAY_LAUNCH: '1', FARAVAN_ALLOW_UNVERIFIED: '1', XDG_DATA_HOME: join(home, '.local', 'share'), XDG_CONFIG_HOME: join(home, '.config')};
+  await writeFile(join(tools, 'curl'), `#!/bin/sh\ncase "$*" in\n  *sparekin_amd64.deb*) exit 22 ;;\n  *sparekin_linux_amd64.tar.gz*) if [ "$3" = -o ]; then cp '${tarball}' "$4"; else exit 0; fi ;;\n  *) exit 22 ;;\nesac\n`, {mode: 0o755});
+  const env = {...process.env, HOME: home, ZDOTDIR: zdotdir, SHELL: '/bin/zsh', PATH: `${tools}:/usr/bin:/bin`, TMPDIR: scratch, SPAREKIN_CHANNEL: 'stable', SPAREKIN_DOWNLOAD_BASE: 'https://example.invalid', SPAREKIN_NO_TRAY_LAUNCH: '1', SPAREKIN_ALLOW_UNVERIFIED: '1', XDG_DATA_HOME: join(home, '.local', 'share'), XDG_CONFIG_HOME: join(home, '.config')};
   const install = () => spawnSync('/bin/sh', [installer], {env, encoding: 'utf8'});
   const first = install(); assert.equal(first.status, 0, first.stderr);
   const originals = ['# user zshrc\n', '# user zprofile\n'];
   for (const name of ['.zshrc', '.zprofile']) assert.match(await readFile(join(zdotdir, name), 'utf8'), /^# user/);
   const run = async (command, args) => command === 'systemctl' && args.includes('is-active') ? {code: 3} : command === 'pgrep' ? {code: 1} : {code: 0};
-  assert.equal(await runV1Command(['uninstall', '--yes'], {home: join(home, '.faravan'), userHome: home, platform: 'linux', run, sleep: async () => {}, env, uid: 1000, installDir: join(home, '.local', 'lib', 'faravan'), stdout: {write() {}}, stderr: {write() {}}, device: {listCircles: async () => [], leaveCircle: async () => ({left: true})}}), 0);
+  assert.equal(await runV1Command(['uninstall', '--yes'], {home: join(home, '.sparekin'), userHome: home, platform: 'linux', run, sleep: async () => {}, env, uid: 1000, installDir: join(home, '.local', 'lib', 'sparekin'), stdout: {write() {}}, stderr: {write() {}}, device: {listCircles: async () => [], leaveCircle: async () => ({left: true})}}), 0);
   for (let index = 0; index < 2; index++) assert.equal(await readFile(join(zdotdir, ['.zshrc', '.zprofile'][index]), 'utf8'), originals[index]);
 });
 

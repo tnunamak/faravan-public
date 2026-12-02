@@ -75,7 +75,7 @@ test('people listing and governance actions agree across REST, ops HTTP, CLI, an
   assert.ok(roleRest.people.some(person => person.personId === lenderId && person.role === 'borrow-only'));
 
   const blockHttp = await api(owner.app, '/api/ops/people.set_block', {
-    method:'POST', body:{circle:circle.id, ...blockInput}, headers:{'faravan-confirm':'yes'},
+    method:'POST', body:{circle:circle.id, ...blockInput}, headers:{'sparekin-confirm':'yes'},
   });
   assert.ok(blockHttp.people.some(person => person.personId === lenderId && person.blocked === true));
 
@@ -96,13 +96,13 @@ test('people listing and governance actions agree across REST, ops HTTP, CLI, an
 
   // A member cannot change roles through either REST or confirmed ops HTTP.
   const deniedRest = await fetch(lender.app.origin + base + '/role', {
-    method:'POST', headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},
+    method:'POST', headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json'},
     body:JSON.stringify({personId:lenderId,role:'member'}),
   });
   assert.equal(deniedRest.status, 409);
   assert.equal((await deniedRest.json()).code, 'not_owner');
   const deniedOps = await fetch(lender.app.origin + '/api/ops/people.set_role', {
-    method:'POST', headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json','faravan-confirm':'yes'},
+    method:'POST', headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json','sparekin-confirm':'yes'},
     body:JSON.stringify({circle:circle.id,personId:lenderId,role:'member'}),
   });
   assert.equal(deniedOps.status, 409);

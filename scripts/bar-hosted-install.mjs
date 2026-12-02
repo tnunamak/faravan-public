@@ -37,9 +37,9 @@ export async function homeCheck(root,scratch,node=join(root,'runtime/bin/node'))
   const home=join(scratch,'home-smoke');await mkdir(home,{recursive:true});
   const child=spawn(node,[join(root,'bin/faravan'),'app'],{stdio:'ignore',env:{...process.env,
     HOME:home,XDG_CONFIG_HOME:join(home,'config'),XDG_DATA_HOME:join(home,'data'),
-    FARAVAN_HOME:join(home,'app'),FARAVAN_COORDINATOR_HOME:join(home,'coordinator'),
+    SPAREKIN_HOME:join(home,'app'),SPAREKIN_COORDINATOR_HOME:join(home,'coordinator'),
     CODEX_HOME:join(home,'codex'),CLAUDE_CONFIG_DIR:join(home,'claude'),
-    FARAVAN_NO_BROWSER:'1',FARAVAN_NO_UPDATE:'1',FARAVAN_SBX_DAEMON_GATE:'off'}});
+    SPAREKIN_NO_BROWSER:'1',SPAREKIN_NO_UPDATE:'1',FARAVAN_SBX_DAEMON_GATE:'off'}});
   let launchError;child.on('error',error=>{launchError=error;});
   try {
     const record=await until(async()=>{
@@ -53,7 +53,7 @@ export async function homeCheck(root,scratch,node=join(root,'runtime/bin/node'))
     const page=await fetch(origin+'/',{signal:AbortSignal.timeout(30_000)});
     assert.equal(page.status,200,'Installed Home page');
     assert.match(await page.text(),/<html/i);
-    const response=await fetch(origin+'/api/home',{headers:{'x-faravan-session-token':record.token},signal:AbortSignal.timeout(60_000)});
+    const response=await fetch(origin+'/api/home',{headers:{'x-sparekin-session-token':record.token},signal:AbortSignal.timeout(60_000)});
     assert.equal(response.status,200,'Home state read made by the page');
     const homeView=await response.json();
     assert.ok(homeView.intent&&homeView.lending&&Array.isArray(homeView.circles),'Home state shape');
@@ -79,12 +79,12 @@ export async function main([scratch,sha]) {
   let root;
   if(process.platform==='linux') {
     await run('sudo',['apt-get','install','--yes',file],{timeout:120_000});
-    root='/usr/lib/faravan';
+    root='/usr/lib/sparekin';
   } else {
     const unpacked=join(scratch,'unpacked');await mkdir(unpacked);
     await run('ditto',['-x','-k',file,unpacked]);
     await run('ditto',[join(unpacked,'Faravan.app'),'/Applications/Faravan.app']);
-    root='/Applications/Faravan.app/Contents/Resources/faravan';
+    root='/Applications/Faravan.app/Contents/Resources/sparekin';
   }
   const identity=JSON.parse(await readFile(join(root,'installed-source.json'),'utf8'));
   assert.equal(identity.sourceSha,sha);assert.equal(identity.version,manifest.version);

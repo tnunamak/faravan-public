@@ -106,7 +106,7 @@ test('faravan status warns on a low drive even before any scan was recorded', as
 });
 
 test('faravan doctor says it too', async t => {
-  const { default: cli } = await import('../bin/faravan');
+  const { default: cli } = await import('../bin/sparekin');
   const home = homeWith(t, SWEEP);
   const backend = { probeCapabilities: async () => ({ preflight: { ok: true, backend_id: 'docker-sbx', checks: [] } }), testWorkspace: async () => ({ ok: true }) };
   const { result } = await cli.sandboxPreflight({ report: false, quick: true, home, backendFactory: () => backend, storeFree: async () => LOW });

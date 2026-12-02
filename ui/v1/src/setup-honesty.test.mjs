@@ -7,7 +7,7 @@ import {LENDING_ON_COPY} from './safety-copy.mjs';
 
 // r7 O6 (Docker Sandboxes missing must say a terminal is needed, link Docker, show the command) and M3 (no duplicated settings card).
 const storedPass = {id:'test-run',state: 'passed', at: '2026-10-19T09:12:00Z',current:{runId:'test-run',at:'2026-10-19T09:12:00Z',
-  configuration:{versions:{faravan:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}};
+  configuration:{versions:{sparekin:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}};
 const circles = [{id: 'weekend', origin: 'https://circle.test', name: 'Weekend projects', enrollment: {state: 'approved'}, rosterMembershipVerified:true}];
 const agents = [{id: 'codex', useForLending: true, installed: true, signedIn: true, run: {}}];
 const okChecks = [{name: 'sbx_install', ok: true}, {name: 'sbx_daemon', ok: true}, {name: 'docker_login', ok: true}];

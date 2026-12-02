@@ -35,7 +35,7 @@ if(phase==='create') {
   await store.set('submit:original',{kind:'submit',state:'pending',payload,operationKey:'original-submit-key',jobDigest:digest,
     artifacts:{source:null,prompt:Buffer.from(config.prompt).toString('base64')}});
   await store.set('cancel:original',{kind:'cancel',state:'pending',operationKey:'original-cancel-key',payload:{
-    schema:'faravan.cancellation.v1',circle:payload.circle,author:payload.author,job_digest:digest,roster_epoch:payload.roster_epoch,
+    schema:'sparekin.cancellation.v1',circle:payload.circle,author:payload.author,job_digest:digest,roster_epoch:payload.roster_epoch,
     created_at:new Date(config.now).toISOString().replace('.000Z','Z'),reason:'cancelled'}});
   await barrier('intent-saved',boundary);
   for(const factory of ['client','jobReadClient','authorityClient']) {

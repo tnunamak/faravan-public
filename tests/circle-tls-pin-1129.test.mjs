@@ -74,7 +74,7 @@ for(const managed of [true,false])test((managed?'managed':'raw')+' LAN coordinat
   assert(address,'requires a non-loopback interface');
   const origin='https://'+address+':49999';
   await fs.writeFile(config,JSON.stringify({schema_version:1,protocol_version:1,port:0,v1_origin:origin,data_dir:path.join(hostHome,'tasks'),reachability:{kind:'lan',publicUrl:origin}}));
-  const child=spawn(process.execPath,[new URL('../bin/faravan-coordinator',import.meta.url).pathname,...(managed?['--host-config',config]:[])],{env:{PATH:process.env.PATH,HOME:home,FARAVAN_HOME:appHome,FARAVAN_COORDINATOR_HOME:hostHome,...(!managed?{FARAVAN_COORDINATOR_HOST:address,FARAVAN_COORDINATOR_PORT:'0',FARAVAN_COORDINATOR_V1_ORIGIN:origin}:{})},stdio:['ignore','pipe','pipe']});
+  const child=spawn(process.execPath,[new URL('../bin/sparekin-coordinator',import.meta.url).pathname,...(managed?['--host-config',config]:[])],{env:{PATH:process.env.PATH,HOME:home,FARAVAN_HOME:appHome,FARAVAN_COORDINATOR_HOME:hostHome,...(!managed?{FARAVAN_COORDINATOR_HOST:address,FARAVAN_COORDINATOR_PORT:'0',FARAVAN_COORDINATOR_V1_ORIGIN:origin}:{})},stdio:['ignore','pipe','pipe']});
   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){const exit=once(child,'exit');child.kill('SIGTERM');await exit;}await fs.rm(home,{recursive:true,force:true});});
   let stderr='';child.stderr.on('data',bytes=>stderr+=bytes);
   const status=await new Promise((resolve,reject)=>{

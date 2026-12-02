@@ -19,7 +19,7 @@ const FIXTURE = 'tests/helpers/shm-owned-fixture.test.mjs';
 // RAM-backed when present: the leaks this guards against landed in /dev/shm.
 const BASE = existsSync('/dev/shm') ? '/dev/shm' : tmpdir();
 const ENV = {
-  FARAVAN_NO_BROWSER: '1', DISPLAY: '', WAYLAND_DISPLAY: '', FARAVAN_NO_AUTOSTART: '1',
+  FARAVAN_NO_BROWSER: '1', SPAREKIN_NO_BROWSER: '1', DISPLAY: '', WAYLAND_DISPLAY: '', FARAVAN_NO_AUTOSTART: '1', SPAREKIN_NO_AUTOSTART: '1',
 };
 
 /** Entries under `root`. Every directory and lock entry a check makes lands here. */

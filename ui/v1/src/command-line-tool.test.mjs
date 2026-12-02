@@ -23,7 +23,7 @@ async function makeResult(t,{code='ok'}={}) {
   if(code==='command_path_shell_failed')env.SHELL=join(root,'missing','bash');
   if(code==='command_path_unsupported_shell')env.SHELL='/usr/bin/fish';
   if(code==='lock_busy') {
-    const owners=join(home,'.local/share/Faravan','command-path-installed.lock.owners-v1');
+    const owners=join(home,'.faravan','command-path-installed.lock.owners-v1');
     await mkdir(owners,{recursive:true});
     await writeFile(join(owners,'unknown-owner'),'unrecognized owner bytes');
   }

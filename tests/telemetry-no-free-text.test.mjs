@@ -64,7 +64,7 @@ const structured = {
   'event:setup-test': rand => ({state: field(rand, ['running', 'passed', 'failed', 'waits', 'cancelled']), failed_check: text(rand),
     parts: Array.from({length: Math.floor(rand() * 4)}, () => ({id: field(rand, ['codex:sandbox', 'codex:isolation', 'codex:agent']), status: field(rand, ['passed', 'failed', 'skipped']), elapsed_ms: pick(rand, [10, 5000, num(rand)]), label: text(rand)}))}),
   'event:signin': rand => ({flowId: field(rand, ['f1', 'f2']), target: field(rand, ['codex', 'claude-code-subscription']), status: field(rand, ['starting', 'complete', 'failed', 'cancelled', 'timed_out', 'awaiting_browser']), url: text(rand), code: text(rand)}),
-  'event:update': rand => ({state: field(rand, ['checking', 'available', 'applied', 'staged', 'failed', 'rolled_back', 'current']), owner: field(rand, ['faravan', 'apt', 'brew']),
+  'event:update': rand => ({state: field(rand, ['checking', 'available', 'applied', 'staged', 'failed', 'rolled_back', 'current']), owner: field(rand, ['sparekin', 'apt', 'brew']),
     currentVersion: field(rand, ['0.1.0', '0.1.0-preview.20261019.6']), candidate: field(rand, ['0.1.1', '0.1.0-preview.20261020.7']), error: text(rand)}),
   'event:offer-decision': rand => ({offerKey: text(rand), outcome: field(rand, ['admitted_auto', 'declined_manual', 'ineligible', 'hidden']), reason: field(rand, ['quota_unknown', 'agent_signed_out', 'daily_limit', 'none']),
     harness: field(rand, ['claude-code', 'codex']), mode: field(rand, ['ask', 'auto', 'rule']), wallSeconds: pick(rand, [60, 900, num(rand)]), deadline: pick(rand, [3600, num(rand)]), mapOverflow: pick(rand, [0, 3, num(rand)])}),
@@ -76,7 +76,7 @@ const structured = {
 const eventKinds = ['approval', 'phone', 'enrollment', 'agents'];
 
 function legalStrings() {
-  const strings = new Set([POSTHOG_TOKEN,'api_key','batch','event','distinct_id','uuid','timestamp','properties','app_version','surface','$geoip_disable','faravan-telemetry', 'counts', 'diagnostics', 'quota', 'event', 'span', 'ok', 'error', 'linux', 'darwin', 'windows', 'amd64', 'arm64', 'stable', 'preview', 'inf',
+  const strings = new Set([POSTHOG_TOKEN,'api_key','batch','event','distinct_id','uuid','timestamp','properties','app_version','surface','$geoip_disable','federation-telemetry', 'counts', 'diagnostics', 'quota', 'event', 'span', 'ok', 'error', 'linux', 'darwin', 'windows', 'amd64', 'arm64', 'stable', 'preview', 'inf',
     ...Object.keys(CATALOG.entries)]);
   for (const entry of Object.values(CATALOG.entries)) {
     for (const key of ['period', 'buckets']) if (entry[key]) strings.add(entry[key]);
@@ -124,7 +124,7 @@ test('10,000 random inputs with canaries in every string reach the wire as catal
     mkdirSync(join(h.dir, 'inbox'), {recursive: true});
     for (let i = 0; i < 20; i++) {
       const record = {name: text(rand, ['app.crash', 'health.state']), kind: text(rand, ['event']), hour: text(rand, ['2026-10-21T19']), attrs: junk(rand)};
-      writeFileSync(join(h.dir, 'inbox', 'f' + i + '.json'), canonicalJson({format: 'faravan-telemetry-inbox', schema_version: 1, origin: text(rand, ['tray', 'crash']), gen: h.tel.status().generation, record}));
+      writeFileSync(join(h.dir, 'inbox', 'f' + i + '.json'), canonicalJson({format: 'federation-telemetry-inbox', schema_version: 1, origin: text(rand, ['tray', 'crash']), gen: h.tel.status().generation, record}));
       inputs++;
     }
     h.tel.ingestInbox();

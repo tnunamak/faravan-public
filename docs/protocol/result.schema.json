@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/result.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/result.schema.json",
   "title": "Faravan v1 result",
   "type": "object",
   "additionalProperties": false,
@@ -10,7 +10,7 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "faravan.result.v1"
+          "const": "sparekin.result.v1"
         },
         "circle": {
           "type": "string",
@@ -58,7 +58,7 @@
           "$ref": "receipt.schema.json"
         },
         "output": {
-          "description": "Present exactly when the job has result, with the same kind. message: the primary text is the agent's final message in the signed transcript. The candidate is the faravan-output/ tree in both kinds.",
+          "description": "Present exactly when the job has result, with the same kind. message: the primary text is the agent's final message in the signed transcript. The candidate is the sparekin-output/ tree in both kinds.",
           "type": "object",
           "additionalProperties": false,
           "properties": {

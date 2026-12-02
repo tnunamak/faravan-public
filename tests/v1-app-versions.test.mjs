@@ -16,8 +16,8 @@ async function lending(app, circle) {
 
 test('a member older than the host\'s minimum sees what to update, claims nothing, and keeps lending on', { timeout: 60000 }, async t => {
   const f = await appFixture(t);
-  f.hostCapabilities = { faravan: '0.12.0', min_member: '0.12.0' };
-  const { owner, lender, circle } = await f.connect({ backend: healthy(f.root), faravanVersion: '0.11.0', hostProfileMs: 50, blockerRecheckMs: 50 });
+  f.hostCapabilities = { sparekin: '0.12.0', min_member: '0.12.0' };
+  const { owner, lender, circle } = await f.connect({ backend: healthy(f.root), sparekinVersion: '0.11.0', hostProfileMs: 50, blockerRecheckMs: 50 });
   await lending(lender.app, circle);
   await api(owner.app, '/api/jobs', { method: 'POST', body: gitInput(circle) });
   const status = await waitFor(async () => { const s = await api(lender.app, '/api/status'); return s.update?.required && s; }, 'the update is named');
@@ -26,17 +26,17 @@ test('a member older than the host\'s minimum sees what to update, claims nothin
   await new Promise(resolve => setTimeout(resolve, 600));
   assert.deepEqual(await api(lender.app, '/api/approvals'), [], 'an out-of-date member claims nothing');
   // The host lowers its minimum (or the member updates): lending carries on by itself.
-  f.hostCapabilities = { faravan: '0.12.0', min_member: '0.10.0' };
+  f.hostCapabilities = { sparekin: '0.12.0', min_member: '0.10.0' };
   const card = await waitFor(async () => (await api(lender.app, '/api/approvals'))[0], 'the job is claimed once the member is new enough', 30000);
   assert.ok(card);
   assert.equal((await api(lender.app, '/api/status')).update, null);
-  assert.deepEqual(Object.keys((await api(lender.app, '/api/status')).host).sort(), ['faravan', 'lastReachedAt', 'minMember', 'reachable']);
+  assert.deepEqual(Object.keys((await api(lender.app, '/api/status')).host).sort(), ['lastReachedAt', 'minMember', 'reachable', 'sparekin']);
 });
 
 test('a host older than this build needs is the circle row of the blockers model', { timeout: 60000 }, async t => {
   const f = await appFixture(t);
-  f.hostCapabilities = { faravan: '0.11.2', min_member: null };
-  const { lender, circle } = await f.connect({ backend: healthy(f.root), faravanVersion: '0.12.0', minHostVersion: '0.12.0', hostProfileMs: 50, blockerRecheckMs: 50 });
+  f.hostCapabilities = { sparekin: '0.11.2', min_member: null };
+  const { lender, circle } = await f.connect({ backend: healthy(f.root), sparekinVersion: '0.12.0', minHostVersion: '0.12.0', hostProfileMs: 50, blockerRecheckMs: 50 });
   await lending(lender.app, circle);
   const status = await waitFor(async () => { const s = await api(lender.app, '/api/status'); return s.lending_blockers?.first?.key === 'circle' && s; }, 'the host row blocks');
   assert.equal(status.reason, 'cannot_run_here', 'the closed lending list names a host older than this build needs like any host too old');
@@ -49,7 +49,7 @@ test('an unreachable host is the circle row, retries by itself, and clears when 
   const { lender, circle } = await f.connect({ backend: healthy(f.root), hostProfileMs: 50, blockerRecheckMs: 50 });
   await lending(lender.app, circle);
   const original = f.override;
-  f.override = async record => { if (record.route === '/capabilities' && f.hostDown) { record.res.writeHead(503, { 'content-type': 'application/problem+json' }); record.res.end(JSON.stringify({ type: 'urn:faravan:problem:unavailable', title: 'unavailable', status: 503, code: 'unavailable', retryable: true, outcome: 'not_applied' })); return true; } return original(record); };
+  f.override = async record => { if (record.route === '/capabilities' && f.hostDown) { record.res.writeHead(503, { 'content-type': 'application/problem+json' }); record.res.end(JSON.stringify({ type: 'urn:federation:problem:unavailable', title: 'unavailable', status: 503, code: 'unavailable', retryable: true, outcome: 'not_applied' })); return true; } return original(record); };
   f.hostDown = true;
   const down = await waitFor(async () => { const s = await api(lender.app, '/api/status'); return s.reason === 'circle_unreachable' && s.host?.reachable === false && s; }, 'two misses make the host unreachable', 30000);
   assert.equal(down.lending_blockers.first.key, 'circle');
@@ -65,7 +65,7 @@ test('during a host outage, Lending names the unreachable circle and never blame
   const f = await appFixture(t);
   const { lender, circle } = await f.connect({ backend: healthy(f.root), hostProfileMs: 50, blockerRecheckMs: 50 });
   await lending(lender.app, circle);
-  f.override = async record => { if (record.route === '/capabilities' && f.hostDown) { record.res.writeHead(503, { 'content-type': 'application/problem+json' }); record.res.end(JSON.stringify({ type: 'urn:faravan:problem:unavailable', title: 'unavailable', status: 503, code: 'unavailable', retryable: true, outcome: 'not_applied' })); return true; } return false; };
+  f.override = async record => { if (record.route === '/capabilities' && f.hostDown) { record.res.writeHead(503, { 'content-type': 'application/problem+json' }); record.res.end(JSON.stringify({ type: 'urn:federation:problem:unavailable', title: 'unavailable', status: 503, code: 'unavailable', retryable: true, outcome: 'not_applied' })); return true; } return false; };
   f.hostDown = true;
   // The lender re-proves its account after the host is seen down; until then the projection reads 'sandbox_check_pending' (app.mjs admissionChanged).
   const down = await waitFor(async () => { const s = await api(lender.app, '/api/status'); return s.reason === 'circle_unreachable' && s.host?.reachable === false && s.lendingProjection.admissionReason === 'circle_unreachable' && s; }, 'two misses make the host unreachable', 30000);
@@ -79,10 +79,10 @@ test('during a host outage, Lending names the unreachable circle and never blame
 
 test('the heartbeat carries this member\'s Faravan version for the owner to read', { timeout: 60000 }, async t => {
   const f = await appFixture(t);
-  const { lender, circle } = await f.connect({ backend: healthy(f.root), faravanVersion: '0.12.0', heartbeatMs: 100 });
+  const { lender, circle } = await f.connect({ backend: healthy(f.root), sparekinVersion: '0.12.0', heartbeatMs: 100 });
   await lending(lender.app, circle);
   const heartbeat=await waitFor(() => f.heartbeats?.findLast(body=>Number.isSafeInteger(body.seq)), 'a full heartbeat was sent');
-  assert.equal(heartbeat.versions.faravan, '0.12.0');
+  assert.equal(heartbeat.versions.sparekin, '0.12.0');
   assert.equal(heartbeat.versions.protocol, '1');
 });
 
@@ -104,8 +104,8 @@ test('the app reads a finished job\'s retention and deletes it on request', { ti
 
 test('the app device reports its own release to the coordinator, including preview builds',async t=>{
  const f=await appFixture(t),seen=[],original=f.override;
- f.override=async record=>{seen.push(record.req.headers['faravan-version']);return original(record);};
- const owner=await f.start('owner',{faravanVersion:'0.12.3-preview'});
+ f.override=async record=>{seen.push(record.req.headers['sparekin-version']);return original(record);};
+ const owner=await f.start('owner',{sparekinVersion:'0.12.3-preview'});
  await f.provisionFromHome('owner');
  const circle=await api(owner.app,'/api/circles',{method:'POST',body:{origin:f.origin,name:'Version check'}});
  await (await owner.app.device.client(circle.id)).capabilities({refresh:true});

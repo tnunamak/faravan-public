@@ -35,7 +35,7 @@ function paxRecord(key, value) {
 }
 const rejects = (bytes, code, options) => assert.throws(() => validateArchive(bytes, options), (e) => e instanceof ArchiveError && e.code === code);
 async function fixture(t) {
-  const root = await mkdtemp(join(tmpdir(), 'faravan-archive-'));
+  const root = await mkdtemp(join(tmpdir(), 'federation-archive-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   return root;
 }
@@ -188,8 +188,8 @@ test('megabytes of zero padding after the end marker are rejected', () => {
 });
 
 test('a required output root covers every regular file, directory and PAX-renamed entry before extraction',async t=>{
- const options={requiredRoot:'faravan-output'};
- validateArchive(tar(member('.', {type:'5'}),member('faravan-output/ok.txt',{},'ok')),options);
+ const options={requiredRoot:'sparekin-output'};
+ validateArchive(tar(member('.', {type:'5'}),member('sparekin-output/ok.txt',{},'ok')),options);
  for(const bytes of [tar(member('unexpected.js',{},'bad')),tar(member('outside/',{type:'5'})),tar(member('pax',{type:'x'},paxRecord('path','outside.txt')),member('unused',{},'bad'))]){
   rejects(bytes,'path_traversal',options);
   const root=await fixture(t);await assert.rejects(extractArchive(bytes,root,options),{code:'path_traversal'});assert.deepEqual(await readdir(root),[]);

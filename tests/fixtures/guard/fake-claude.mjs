@@ -26,7 +26,7 @@ if (mode === 'budget') { line(result('error_max_budget_usd', true, 0.051)); proc
 if (mode === 'fail') { process.stderr.write('real failure\n'); process.exit(2); }
 if (mode === 'forge') {
   // A hostile agent plants a stop record, then exits normally.
-  writeFileSync(process.env.FAKE_FORGE_PATH, JSON.stringify({ schema: 'faravan.stop.v1', stop_reason: 'budget' }));
+  writeFileSync(process.env.FAKE_FORGE_PATH, JSON.stringify({ schema: 'sparekin.stop.v1', stop_reason: 'budget' }));
   line(result('success', false, 0.01)); process.exit(0);
 }
 

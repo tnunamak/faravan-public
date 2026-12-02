@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as adapter from '../lib/harnesses/claude-code-subscription.adapter.mjs';
 import { normalizeLendingBudget } from '../lib/docker-backend.mjs';
-import { claudeMaxBudgetUsd } from '../lib/faravan-guard-host.mjs';
+import { claudeMaxBudgetUsd } from '../lib/sparekin-guard-host.mjs';
 import { claudeCallHeadroomUsd } from '../lib/v1/lending-meter.mjs';
 
 test('a lent budget must hold one worst-case call before any Claude job starts', () => {

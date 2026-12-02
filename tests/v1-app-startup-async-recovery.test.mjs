@@ -103,6 +103,6 @@ test('closing the app tears down the server and discovery even when the first re
   app.close().catch(()=>{}); // The recovery stays pending: the budget, not the pass, must end the wait.
   // `started` releases the pass after 8 s, so the teardown has to come well before that, from the close budget alone.
   await waitFor(()=>!fs.existsSync(discovery),'discovery removed after the close budget',4000);
-  await assert.rejects(fetch(app.origin+'/api/status',{headers:{'x-faravan-session-token':app.token},signal:AbortSignal.timeout(5000)}),
+  await assert.rejects(fetch(app.origin+'/api/status',{headers:{'x-sparekin-session-token':app.token},signal:AbortSignal.timeout(5000)}),
     'the server no longer answers');
 });

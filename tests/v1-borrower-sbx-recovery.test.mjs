@@ -42,8 +42,8 @@ test('hung repair client is killed and reaped before another health refresh',{ti
  const dir=await mkdtemp(join(tmpdir(),'repair-hang-'));t.after(()=>rm(dir,{recursive:true,force:true}));
  const executable=join(dir,'sbx-fixture'),pidFile=join(dir,'pid');
  await writeFile(executable,`#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)},String(process.pid));process.on('SIGTERM',()=>{});setInterval(()=>{},1000);\n`,{mode:0o700});
- const previous=process.env.FARAVAN_SBX_BIN;process.env.FARAVAN_SBX_BIN=executable;
- t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=previous;});
+ const previous=process.env.SPAREKIN_SBX_BIN;process.env.SPAREKIN_SBX_BIN=executable;
+ t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=previous;});
  const backend=Object.create(DockerSbxBackend.prototype);backend._healthRecovery=null;
  backend._recoverHealth=options=>startSbxDaemon(options);
  const result=await backend.recoverHealth({commandTimeoutMs:1500});

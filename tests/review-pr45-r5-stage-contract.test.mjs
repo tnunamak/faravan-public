@@ -14,7 +14,7 @@ import { applyForApp } from '../lib/v1/apply.mjs';
 // U22: the web app's Add as a branch. Preview first, then the same inputs; a repository that changed writes nothing.
 const digest = 'sha256:' + 'a'.repeat(64);
 async function patchFrom(repo, edit) {
-  const copy = await mkdtemp(join(tmpdir(), 'faravan-patch-'));
+  const copy = await mkdtemp(join(tmpdir(), 'sparekin-patch-'));
   try {
     execFileSync('git', ['clone', '-q', repo.dir, copy]);
     await edit(copy); git(copy, 'add', '-A');

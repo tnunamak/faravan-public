@@ -12,12 +12,12 @@ function makeWritable(dir) {
   }
 }
 
-// An inherited FARAVAN_TEST_HOME is trusted only when it is a directory inside the OS temp directory, /tmp or ~/.tmp,
+// An inherited FEDERATION_TEST_HOME is trusted only when it is a directory inside the OS temp directory, /tmp or ~/.tmp,
 // is not itself a symlink, is neither the account home nor an ancestor of it, and holds the marker this helper writes
 // (a regular file) into each home it creates. Location alone does not prove the harness made the directory, and a child must never adopt (and its tests
 // then write into) an unrelated directory. userInfo() reads the account database, not HOME, so it still
 // names the real home when HOME was already redirected. Anything else gets a fresh isolated home below.
-const MARKER = '.faravan-test-home';
+const MARKER = '.federation-test-home';
 const inside = (root, dir) => { const rel = relative(root, dir); return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel); };
 function isolatedHomePath(candidate) {
   if (!candidate) return false;

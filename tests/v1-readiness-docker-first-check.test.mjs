@@ -10,7 +10,7 @@ import {SBX_RUN_OPTIONS} from '../lib/docker-backend.mjs';
 // HOST MUST RUN: real app, backend and cleanup journal; every command is a fake.
 for(const refusalAt of ['create','preflight','timer'])test(`first automatic readiness records Docker sign-out at ${refusalAt} without cleanup debt`,{timeout:30000},async t=>{
   const f=await appFixture(t),home=await f.home('signed-out');
-  for(const [key,value] of Object.entries({FARAVAN_SBX_HOME:process.env.HOME,FARAVAN_SCRATCH_ROOT:join(f.root,'scratch')})){
+  for(const [key,value] of Object.entries({FARAVAN_SBX_HOME:process.env.HOME,SPAREKIN_SCRATCH_ROOT:join(f.root,'scratch')})){
     const old=process.env[key];process.env[key]=value;mkdirSync(value,{recursive:true});
     t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old;});
   }
@@ -85,7 +85,7 @@ for(const refusalAt of ['create','preflight','timer'])test(`first automatic read
 
 async function automaticFailureWorld(t,{pending=false,firstTimeout=false}={}) {
   const f=await appFixture(t),home=await f.home('automatic-failure');
-  for(const [key,value] of Object.entries({FARAVAN_SBX_HOME:process.env.HOME,FARAVAN_SCRATCH_ROOT:join(f.root,'scratch')})){
+  for(const [key,value] of Object.entries({FARAVAN_SBX_HOME:process.env.HOME,SPAREKIN_SCRATCH_ROOT:join(f.root,'scratch')})){
     const old=process.env[key];process.env[key]=value;mkdirSync(value,{recursive:true});
     t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old;});
   }

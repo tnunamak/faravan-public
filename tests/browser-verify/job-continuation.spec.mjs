@@ -10,9 +10,9 @@ test.afterAll(async()=>{await harness?.stop();});
 
 const circle={id:'thread-circle',name:'Weekend projects',origin:'http://fixture',rosterMembershipVerified:true},
   digest='sha256:'+'a'.repeat(64), result='sha256:'+'b'.repeat(64), commit='c'.repeat(40),
-  job={job_digest:digest,circle,state:'result-accepted',result_digest:result,local:{title:'Fix the parser',prompt:'Fix the parser.',sourcePath:'/fixture/project',applied:{repo:'/fixture/project',branch:'faravan/result',commit}}},
-  handoff={schema:'faravan.continuation.v1',mode:'summary',trust:'untrusted',objective:'Fix the parser',latest_instruction:'Keep the fix small',changes:['Updated the date parser'],observed_checks:[{cmd:'npm test',exit:0,timed_out:false,observed_by:'sandbox'}],agent_claims:['All tests passed'],open_issues:['Review the timezone edge case'],next_steps:['Add a regression test'],scan:{status:'passed'}},
-  continuation={handoff,parentJob:digest,parentResult:result,base:{path:'/fixture/project',branch:'faravan/result',commit},thread:[
+  job={job_digest:digest,circle,state:'result-accepted',result_digest:result,local:{title:'Fix the parser',prompt:'Fix the parser.',sourcePath:'/fixture/project',applied:{repo:'/fixture/project',branch:'sparekin/result',commit}}},
+  handoff={schema:'sparekin.continuation.v1',mode:'summary',trust:'untrusted',objective:'Fix the parser',latest_instruction:'Keep the fix small',changes:['Updated the date parser'],observed_checks:[{cmd:'npm test',exit:0,timed_out:false,observed_by:'sandbox'}],agent_claims:['All tests passed'],open_issues:['Review the timezone edge case'],next_steps:['Add a regression test'],scan:{status:'passed'}},
+  continuation={handoff,parentJob:digest,parentResult:result,base:{path:'/fixture/project',branch:'sparekin/result',commit},thread:[
     {job_digest:'sha256:'+'d'.repeat(64),title:'Add a regression test',parentJob:digest,submittedAt:'2026-10-20T13:00:00Z',runs:[{state:'result-accepted',result_digest:'sha256:'+'e'.repeat(64)}]},
     {job_digest:digest,title:'Fix the parser',submittedAt:'2026-10-20T12:00:00Z',runs:[{state:'result-accepted',result_digest:result}]},
   ]};
@@ -20,8 +20,8 @@ const changes={format:'diff',files:[{path:'src/date.mjs',status:'modified',inser
 
 async function resultPage(page,{uncertain=false,onSend=()=>{},jobValue=job}={}) {
   if(uncertain) await page.addInitScript(({circle})=>{
-    localStorage.setItem('faravan-compose-circle',circle.id);
-    localStorage.setItem('faravan-compose-draft:'+circle.id,JSON.stringify({id:'draft-uncertain-0001',prompt:'Keep this draft',path:'/other/project',sending:true}));
+    localStorage.setItem('sparekin-compose-circle',circle.id);
+    localStorage.setItem('sparekin-compose-draft:'+circle.id,JSON.stringify({id:'draft-uncertain-0001',prompt:'Keep this draft',path:'/other/project',sending:true}));
   },{circle});
   await page.route('**/api/circles',r=>r.fulfill({json:[circle]}));
   await page.route('**/api/circles/*/compose',r=>r.fulfill({json:{circle:circle.id,networked:true,host:{reachable:true},lenders:[]}}));
@@ -88,7 +88,7 @@ test('preparing a continuation leaves an uncertain draft untouched and reports w
   await page.getByRole('button',{name:'Send a follow-up job'}).click();
   await expect(page.getByRole('alert')).toContainText('An earlier send is still waiting for an answer');
   expect(new URL(page.url()).hash).toContain('/job/');
-  expect(await page.evaluate(id=>JSON.parse(localStorage.getItem('faravan-compose-draft:'+id)).prompt,circle.id)).toBe('Keep this draft');
+  expect(await page.evaluate(id=>JSON.parse(localStorage.getItem('sparekin-compose-draft:'+id)).prompt,circle.id)).toBe('Keep this draft');
 });
 
 test('judge fixes preserve one primary, aligned facts and rows, and short copy at every viewport',async({page})=>{
@@ -132,6 +132,6 @@ test('the no-changes apply recovery also prepares a linked follow-up',async({pag
  await expect(dialog.getByRole('button',{name:'Send a follow-up job'})).toBeVisible();
  await dialog.getByRole('button',{name:'Send a follow-up job'}).click();
  await expect(page.getByRole('heading',{name:'What should change next?'})).toBeVisible();
- const saved=await page.evaluate(circle=>JSON.parse(localStorage.getItem('faravan-compose-draft:'+circle)),circle.id);
+ const saved=await page.evaluate(circle=>JSON.parse(localStorage.getItem('sparekin-compose-draft:'+circle)),circle.id);
  expect(saved.followup).toEqual({parentJob:digest,parentResult:result});
 });

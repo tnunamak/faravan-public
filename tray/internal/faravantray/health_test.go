@@ -77,7 +77,7 @@ func TestHealthNoticeRetriesFailedDisplay(t *testing.T) {
 func TestHealthReviewResolvesDiscoveryAfterNotificationWasShown(t *testing.T) {
 	client, shown := lifecycleClient(t)
 	client.AppClient.HTTPClient = &http.Client{Transport: lifecycleTransport(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host != "127.0.0.1:5000" || r.Header.Get("X-Faravan-Session-Token") != "current-token" {
+		if r.URL.Host != "127.0.0.1:5000" || r.Header.Get("X-Sparekin-Session-Token") != "current-token" {
 			t.Error("health Review used the identity captured when the notification was shown")
 		}
 		return lifecycleResponse(`{"url":"http://127.0.0.1:5000/auth/handoff?code=once"}`), nil
@@ -92,7 +92,7 @@ func TestHealthReviewResolvesDiscoveryAfterNotificationWasShown(t *testing.T) {
 // The command package owns the OS boundary. Keep its wiring tied to the tested
 // helpers without requiring a real desktop or adding a test file outside scope.
 func TestTrayLifecycleUsesTestedBoundaries(t *testing.T) {
-	source, err := parser.ParseFile(token.NewFileSet(), "../../cmd/faravan-tray/main.go", nil, 0)
+	source, err := parser.ParseFile(token.NewFileSet(), "../../cmd/sparekin-tray/main.go", nil, 0)
 	if err != nil { t.Fatal(err) }
 	want := map[string]string{"action": "RunMenuAction", "announceHealth": "RunMenuAction", "refresh": "Refresh", "sessionBusHasOwner": "CallWithContext"}
 	for _, decl := range source.Decls {

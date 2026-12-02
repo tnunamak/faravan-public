@@ -7,9 +7,9 @@ import vm from 'node:vm';
 import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 
-// bin/faravan is a script, so its probe is run from source against fake sockets. The fake follows what macOS does: a listen
+// bin/sparekin is a script, so its probe is run from source against fake sockets. The fake follows what macOS does: a listen
 // on 0.0.0.0 succeeds while another process holds the same port on 127.0.0.1. A wildcard holder blocks any bind.
-const file = path.join(process.cwd(), 'bin/faravan');
+const file = path.join(process.cwd(), 'bin/sparekin');
 const source = fs.readFileSync(file, 'utf8');
 const realRequire = createRequire(import.meta.url);
 const PORT = 8787;

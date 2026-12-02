@@ -121,7 +121,7 @@ test('Linux preview README documents archive contents, data home and active-unit
   const preview = readme.split('### Isolated Linux preview')[1].split('## Channel command ownership')[0];
   assert.match(preview, /contains usr\/ and MIGRATION\.md/);
   assert.match(preview, /FARAVAN_DATA_HOME=<data-home>\/Faravan Preview LABEL/);
-  assert.match(preview, /explicitly removes FARAVAN_HOME and FARAVAN_HOME/);
+  assert.match(preview, /explicitly removes FARAVAN_HOME and SPAREKIN_HOME/);
   assert.doesNotMatch(preview, /FARAVAN_HOME=\$root\/state/);
   assert.match(preview, /reuses already-active units/);
   assert.match(preview, /does not compare their version with the extracted files or stop an older process/);

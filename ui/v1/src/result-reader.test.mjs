@@ -4,7 +4,7 @@ import {jobVM} from './view-models.mjs';
 import {ResultReader,Markdown} from './result-reader.jsx';
 import {renderFixture,renderedText} from './render.test-helper.mjs';
 test('report reader renders headings, lists, code, tables, sources and copy/download',()=>{
- const data={format:'message',message:{markdown:'# Findings\n\nA **clear** result.\n\n- One\n- Two\n\n```js\nconst a = 1;\n```\n\n| Topic | Choice |\n| --- | --- |\n| Water | Rain |\n\n[Source](https://example.com)'},files:[{path:'faravan-output/report.md',bytes:32,url:'/api/jobs/x/file?path=faravan-output%2Freport.md',text:'# Findings'}]};
+ const data={format:'message',message:{markdown:'# Findings\n\nA **clear** result.\n\n- One\n- Two\n\n```js\nconst a = 1;\n```\n\n| Topic | Choice |\n| --- | --- |\n| Water | Rain |\n\n[Source](https://example.com)'},files:[{path:'sparekin-output/report.md',bytes:32,url:'/api/jobs/x/file?path=sparekin-output%2Freport.md',text:'# Findings'}]};
  const html=renderFixture(ResultReader,{data,api:{}});
  assert.match(html,/<h3>Findings<\/h3>/);assert.match(html,/<strong>clear<\/strong>/);assert.match(html,/<li><p>One<\/p><\/li>/);
  assert.match(html,/<table/);assert.match(html,/<code>const a = 1;/);assert.match(html,/href="https:\/\/example.com"/);
@@ -17,7 +17,7 @@ test('untrusted Markdown remains inert; scripts, active links, remote images and
  assert.match(html,/&lt;script>/);
 });
 test('files result shows inert text preview and missing report explains what returned',()=>{
- const html=renderFixture(ResultReader,{data:{format:'files',files:[{path:'faravan-output/data.csv',bytes:7,text:'a,b\n1,2',url:'/file'}]}});
+ const html=renderFixture(ResultReader,{data:{format:'files',files:[{path:'sparekin-output/data.csv',bytes:7,text:'a,b\n1,2',url:'/file'}]}});
  assert.match(renderedText(html),/data.csv/);assert.match(html,/<pre/);
 });
 
@@ -68,9 +68,9 @@ test('agent poems preserve soft line breaks and omit empty Files sections',()=>{
  assert.doesNotMatch(renderedText(out),/Files|No output files/);
 });
 test('output attachment labels omit the transport folder and use human sizes',()=>{
- const out=renderFixture(ResultReader,{data:{files:[{path:'faravan-output/mandelbrot.png',bytes:27144,preview:{url:'/image'}}]},api:{}});
+ const out=renderFixture(ResultReader,{data:{files:[{path:'sparekin-output/mandelbrot.png',bytes:27144,preview:{url:'/image'}}]},api:{}});
  assert.match(renderedText(out),/mandelbrot.png/);assert.match(renderedText(out),/27 KB/);
- assert.doesNotMatch(renderedText(out),/faravan-output|27,144|Show image preview/);
+ assert.doesNotMatch(renderedText(out),/sparekin-output|27,144|Show image preview/);
  assert.match(out,/Loading image preview/);
 });
 

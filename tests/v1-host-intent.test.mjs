@@ -47,7 +47,7 @@ test('the owner\'s stop clears the intent, so the host does not come back', asyn
   assert.equal(starts, 0);
 });
 
-const envNames = ['FARAVAN_COORDINATOR_HOME', 'FARAVAN_COORDINATOR_HOME'];
+const envNames = ['FARAVAN_COORDINATOR_HOME', 'SPAREKIN_COORDINATOR_HOME'];
 function clearCoordinatorEnv(t) {
   const saved = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
   for (const name of envNames) delete process.env[name];
@@ -102,6 +102,38 @@ test('app start does not bring back a host the owner stopped', {timeout: 60000},
   } finally { await app.close(); }
 });
 
+test('two committed homes for the app\'s circle stop hosting only: the app starts, and hosting refuses naming both folders', {timeout: 60000}, async t => {
+  clearCoordinatorEnv(t);
+  const {openDevice} = await import('../lib/v1/device.mjs');
+  const {hostCommand} = await import('../lib/v1/host-command.mjs');
+  const f = await appHome(t, null);
+  const savedHome = process.env.HOME;
+  process.env.HOME = f.root;
+  t.after(() => { process.env.HOME = savedHome; });
+  const device = await openDevice({home: f.home, ensureDefault: false});
+  const circle = await device.createCircle('http://127.0.0.1:8787', {name: 'Faravan demo', publish: false});
+  const legacy = join(f.root, '.faravan', 'coordinator');
+  for (const dir of [f.coordinator, legacy]) {
+    await mkdir(dir, {recursive: true});
+    await writeFile(join(dir, 'host.json'), JSON.stringify({schema_version: 1, protocol_version: 1, port: 8787, status_path: join(dir, 'status.json'),
+      circle_id: circle.id, reachability: {kind: 'url', publicUrl: 'http://127.0.0.1:8787'}, host_wanted: true}));
+  }
+  const starts = [];
+  const app = await startApp({home: f.home, origin: null, port: 0, freshLending: 'off', adapters: [], updater: null, env: {},
+    backendFactory: () => syntheticBackend(f.root), fetch: async () => { throw new Error('offline'); },
+    startHost: async (...args) => { starts.push(args); return {}; }});
+  try {
+    const response = await fetch(app.origin + '/api/hosting', {headers: {'x-faravan-session-token': app.token, 'faravan-surface': 'ui'}});
+    assert.equal(response.status, 409);
+    const body = await response.json();
+    assert.equal(body.code ?? body.problem?.code ?? body.error?.code, 'host_home_conflict', JSON.stringify(body));
+    assert.match(JSON.stringify(body), /Run faravan host to see both folders/);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    assert.equal(starts.length, 0, 'a conflicted host is never started again');
+  } finally { await app.close(); }
+  await assert.rejects(hostCommand({home: f.home}, ['--stop'], 'host_stopped'), error => error.code === 'host_home_conflict' && error.status === 409
+    && error.message.includes(f.coordinator) && error.message.includes(legacy));
+});
 
 test('J4-2 app retries a transient automatic host failure while hosting is wanted', {timeout:60000}, async t=>{
   clearCoordinatorEnv(t);const f=await appHome(t,{host_wanted:true});let starts=0;

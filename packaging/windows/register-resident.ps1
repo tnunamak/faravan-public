@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$Layout)
 $ErrorActionPreference = 'Stop'
 $node = Join-Path $Layout 'app\runtime\node.exe'
 $resident = Join-Path $Layout 'app\lib\v1\resident.mjs'
-$tray = Join-Path $Layout 'faravan-tray.exe'
+$tray = Join-Path $Layout 'sparekin-tray.exe'
 # Explicit launch clears Quit. Task Scheduler retries always use --background.
 & $node $resident --enable
 if ($LASTEXITCODE -ne 0) { throw 'Could not save the Faravan launch intent.' }
@@ -23,7 +23,7 @@ if (-not $layout -or -not (Test-Path (Join-Path $layout 'app\lib\v1\resident.mjs
   Unregister-ScheduledTask -TaskName 'Faravan-resident' -Confirm:$false
   exit 0
 }
-& (Join-Path $layout 'app\runtime\node.exe') (Join-Path $layout 'app\lib\v1\resident.mjs') --background --tray (Join-Path $layout 'faravan-tray.exe')
+& (Join-Path $layout 'app\runtime\node.exe') (Join-Path $layout 'app\lib\v1\resident.mjs') --background --tray (Join-Path $layout 'sparekin-tray.exe')
 exit $LASTEXITCODE
 '@
 $script = $script.Replace('__FAMILY__', $family).Replace('__LAYOUT__', $savedLayout)

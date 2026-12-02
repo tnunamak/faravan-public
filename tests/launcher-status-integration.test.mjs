@@ -36,7 +36,7 @@ async function liveApp(t, home, {lendingCode = 200, statusCode = 200} = {}) {
   const seen = [];
   const server = createServer((req, res) => {
     seen.push(req.url);
-    if (req.headers['x-faravan-session-token'] !== 'test-session' || req.headers['x-faravan-session-token'] !== 'test-session') {
+    if (req.headers['x-faravan-session-token'] !== 'test-session' || req.headers['x-sparekin-session-token'] !== 'test-session') {
       res.writeHead(401).end();
       return;
     }

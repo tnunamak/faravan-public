@@ -14,10 +14,10 @@ for guest_arch in "${arches[@]}"; do
     ln -sf ../../runtime/bin/node "$target/node"
   else
     # A host macOS archive cannot also be the Linux guest archive.
-    guest_archive_var="FARAVAN_GUEST_NODE_TARBALL_linux_$guest_arch"
+    guest_archive_var="SPAREKIN_GUEST_NODE_TARBALL_linux_$guest_arch"
     guest_archive="${!guest_archive_var:-}"
-    (unset FARAVAN_NODE_TARBALL
-     [ -z "$guest_archive" ] || export FARAVAN_NODE_TARBALL="$guest_archive"
+    (unset SPAREKIN_NODE_TARBALL
+     [ -z "$guest_archive" ] || export SPAREKIN_NODE_TARBALL="$guest_archive"
      "$here/bundle-node.sh" linux "$guest_arch" "$target")
     mv "$target/runtime/bin/node" "$target/node"
     mv "$target/runtime/LICENSE" "$target/LICENSE"

@@ -1,4 +1,4 @@
-// Explicit-state model and source-seam replays for faravan@489a89c37f27f0e199d3403ca29bf2ef00ee0d30, changed to the release
+// Explicit-state model and source-seam replays for federation@489a89c37f27f0e199d3403ca29bf2ef00ee0d30, changed to the release
 // rule in docs/design/SANDBOX-CLEANUP-RECOVERY.md "Release rule: no guard hand-off": no guard is retired, cancelled or signalled
 // for a watcher, no guard ends because a watcher serves its record, and recovery never hands a guarded row to the watcher.
 // Transitions of the removed hand-off stay in the model behind an explicit `handOff`, `appSignals`, `retireInReconcile` or

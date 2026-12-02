@@ -29,7 +29,7 @@ live_sandbox_handle() {
   # only attempt their live host-side assertions when this is set; otherwise
   # they SKIP even if sbx happens to be on PATH, because a bare `sbx` binary
   # without a running sandbox to point at is not enough to exercise a gate.
-  printf '%s' "${FARAVAN_CONFORMANCE_SANDBOX:-}"
+  printf '%s' "${SPAREKIN_CONFORMANCE_SANDBOX:-}"
 }
 
 # =========================================================================
@@ -43,16 +43,16 @@ gate_a_independent_security_domain() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate A requires an operator-provided live sandbox to inspect policy/profile isolation"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate A requires an operator-provided live sandbox to inspect policy/profile isolation"
     return
   fi
   # A real run would: create a Waspflow-scoped sbx profile/state dir, then
   # diff `sbx policy inspect` and `sbx config` output against the user's
   # default profile to prove no preset/secret/kit/credential bleed-through,
   # then restart the daemon and re-diff to prove survival without merging.
-  local waspflow_profile_dir="${FARAVAN_SBX_PROFILE_DIR:-}"
+  local waspflow_profile_dir="${SPAREKIN_SBX_PROFILE_DIR:-}"
   if [[ -z "$waspflow_profile_dir" ]]; then
-    record "$name" SKIP "FARAVAN_SBX_PROFILE_DIR not set — no independent Waspflow sbx profile/state mechanism to point at yet (Docker's documented local-profile story for embedded apps is unresolved per the runtime decision note, §1)"
+    record "$name" SKIP "SPAREKIN_SBX_PROFILE_DIR not set — no independent Waspflow sbx profile/state mechanism to point at yet (Docker's documented local-profile story for embedded apps is unresolved per the runtime decision note, §1)"
     return
   fi
   if ! sbx --profile-dir "$waspflow_profile_dir" policy inspect >/dev/null 2>&1; then
@@ -73,7 +73,7 @@ gate_b_locked_down_policy() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate B requires a deny-all-initialized live sandbox to test allow/deny destinations against"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate B requires a deny-all-initialized live sandbox to test allow/deny destinations against"
     return
   fi
   # CORRECTED after live UAT: `sbx policy inspect <name>` expects a POLICY OR
@@ -125,7 +125,7 @@ gate_c_credential_negative_guest() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate C additionally requires personal Docker Sandboxes to be configured on the same machine with realistic developer credentials first (per the note: testing only a clean machine is insufficient)"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate C additionally requires personal Docker Sandboxes to be configured on the same machine with realistic developer credentials first (per the note: testing only a clean machine is insufficient)"
     return
   fi
   # CORRECTED after live UAT found a real bug in the original checks below
@@ -171,12 +171,12 @@ gate_d_disposable_filesystem_boundary() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate D requires a live sandbox with a known disposable scratch dir and a sibling job's scratch dir to attempt escape against"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate D requires a live sandbox with a known disposable scratch dir and a sibling job's scratch dir to attempt escape against"
     return
   fi
-  local sibling_scratch="${FARAVAN_CONFORMANCE_SIBLING_SCRATCH:-}"
+  local sibling_scratch="${SPAREKIN_CONFORMANCE_SIBLING_SCRATCH:-}"
   if [[ -z "$sibling_scratch" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SIBLING_SCRATCH not set — cannot test adjacent-job visibility without a second job's scratch dir to probe"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SIBLING_SCRATCH not set — cannot test adjacent-job visibility without a second job's scratch dir to probe"
     return
   fi
   local escape_checks=(
@@ -210,7 +210,7 @@ gate_e_no_inbound_exposure() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate E requires a live sandbox to start a guest listener against and probe from the host/LAN"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate E requires a live sandbox to start a guest listener against and probe from the host/LAN"
     return
   fi
   if sbx exec "$handle" -- sh -c 'nohup nc -l -p 18081 >/dev/null 2>&1 &' >/dev/null 2>&1; then
@@ -234,10 +234,10 @@ gate_f_enforceable_resource_limits() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate F requires a live sandbox with declared CPU/memory/storage/process/deadline limits to attempt fork-bomb, memory-exhaustion, and disk/inode-fill bombs against"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate F requires a live sandbox with declared CPU/memory/storage/process/deadline limits to attempt fork-bomb, memory-exhaustion, and disk/inode-fill bombs against"
     return
   fi
-  record "$name" FAIL "gate F live bomb fixtures (fork bomb, memory exhaustion, disk/inode fill, unbounded output, deadline survival) are structurally present as functions below but were not exercised — a FARAVAN_CONFORMANCE_SANDBOX was provided but this maker pass stops at declaring intent, not measured containment; treat as unproven"
+  record "$name" FAIL "gate F live bomb fixtures (fork bomb, memory exhaustion, disk/inode fill, unbounded output, deadline survival) are structurally present as functions below but were not exercised — a SPAREKIN_CONFORMANCE_SANDBOX was provided but this maker pass stops at declaring intent, not measured containment; treat as unproven"
 }
 
 gate_f_fork_bomb_check() {
@@ -270,7 +270,7 @@ gate_g_reliable_teardown() {
   fi
   local handle; handle="$(live_sandbox_handle)"
   if [[ -z "$handle" ]]; then
-    record "$name" SKIP "FARAVAN_CONFORMANCE_SANDBOX not set — gate G requires a live sandbox to destroy and independently re-list, plus a daemon restart to test orphan reconciliation"
+    record "$name" SKIP "SPAREKIN_CONFORMANCE_SANDBOX not set — gate G requires a live sandbox to destroy and independently re-list, plus a daemon restart to test orphan reconciliation"
     return
   fi
   # CORRECTED after live UAT: `sbx destroy` and `sbx list` are not real
@@ -297,11 +297,11 @@ find_version_pin_mechanism() {
   # Look for whatever the hygiene/detection worker produces. Neither existed
   # in this repo as of this suite's authorship; check both documented
   # candidate locations before declaring absence.
-  if [[ -x "$root/bin/faravan-detect-sbx" ]]; then
+  if [[ -x "$root/bin/sparekin-detect-sbx" ]]; then
     printf 'bin'
     return 0
   fi
-  if [[ -f "$root/profiles/faravan-docker.json" ]]; then
+  if [[ -f "$root/profiles/sparekin-docker.json" ]]; then
     printf 'profile'
     return 0
   fi
@@ -312,7 +312,7 @@ gate_h_version_pinned_conformance() {
   local name="H: version-pinned conformance testing"
   local mechanism
   if ! mechanism="$(find_version_pin_mechanism)"; then
-    record "$name" SKIP "version-pinning detection not yet implemented — neither bin/faravan-detect-sbx nor profiles/faravan-docker.json exists in this checkout"
+    record "$name" SKIP "version-pinning detection not yet implemented — neither bin/sparekin-detect-sbx nor profiles/sparekin-docker.json exists in this checkout"
     return
   fi
 
@@ -323,7 +323,7 @@ gate_h_version_pinned_conformance() {
 
   # v0's pinned profile is a FLOOR only (no ceiling — the note warns against
   # inventing a fake upper bound with false confidence; see
-  # profiles/faravan-docker.json's max_version: null). A below-floor
+  # profiles/sparekin-docker.json's max_version: null). A below-floor
   # stub is therefore the only version class v0 can honestly claim to reject
   # today; a high/bogus version is accepted BY DESIGN until a ceiling is
   # reviewed and pinned. Testing rejection of a high version here would
@@ -341,27 +341,27 @@ STUB
   PATH="$stub_dir:$orig_path"
 
   if [[ "$mechanism" == "bin" ]]; then
-    if "$root/bin/faravan-detect-sbx" >/dev/null 2>&1; then
-      record "$name" FAIL "bin/faravan-detect-sbx accepted a stub sbx version (0.1.0) below the pinned floor instead of refusing it"
+    if "$root/bin/sparekin-detect-sbx" >/dev/null 2>&1; then
+      record "$name" FAIL "bin/sparekin-detect-sbx accepted a stub sbx version (0.1.0) below the pinned floor instead of refusing it"
       return
     fi
-    record "$name" PASS "bin/faravan-detect-sbx correctly refused a stubbed below-floor sbx version (note: v0 pins a floor only — no ceiling is enforced yet, see profiles/faravan-docker.json)"
+    record "$name" PASS "bin/sparekin-detect-sbx correctly refused a stubbed below-floor sbx version (note: v0 pins a floor only — no ceiling is enforced yet, see profiles/sparekin-docker.json)"
     return
   fi
 
   # Profile mechanism: expect the profile to declare a supported version range
   # and a detection step that checks the live `sbx version` output against it.
   if ! command -v jq >/dev/null 2>&1; then
-    record "$name" SKIP "jq not available to parse profiles/faravan-docker.json"
+    record "$name" SKIP "jq not available to parse profiles/sparekin-docker.json"
     return
   fi
   local range
-  range="$(jq -r '.sbx_version_range // .supported_sbx_versions // empty' "$root/profiles/faravan-docker.json" 2>/dev/null)"
+  range="$(jq -r '.sbx_version_range // .supported_sbx_versions // empty' "$root/profiles/sparekin-docker.json" 2>/dev/null)"
   if [[ -z "$range" ]]; then
-    record "$name" FAIL "profiles/faravan-docker.json exists but declares no sbx_version_range/supported_sbx_versions field to enforce"
+    record "$name" FAIL "profiles/sparekin-docker.json exists but declares no sbx_version_range/supported_sbx_versions field to enforce"
     return
   fi
-  record "$name" SKIP "profiles/faravan-docker.json declares a version range ($range) but no detection binary was found to test enforcement against the stubbed bogus version — structural declaration only"
+  record "$name" SKIP "profiles/sparekin-docker.json declares a version range ($range) but no detection binary was found to test enforcement against the stubbed bogus version — structural declaration only"
 }
 
 # =========================================================================

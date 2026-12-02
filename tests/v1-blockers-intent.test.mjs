@@ -49,7 +49,7 @@ test('Docker signed out and back in leaves the intent on throughout, and claims 
   assert.match(blocked.headline, /^Lending stopped: your Docker sign-in expired/, 'it was signed in before, so it expired');
   assert.deepEqual(blocked.lending_blockers.items.filter(x => x.key === 'agent' && x.agent === 'codex').map(x => [x.status, x.waits_for]), [['waits', 'docker_signin']]);
   assert.equal(blocked.lending_blockers.canLend, false);
-  await api(owner.app, '/api/jobs', {headers:{'faravan-confirm':'yes'}, method: 'POST', body: gitInput(circle) });
+  await api(owner.app, '/api/jobs', {headers:{'sparekin-confirm':'yes'}, method: 'POST', body: gitInput(circle) });
   await new Promise(resolve => setTimeout(resolve, 900));
   assert.deepEqual(await api(app, '/api/approvals'), [], 'a blocker prevents claims');
   await intentOn('still signed out');

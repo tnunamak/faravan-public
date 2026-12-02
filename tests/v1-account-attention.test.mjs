@@ -14,7 +14,7 @@ import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 import {setSyntheticAccountSignedIn} from './helpers/synthetic-run-account.mjs';
 import { createSyntheticPace50Source } from './helpers/pace50-synthetic-source.mjs';
 
-const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
 
 // A held account as the app reports it in status.get lendingPolicy.accounts.
 const held = (provider, reason) => {
@@ -162,7 +162,7 @@ test('the running app reports an enrolled account hold alike over HTTP, the CLI 
   const {lender, circle} = await f.connect({lendingPace50:{source}});
   await api(lender.app, '/api/lending/limits', {method:'POST', body:{dailyJobs:3, dailyMinutes:60, maxWallSeconds:1200, idleOnly:false,
     lendingPolicy:{providerConsent:{codex:true}}}});
-  const call = (id, input = {}) => api(lender.app, '/api/ops/' + id, {method:'POST', body:input, headers:{'faravan-confirm':'yes'}});
+  const call = (id, input = {}) => api(lender.app, '/api/ops/' + id, {method:'POST', body:input, headers:{'sparekin-confirm':'yes'}});
   await call('agents.select', {id:'codex', useForLending:true});
   await call('lending.on', {circle:circle.id});
   // #480 retired native candidate identity readings: an enrolled account owns its sign-in.
@@ -186,7 +186,7 @@ test('the running app reports an enrolled account hold alike over HTTP, the CLI 
   assert.equal(item.reason, 'account_signed_out');
 
   const child = spawn(process.execPath, [BIN, 'status', 'blockers', '--json'], {
-    env:{...process.env, FARAVAN_HOME:lender.home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_NO_BROWSER:'1'}, stdio:['ignore', 'pipe', 'pipe']});
+    env:{...process.env, SPAREKIN_HOME:lender.home, SPAREKIN_NO_AUTOSTART:'1', SPAREKIN_NO_BROWSER:'1'}, stdio:['ignore', 'pipe', 'pipe']});
   let stdout = '', stderr = '';
   child.stdout.on('data', b => { stdout += b; }); child.stderr.on('data', b => { stderr += b; });
   const [code] = await once(child, 'close');
@@ -197,7 +197,7 @@ test('the running app reports an enrolled account hold alike over HTTP, the CLI 
 
   // MCP, with every operation result checked against its output schema.
   const mcp = spawn(process.execPath, [BIN, 'mcp', '--root', lender.home], {
-    env:{...process.env, FARAVAN_HOME:lender.home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_NO_BROWSER:'1', FARAVAN_OPS_STRICT:'1'}, stdio:['pipe', 'pipe', 'pipe']});
+    env:{...process.env, SPAREKIN_HOME:lender.home, SPAREKIN_NO_AUTOSTART:'1', SPAREKIN_NO_BROWSER:'1', SPAREKIN_OPS_STRICT:'1'}, stdio:['pipe', 'pipe', 'pipe']});
   t.after(() => { mcp.stdin.end(); mcp.kill(); });
   const replies = new Map();
   let buffer = '';

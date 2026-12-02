@@ -11,7 +11,7 @@ import { openDevice } from '../lib/v1/device.mjs';
 import * as p from '../lib/protocol/index.mjs';
 import { realCoordinator } from './helpers/v1-short-invite.mjs';
 
-// Hermetic loopback only: an in-process coordinator and disposable homes. Never ~/.faravan or live services.
+// Hermetic loopback only: an in-process coordinator and disposable homes. Never ~/.sparekin or live services.
 
 async function circleWithMember(t, options = {}) {
   const c = await realCoordinator(t, {name: 'Critics', ...options});
@@ -25,7 +25,7 @@ async function circleWithMember(t, options = {}) {
 const signedProfile = async (device, id) => (await device.rosterCache(id).get()).current.payload.profile;
 
 test('an exact circle ID wins over another circle signed name', async t => {
-  const home = await tempDir('faravan-circle-profile-');
+  const home = await tempDir('sparekin-circle-profile-');
   t.after(() => rm(home, {recursive: true, force: true}));
   const device = await openDevice({home, ensureDefault: false});
   const a = await device.createCircle(null, {name: 'A'});
@@ -203,7 +203,7 @@ test('membership changes and renewal keep the signed profile', {timeout: 30000},
 });
 
 test('a legacy roster without a profile still verifies, and renewal does not add one', async t => {
-  const home = await tempDir('faravan-circle-profile-');
+  const home = await tempDir('sparekin-circle-profile-');
   t.after(() => rm(home, {recursive: true, force: true}));
   const device = await openDevice({home, ensureDefault: false});
   const circle = await device.createCircle(null, {name: 'Legacy'});
@@ -232,7 +232,7 @@ test('a legacy roster at a coordinator is accepted by a member and keeps the inv
 });
 
 test('reuse:false starts a new circle even when an offline one has the same name', async t => {
-  const home = await tempDir('faravan-circle-profile-');
+  const home = await tempDir('sparekin-circle-profile-');
   t.after(() => rm(home, {recursive: true, force: true}));
   const device = await openDevice({home, ensureDefault: false});
   const a = await device.createCircle(null, {name: 'Same'});
@@ -243,7 +243,7 @@ test('reuse:false starts a new circle even when an offline one has the same name
 });
 
 test('corrupt roster JSON is classified without replacing replay history', async t => {
-  const home = await tempDir('faravan-roster-corrupt-');
+  const home = await tempDir('sparekin-roster-corrupt-');
   t.after(() => rm(home, {recursive: true, force: true}));
   const device = await openDevice({home, ensureDefault: false});
   const circle = await device.createCircle(null, {name: 'Corrupt cache'});
@@ -269,7 +269,7 @@ test('corrupt roster JSON is classified without replacing replay history', async
 });
 
 test('one corrupt roster cache leaves a healthy circle and a reopen working', async t => {
-  const home = await tempDir('faravan-roster-corrupt-two-');
+  const home = await tempDir('sparekin-roster-corrupt-two-');
   t.after(() => rm(home, {recursive: true, force: true}));
   const device = await openDevice({home, ensureDefault: false});
   const a = await device.createCircle(null, {name: 'Circle A'});
@@ -297,7 +297,7 @@ test('one corrupt roster cache leaves a healthy circle and a reopen working', as
 
 for (const [reader, validReads] of [['governanceFor', 1], ['currentRoster', 2]]) {
   test(`profile signing classifies corrupt ${reader} cache reads without writing data`, async t => {
-    const home = await tempDir('faravan-roster-sign-corrupt-');
+    const home = await tempDir('sparekin-roster-sign-corrupt-');
     t.after(() => rm(home, {recursive: true, force: true}));
     const device = await openDevice({home, ensureDefault: false});
     const circle = await device.createCircle(null, {name: 'Keep this name'});

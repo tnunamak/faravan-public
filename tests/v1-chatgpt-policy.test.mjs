@@ -38,7 +38,7 @@ test('local approval: every action, transcript and apply preview; other reads ne
 });
 
 async function sandbox(t) {
-  const base = await realpath(await mkdtemp(join(tmpdir(), 'faravan-policy-')));
+  const base = await realpath(await mkdtemp(join(tmpdir(), 'sparekin-policy-')));
   t.after(() => rm(base, {recursive: true, force: true}));
   const root = join(base, 'root'), outside = join(base, 'outside');
   await mkdir(join(root, 'repo', '.git'), {recursive: true});
@@ -153,9 +153,9 @@ test('remoteMinimize: no incidental transcripts in jobs.get, list, receipt, even
 });
 
 test('remoteMinimize: jobs.transcript keeps its text (the parent gates each read) but drops key material and link secrets', () => {
-  const out = remoteMinimize('jobs.transcript', {text: 'did the work. join via faravan://join?link=abc and https://x.example/i/code#seedvalue', live: false, truncated: false, fingerprint: KEY});
+  const out = remoteMinimize('jobs.transcript', {text: 'did the work. join via sparekin://join?link=abc and https://x.example/i/code#seedvalue', live: false, truncated: false, fingerprint: KEY});
   assert.match(out.text, /^did the work\./);
-  assert.ok(!out.text.includes('faravan://join'));
+  assert.ok(!out.text.includes('sparekin://join'));
   assert.ok(!out.text.includes('#seedvalue'));
   assert.equal(out.live, false);
   assert.ok(!('fingerprint' in out));
@@ -178,7 +178,7 @@ test('remoteMinimize: invites never leave the computer; secrets and login links 
   assert.deepEqual(remoteMinimize('circles.invite', {anything: 'else'}), {created: true, view_locally: true});
   const hosting = remoteMinimize('hosting.start', {status: 'hosting', circle_id: 'c1', coordinator_url: 'https://h.example', invite: 'https://h.example/i/abc#seed'});
   assert.ok(!JSON.stringify(hosting).includes('seed') && !('invite' in hosting));
-  const preview = remoteMinimize('circles.preview_join', {name:'Friends',resolvedLink:'faravan://join#invite='+'Z'.repeat(80)});
+  const preview = remoteMinimize('circles.preview_join', {name:'Friends',resolvedLink:'sparekin://join#invite='+'Z'.repeat(80)});
   assert.deepEqual(preview,{name:'Friends'});
   assert.equal(hosting.circle_id, 'c1');
   const out = remoteMinimize('status.get', {

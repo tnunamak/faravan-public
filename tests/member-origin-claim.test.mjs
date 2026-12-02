@@ -51,7 +51,7 @@ test('a verified member route becomes a claim only the publisher can accept, exa
   // The sender cannot be named in the body: a field naming another member is refused before anything is stored.
   const body=Buffer.from(p.canonicalize({proposal:claim.proposal,key_id:ownerId}));
   const spoof=await fetch(circle.origin+'/v1/circles/'+id+'/member-origins',{method:'POST',headers:{'content-type':'application/json',
-    'idempotency-key':randomUUID(),'faravan-proof':p.buildRequestProof({circle:id,roster_epoch:initial.epoch,method:'POST',
+    'idempotency-key':randomUUID(),'sparekin-proof':p.buildRequestProof({circle:id,roster_epoch:initial.epoch,method:'POST',
       target:circle.origin+'/v1/circles/'+id+'/member-origins',body,content_type:'application/json',artifact_media_type:'',idempotency_key:randomUUID(),
       created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},lender.app.device.deviceKey.privateKey??lender.app.device.deviceKey)},body});
   assert.ok(spoof.status>=400&&spoof.status<500,'a body that names a sender is refused: '+spoof.status);
@@ -110,7 +110,7 @@ test('a verified member route becomes a claim only the publisher can accept, exa
   assert.equal((await rosterOf(owner.app,id)).epoch,initial.epoch+1);
 
   // The local tray stays isolated: it serves no origin-claim route, and the listener answers only signed protocol paths.
-  const tray=await fetch(lender.app.origin+'/api/member-origins',{headers:{'x-faravan-session-token':lender.app.token}});
+  const tray=await fetch(lender.app.origin+'/api/member-origins',{headers:{'x-sparekin-session-token':lender.app.token}});
   assert.equal(tray.status,404);
   const {port}=await lender.app.memberListener.start();
   assert.equal((await fetch('http://127.0.0.1:'+port+'/api/member-origins')).status,404);

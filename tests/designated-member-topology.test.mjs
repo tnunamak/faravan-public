@@ -161,11 +161,11 @@ test('a designated-member job survives an owner-offline relay, uncertain retries
   for(const [bytes,media_type] of [[result,'application/gzip'],[transcriptBytes,'application/x-ndjson']])
     await lenderClient.uploadArtifact(bytes,media_type);
   const nowIso=iso(f.clock()*1000);
-  const resultPayload={schema:'faravan.result.v1',circle:f.circle,job_digest:jobDigest,attempt_id:claim.attempt.attempt_id,
+  const resultPayload={schema:'sparekin.result.v1',circle:f.circle,job_digest:jobDigest,attempt_id:claim.attempt.attempt_id,
     generation:claim.attempt.generation,executor:f.lender.keyId,roster_epoch:roster.payload.epoch,submitted_at:nowIso,
     output:{kind:'message'},candidate:reference(result,'application/gzip'),
     transcript:reference(transcriptBytes,'application/x-ndjson'),
-    receipt:{schema:'faravan.receipt.v1',self_reported:true,harness:'codex',harness_version:'test',model:claim.attempt.selection.modelId,selection:claim.attempt.selection,
+    receipt:{schema:'sparekin.receipt.v1',self_reported:true,harness:'codex',harness_version:'test',model:claim.attempt.selection.modelId,selection:claim.attempt.selection,
       backend:'synthetic',candidate_format:'tree',limits_applied:payload.requirements.limits,egress_applied:payload.requirements.egress,
       capabilities_applied:payload.requirements.capabilities,started_at:nowIso,finished_at:nowIso,duration_ms:0,source:payload.source}};
   const ack=await lenderClient.completeAttempt(claim.attempt,resultPayload,{idempotencyKey:'lender-complete'});

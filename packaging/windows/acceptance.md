@@ -44,7 +44,7 @@ Create `candidate.json` in that folder (replace every placeholder):
 
 ```json
 {
-  "packageName": "Faravan.Faravan",
+  "packageName": "Sparekin.Sparekin",
   "build": {
     "commit": "REPLACE_WITH_40_LOWERCASE_HEX_SOURCE_COMMIT",
     "artifact": "C:\\Qualification\\Faravan-0.1.0-x64.msix",
@@ -60,7 +60,7 @@ Create `candidate.json` in that folder (replace every placeholder):
 }
 ```
 
-Use the actual manifest identity; `Faravan.Faravan` is the current builder's
+Use the actual manifest identity; `Sparekin.Sparekin` is the current builder's
 default. The commit is asserted by the supplied provenance; a file hash alone
 does not prove which source produced it (WIN-20). Freeze this JSON throughout
 the run. A changed candidate needs a new receipt directory.

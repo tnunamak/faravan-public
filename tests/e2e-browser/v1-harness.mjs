@@ -74,7 +74,7 @@ async function freshApp(installedRoot) {
   const backend=accountBackend(syntheticBackend(f.root,options));
   const source=createSyntheticPace50Source({start:Date.now()});
   // This Ask-mode journey must work when the automatic estimate is unknown.
-  if(process.env.FARAVAN_TEST_AUTOMATIC_EVIDENCE!=='1')delete source.objectiveInputFor;
+  if(process.env.SPAREKIN_TEST_AUTOMATIC_EVIDENCE!=='1')delete source.objectiveInputFor;
   let holdPreparation=false,releasePreparation;
   const prepare=backend.prepare.bind(backend);
   backend.prepare=async spec=>{
@@ -116,15 +116,15 @@ async function freshApp(installedRoot) {
     catch(error){record.error=error.name;throw error;}
     finally{record.finishedAt=Date.now();}
   };
-  const {app}=await f.start('fresh',{accountProviderConfigurations:[syntheticProvider],accountTransportFetch:syntheticTransport,home:process.env.FARAVAN_HOME,startApp,backend,pollMs:1000,approvalPollMs:5000,fetch:observeFetch,
+  const {app}=await f.start('fresh',{accountProviderConfigurations:[syntheticProvider],accountTransportFetch:syntheticTransport,home:process.env.SPAREKIN_HOME,startApp,backend,pollMs:1000,approvalPollMs:5000,fetch:observeFetch,
     lendingPace50:{account_week_id:'synthetic-week-1',source},demandModel:null,
-    ...(process.env.FARAVAN_TEST_AUTOMATIC_EVIDENCE==='1'?{}:{lendingQueueReader:async()=>({known:false})}),
+    ...(process.env.SPAREKIN_TEST_AUTOMATIC_EVIDENCE==='1'?{}:{lendingQueueReader:async()=>({known:false})}),
     autoApprove:true,identityProbe:async({harnessNames})=>({providers:harnessNames.map(harness_id=>({harness_id,installed:true,signedIn:providerSignedIn}))})});
-  const paths=Object.fromEntries(['FARAVAN_HOME','HOME','CODEX_HOME','CLAUDE_CONFIG_DIR'].map(key=>[key,process.env[key]]));
+  const paths=Object.fromEntries(['SPAREKIN_HOME','HOME','CODEX_HOME','CLAUDE_CONFIG_DIR'].map(key=>[key,process.env[key]]));
   async function stopHost() {
-    try{await readFile(join(process.env.FARAVAN_COORDINATOR_HOME,'host.json'));}
+    try{await readFile(join(process.env.SPAREKIN_COORDINATOR_HOME,'host.json'));}
     catch(error){if(error.code==='ENOENT')return;throw error;}
-    await hostCommand({home:process.env.FARAVAN_HOME,coordinatorHome:process.env.FARAVAN_COORDINATOR_HOME},['--stop'],'host_stopped');
+    await hostCommand({home:process.env.SPAREKIN_HOME,coordinatorHome:process.env.SPAREKIN_COORDINATOR_HOME},['--stop'],'host_stopped');
   }
   // Inject transport faults at the real local HTTP server. Successful requests always
   // reach the original handler, coordinator and artifact store.
@@ -184,9 +184,9 @@ async function freshApp(installedRoot) {
       else if(command==='restore-reads'){faults.clear();for(const held of heldReads.values())held.release();heldReads.clear();}
       else if(command==='read-counts')value=Object.fromEntries(readCounts);
       else if(command==='hide-job-metadata'){
-        const file=join(process.env.FARAVAN_HOME,'v1','job-meta.json');
+        const file=join(process.env.SPAREKIN_HOME,'v1','job-meta.json');
         const {acquireProcessLock}=await import(new URL('v1/lock.mjs',lib));
-        const release=await acquireProcessLock(join(process.env.FARAVAN_HOME,'v1','job-meta.lock'));
+        const release=await acquireProcessLock(join(process.env.SPAREKIN_HOME,'v1','job-meta.lock'));
         const temporary=file+'.g2-hidden';
         try {
           const metadata=JSON.parse(await readFile(file,'utf8'));
@@ -196,7 +196,7 @@ async function freshApp(installedRoot) {
       }
       else if(command==='seed-usage'){
         const {lenderDayKey}=await import(new URL('v1/lender.mjs',lib));
-        await writeFile(join(process.env.FARAVAN_HOME,'v1','app-counters.json'),JSON.stringify({day:lenderDayKey(Date.now(),payload.timeZone),jobs:0,milliseconds:payload.milliseconds,pending:null}));
+        await writeFile(join(process.env.SPAREKIN_HOME,'v1','app-counters.json'),JSON.stringify({day:lenderDayKey(Date.now(),payload.timeZone),jobs:0,milliseconds:payload.milliseconds,pending:null}));
       }
       else if(command==='job-state')value=await(await app.device.client(payload.circle)).getJob(payload.jobDigest);
       else if(command==='emit-record'){
@@ -208,8 +208,8 @@ async function freshApp(installedRoot) {
       else if(command==='reject-shutdown')rejectShutdown=true;
       else if(command==='freeze-host'){
         const {stopOwnedCoordinatorProcess}=await import(new URL('v1/host.mjs',lib));
-        const status=JSON.parse(await readFile(join(process.env.FARAVAN_COORDINATOR_HOME,'status.json'),'utf8'));
-        stopOwnedCoordinatorProcess(status.pid,join(process.env.FARAVAN_COORDINATOR_HOME,'host.json'),{signal:pid=>process.kill(pid,'SIGSTOP')});
+        const status=JSON.parse(await readFile(join(process.env.SPAREKIN_COORDINATOR_HOME,'status.json'),'utf8'));
+        stopOwnedCoordinatorProcess(status.pid,join(process.env.SPAREKIN_COORDINATOR_HOME,'host.json'),{signal:pid=>process.kill(pid,'SIGSTOP')});
       }
       else if(command==='sign-out')providerSignedIn=false;
       else if(command==='checkpoint'){if(!options.emitLog)throw new Error('No active fake execution');options.emitLog('G2 still running at checkpoint.');}

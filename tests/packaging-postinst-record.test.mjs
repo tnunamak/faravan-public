@@ -1,6 +1,6 @@
 import './helpers/no-browser.mjs';
 // The deb postinst's install record (design §3.4 install.run). The real packaging/scripts/postinstall.sh runs in a
-// temporary home, against stubs for systemctl and the faravan CLI and a real socket as the session bus. Each outcome it
+// temporary home, against stubs for systemctl and the sparekin CLI and a real socket as the session bus. Each outcome it
 // can reach must leave one file that the app's own parser accepts, with the generation the policy names.
 import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ const POSTINST = join(ROOT, 'packaging', 'scripts', 'postinstall.sh');
 const LIB = join(ROOT, 'lib');
 const POLICY_ON_GEN_3 = '{"version":2,"level":"on","region":null,"noticeShownAt":1,"decidedAt":1,"generation":3}';
 
-// A systemctl --user that keeps the unit's state in $FAKE_STATE/active, and a faravan CLI that quits by removing it.
+// A systemctl --user that keeps the unit's state in $FAKE_STATE/active, and a sparekin CLI that quits by removing it.
 const SYSTEMCTL = `#!/bin/sh
 echo "systemctl $*" >> "$FAKE_STATE/log"
 case "$*" in
@@ -37,7 +37,7 @@ case "$*" in
 esac
 `;
 const CLI = `#!/bin/sh
-echo "faravan $*" >> "$FAKE_STATE/log"
+echo "sparekin $*" >> "$FAKE_STATE/log"
 case "$*" in
   "update status --json") [ -n "$FAKE_RUNNING" ] && printf '{"currentVersion":"%s"}\\n' "$FAKE_RUNNING"; exit 0 ;;
   "app quit --yes --json") rm -f "$FAKE_STATE/active"; exit "\${FAKE_QUIT:-0}" ;;
@@ -49,18 +49,18 @@ esac
 /**
  * Runs postinst configure [previous] in a fresh temporary home. Returns the app home and the stub log, and the exit code.
  * `session` false leaves out the session bus, which is the "no user session" case. `info: 'running'` makes the CLI report an
- * app the person started by hand; `tray` is a path to a process named faravan-tray to stand in for the old tray.
+ * app the person started by hand; `tray` is a path to a process named sparekin-tray to stand in for the old tray.
  */
 async function runPostinst({previous = '', session = true, active = false, policy = POLICY_ON_GEN_3, lease = true, now=Date.now(), systemctl = {}, cli = {}, tray = null, trayPid = null, env = {}}) {
-  const root = mkdtempSync(join(tmpdir(), 'faravan-postinst-'));postinstRoots.add(root);
+  const root = mkdtempSync(join(tmpdir(), 'sparekin-postinst-'));postinstRoots.add(root);
   const stubs = join(root, 'stubs'), state = join(root, 'state'), home = join(root, 'home'), app = join(root, 'app');
   const procRoot = join(root, 'proc');
   for (const dir of [stubs, state, home, app, procRoot]) mkdirSync(dir, {recursive: true});
   if (trayPid !== null) symlinkSync(`/proc/${trayPid}`, join(procRoot, String(trayPid)));
   writeFileSync(join(stubs, 'systemctl'), SYSTEMCTL);
-  writeFileSync(join(root, 'faravan'), CLI);
+  writeFileSync(join(root, 'sparekin'), CLI);
   chmodSync(join(stubs, 'systemctl'), 0o755);
-  chmodSync(join(root, 'faravan'), 0o755);
+  chmodSync(join(root, 'sparekin'), 0o755);
   const runtime = join(root, 'run');
   mkdirSync(runtime, {recursive: true});
   // A real socket file stands in for the session bus; the script only tests that it exists and is owned by us.
@@ -74,14 +74,14 @@ async function runPostinst({previous = '', session = true, active = false, polic
   try {
     const exit = await new Promise((resolve, reject) => {
       const child = spawn('sh', [POSTINST, 'configure', ...(previous ? [previous] : [])], {env: {
-        PATH: `${stubs}:${process.env.PATH}`, HOME: home, FARAVAN_HOME: app, FAKE_STATE: state,
-        DPKG_MAINTSCRIPT_PACKAGE: 'faravan-test', FARAVAN_REMOVAL_TEST_STATE_DIR: join(root, 'removal-state'),
+        PATH: `${stubs}:${process.env.PATH}`, HOME: home, SPAREKIN_HOME: app, FAKE_STATE: state,
+        DPKG_MAINTSCRIPT_PACKAGE: 'sparekin-test', SPAREKIN_REMOVAL_TEST_STATE_DIR: join(root, 'removal-state'),
         FAKE_ENABLE: systemctl.enable ?? 'ok', FAKE_START: systemctl.start ?? 'ok', FAKE_QUIT: String(cli.quit ?? 0), FAKE_RUNNING: cli.running,
         FAKE_INFO: cli.info ?? '',
-        FARAVAN_POSTINST_CLI: join(root, 'faravan'), FARAVAN_POSTINST_RUNTIME_DIR: runtime,
-        FARAVAN_POSTINST_PROC_ROOT: procRoot,
-        FARAVAN_POSTINST_TRAY: tray ?? join(root, 'no-tray'),
-        FARAVAN_POSTINST_NODE: process.execPath, FARAVAN_POSTINST_LIB: LIB, FARAVAN_POSTINST_CLI_TIMEOUT: '5', ...env,
+        SPAREKIN_POSTINST_CLI: join(root, 'sparekin'), SPAREKIN_POSTINST_RUNTIME_DIR: runtime,
+        SPAREKIN_POSTINST_PROC_ROOT: procRoot,
+        SPAREKIN_POSTINST_TRAY: tray ?? join(root, 'no-tray'),
+        SPAREKIN_POSTINST_NODE: process.execPath, SPAREKIN_POSTINST_LIB: LIB, SPAREKIN_POSTINST_CLI_TIMEOUT: '5', ...env,
       }, stdio: ['ignore', 'pipe', 'pipe']});
       child.on('error', reject);
       child.on('exit', resolve);
@@ -119,8 +119,9 @@ test('producer inputs containing user content stay out of queued and uploaded ev
     await api(live.app, '/api/telemetry/ui', {method: 'POST', body: {records: [{kind: 'error_banner', route: 'home',
       op: 'jobs.list', code: 'not_found', message: content, path: content, prompt: content, email: content}]}});
     const liveHome = await live.f.home('owner');
-    const cli = spawn(process.execPath, [join(ROOT, 'bin', 'faravan'), 'update', 'status', '--json'], {env: {...process.env,
-      FARAVAN_HOME: liveHome, DO_NOT_TRACK: '0', FARAVAN_NO_TELEMETRY: '0', FARAVAN_NO_AUTOSTART: '1', CANARY_INPUT: content}, stdio: 'ignore'});
+    const cli = spawn(process.execPath, [join(ROOT, 'bin', 'sparekin'), 'update', 'status', '--json'], {env: {...process.env,
+      FARAVAN_HOME: liveHome, SPAREKIN_HOME: liveHome, DO_NOT_TRACK: '0', FARAVAN_NO_TELEMETRY: '0',
+      SPAREKIN_NO_TELEMETRY: '0', FARAVAN_NO_AUTOSTART: '1', CANARY_INPUT: content}, stdio: 'ignore'});
     assert.equal(await new Promise((resolve, reject) => { cli.on('error', reject); cli.on('exit', resolve); }), 0);
     live.clock.advance(2 * 86400000);
     live.tel.tick();
@@ -148,9 +149,9 @@ test('producer inputs containing user content stay out of queued and uploaded ev
     assert.equal(postinst.files.length, 1);
     writeFileSync(join(h.dir, 'inbox', 'postinst.json'), postinst.files[0]);
     mkdirSync(join(root, 'coord'), {recursive: true});
-    const coord = spawn(process.execPath, [join(ROOT, 'bin', 'faravan-coordinator')], {env: {PATH: process.env.PATH, HOME: root,
-      FARAVAN_HOME: appHome, FARAVAN_COORDINATOR_HOME: join(root, 'coord'), FARAVAN_COORDINATOR_HOST: '127.0.0.1',
-      FARAVAN_COORDINATOR_PORT: String(server.address().port), FARAVAN_COORDINATOR_V1_ORIGIN: `http://127.0.0.1:${server.address().port}`,
+    const coord = spawn(process.execPath, [join(ROOT, 'bin', 'sparekin-coordinator')], {env: {PATH: process.env.PATH, HOME: root,
+      SPAREKIN_HOME: appHome, SPAREKIN_COORDINATOR_HOME: join(root, 'coord'), SPAREKIN_COORDINATOR_HOST: '127.0.0.1',
+      SPAREKIN_COORDINATOR_PORT: String(server.address().port), SPAREKIN_COORDINATOR_V1_ORIGIN: `http://127.0.0.1:${server.address().port}`,
       CANARY_INPUT: content}, stdio: 'ignore'});
     assert.equal(await new Promise((resolve, reject) => { coord.on('error', reject); coord.on('exit', resolve); }), 1);
     // The exact destination in retained exposure state is invalid. None of it may reach telemetry.
@@ -165,8 +166,8 @@ test('producer inputs containing user content stay out of queued and uploaded ev
     writeFileSync(hostConfig, JSON.stringify({protocol_version: 1, port, v1_origin: `http://127.0.0.1:${port}`, keep_awake: false,
       status_path: join(root, 'coord', 'status.json'), data_dir: join(root, 'coord', 'tasks'),
       reachability:{kind:'gozar'}}));
-    const tunnel = spawn(process.execPath, [join(ROOT, 'bin', 'faravan-coordinator'), '--host-config', hostConfig], {env: {
-      PATH: process.env.PATH, HOME: root, FARAVAN_HOME: appHome, FARAVAN_COORDINATOR_HOME: join(root, 'coord'), CANARY_INPUT: content}, stdio: 'ignore'});
+    const tunnel = spawn(process.execPath, [join(ROOT, 'bin', 'sparekin-coordinator'), '--host-config', hostConfig], {env: {
+      PATH: process.env.PATH, HOME: root, SPAREKIN_HOME: appHome, SPAREKIN_COORDINATOR_HOME: join(root, 'coord'), CANARY_INPUT: content}, stdio: 'ignore'});
     assert.equal(await new Promise((resolve, reject) => { tunnel.on('error', reject); tunnel.on('exit', resolve); }), 1);
     // The legacy Go producer rejects v2 policy. Exercise its content filter in its own legacy home;
     // its old envelope must still fail closed when the current app ingests it without capture proof.
@@ -263,16 +264,16 @@ test('an upgrade that leaves an app you started yourself running records deferre
 });
 
 test('an upgrade whose tray cannot be replaced records tray_restart_failed', {skip: skipAsRoot}, async () => {
-  // A copy of the shell named faravan-tray stands in for the old tray. It is a standalone binary, so it keeps the name it was
+  // A copy of the shell named sparekin-tray stands in for the old tray. It is a standalone binary, so it keeps the name it was
   // started under (multi-call binaries such as coreutils and node do not), and its exe is the path the postinst inspects. It
   // waits on stdin, so it stays up until it is stopped. The relaunch starts no tray, so the replacement is not running.
-  const root = mkdtempSync(join(tmpdir(), 'faravan-postinst-tray-'));
-  const tray = join(root, 'faravan-tray');
+  const root = mkdtempSync(join(tmpdir(), 'sparekin-postinst-tray-'));
+  const tray = join(root, 'sparekin-tray');
   copyFileSync(realpathSync('/bin/sh'), tray);
   chmodSync(tray, 0o755);
   const old = spawn(tray, ['-c', 'read line'], {env: {PATH: process.env.PATH, HOME: root}, stdio: ['pipe', 'ignore', 'ignore']});
   try {
-    await waitForComm(old.pid, 'faravan-tray');
+    await waitForComm(old.pid, 'sparekin-tray');
     const run = await runPostinst({previous: '0.1.0', tray, trayPid: old.pid});
     assert.equal(run.exit, 0);
     const parsed = recordOf(run.files[0]);
@@ -310,7 +311,7 @@ test('the record carries the generation the policy names, and an off policy writ
   const off = await runPostinst({policy: '{"version":1,"level":"off","region":null,"noticeShownAt":1,"decidedAt":1,"generation":4}'});
   assert.equal(off.exit, 0);
   assert.deepEqual(off.files, []);
-  const switched = await runPostinst({policy: POLICY_ON_GEN_3, env: {FARAVAN_NO_TELEMETRY: '1'}});
+  const switched = await runPostinst({policy: POLICY_ON_GEN_3, env: {SPAREKIN_NO_TELEMETRY: '1'}});
   assert.equal(switched.exit, 0);
   assert.deepEqual(switched.files, []);
 });
@@ -318,7 +319,7 @@ test('the record carries the generation the policy names, and an off policy writ
 test('the record writer takes both install methods, marks every non-ok outcome as an error, and rejects values the catalog does not list', async t => {
   const {writeInstallRun} = await import('../lib/v1/telemetry/crash.mjs');
   const dirs=[];t.after(()=>dirs.forEach(dir=>rmSync(dir,{recursive:true,force:true})));
-  const dirOf = () => {const dir=mkdtempSync(join(tmpdir(), 'faravan-install-record-'));dirs.push(dir);seedInstaller(dir);return dir;};
+  const dirOf = () => {const dir=mkdtempSync(join(tmpdir(), 'sparekin-install-record-'));dirs.push(dir);seedInstaller(dir);return dir;};
   const written = (dir, options) => {
     const ok = writeInstallRun({dir, env: {}, ...options});
     const names = existsSync(join(dir, 'inbox')) ? readdirSync(join(dir, 'inbox')) : [];
@@ -337,7 +338,7 @@ test('the record writer takes both install methods, marks every non-ok outcome a
 test('deferred is written at schema 2, the version that made it live; ok stays at schema 1', async t => {
   const {writeInstallRun} = await import('../lib/v1/telemetry/crash.mjs');
   const parseWritten = outcome => {
-    const dir = mkdtempSync(join(tmpdir(), 'faravan-install-schema-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));seedInstaller(dir);
+    const dir = mkdtempSync(join(tmpdir(), 'sparekin-install-schema-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));seedInstaller(dir);
     assert.equal(writeInstallRun({dir, env: {}, method: 'deb', outcome, durationMs: 0}), true);
     return parseInboxFile(readFileSync(join(dir, 'inbox', readdirSync(join(dir, 'inbox'))[0]), 'utf8'));
   };
@@ -351,7 +352,7 @@ test('deferred is written at schema 2, the version that made it live; ok stays a
 test('a root run with SUDO_USER=root writes nothing into root\'s app home', {skip: skipAsRoot}, async () => {
   // Stubs stand in for root: id reports 0, runuser runs its command here, and systemctl finds no session. The root path
   // then takes the name root, which is the case a review found writing into root's home before this guard.
-  const root = mkdtempSync(join(tmpdir(), 'faravan-postinst-root-'));
+  const root = mkdtempSync(join(tmpdir(), 'sparekin-postinst-root-'));
   const stubs = join(root, 'stubs'), app = join(root, 'app'), home = join(root, 'home');
   for (const dir of [stubs, app, home]) mkdirSync(dir, {recursive: true});
   writeFileSync(join(stubs, 'id'), '#!/bin/sh\ncase "$*" in\n  "-u") echo 0 ;;\n  "-u -- root") echo 0 ;;\n  *) /usr/bin/id "$@" ;;\nesac\n');
@@ -361,8 +362,8 @@ test('a root run with SUDO_USER=root writes nothing into root\'s app home', {ski
   try {
     const exit = await new Promise((resolve, reject) => {
       const child = spawn('sh', [POSTINST, 'configure'], {env: {PATH: `${stubs}:/usr/bin:/bin`, HOME: home, SUDO_USER: 'root', SUDO_UID: '0',
-        DPKG_MAINTSCRIPT_PACKAGE: 'faravan-test', FARAVAN_REMOVAL_TEST_STATE_DIR: join(root, 'removal-state'),
-        FARAVAN_HOME: app, FARAVAN_POSTINST_LIB: LIB, FARAVAN_POSTINST_NODE: process.execPath, FARAVAN_POSTINST_CLI_TIMEOUT: '5'}, stdio: ['ignore', 'pipe', 'pipe']});
+        DPKG_MAINTSCRIPT_PACKAGE: 'sparekin-test', SPAREKIN_REMOVAL_TEST_STATE_DIR: join(root, 'removal-state'),
+        SPAREKIN_HOME: app, SPAREKIN_POSTINST_LIB: LIB, SPAREKIN_POSTINST_NODE: process.execPath, SPAREKIN_POSTINST_CLI_TIMEOUT: '5'}, stdio: ['ignore', 'pipe', 'pipe']});
       child.on('error', reject);
       child.on('exit', resolve);
     });

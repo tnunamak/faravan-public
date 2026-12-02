@@ -164,7 +164,7 @@ export function checkView({ phase = 'idle', at = null, changed = false, error = 
   return { label: 'Check again', busy: false, note: '' };
 }
 
-const PROGRESS_PREFIX = 'faravan-signin-progress:';
+const PROGRESS_PREFIX = 'sparekin-signin-progress:';
 export const progressKey = id => PROGRESS_PREFIX + id;
 export function readProgress(storage, id) {
   try { return JSON.parse(storage?.getItem(progressKey(id)) ?? 'null'); } catch { return null; }

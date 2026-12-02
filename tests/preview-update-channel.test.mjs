@@ -15,7 +15,7 @@ import {selectUpdateAsset} from '../lib/v1/update-assets.mjs';
 const run = promisify(execFile);
 const feed = 'https://tnunamak.github.io/faravan-updates/preview/update.json';
 const current = '0.1.0-preview.20261102.44', next = '0.1.0-preview.20261102.45';
-const channel = 'faravan', bundleId = 'com.faravan.app';
+const channel = 'preview-20261028', bundleId = 'com.sparekin.preview.20261028';
 const linuxChannel = 'preview-20261026';
 const linuxURL = 'https://updates.example.invalid/linux.tar.gz';
 const macURL = 'https://updates.example.invalid/mac-arm64.zip';
@@ -39,12 +39,12 @@ async function fixture(t) {
     return {bytes, signature:sign(null, bytes, pair.privateKey).toString('base64')};};
   async function installed(platform, {version=current, env={}, signedManifest=signed(manifest), badArchive=false}={}) {
     const home=join(root, platform+'-home'), installDir=platform==='darwin'
-      ?join(root, 'Faravan.app/Contents/Resources/faravan'):join(root, 'linux-install');
+      ?join(root, 'Faravan.app/Contents/Resources/sparekin'):join(root, 'linux-install');
     await mkdir(home, {recursive:true}); await mkdir(installDir, {recursive:true});
     await writeFile(join(installDir,'VERSION'),version);
     await writeFile(join(installDir,'.installed-via'),'tarball');
     await writeFile(join(installDir,'channel.json'),JSON.stringify({id:platform==='darwin'?channel:linuxChannel,bundleId}));
-    const requests=[], address=env.FARAVAN_UPDATE_URL||feed;
+    const requests=[], address=env.SPAREKIN_UPDATE_URL||feed;
     const fetch=async (url, options) => {
       requests.push(String(url));
       assert.equal(options?.headers?.Authorization, undefined);
@@ -69,7 +69,7 @@ for (const platform of ['linux','darwin']) {
     assert.equal(update.PREVIEW_FEED_URL,feed);
     assert.deepEqual(requests,[feed,feed+'.sig']);
     const override='https://override.example.invalid/update.json';
-    const other=await f.installed(platform,{env:{FARAVAN_UPDATE_URL:override}});
+    const other=await f.installed(platform,{env:{SPAREKIN_UPDATE_URL:override}});
     assert.equal((await other.updater.check()).manifest.version,next);
     assert.deepEqual(other.requests,[override,override+'.sig']);
   });
@@ -95,7 +95,7 @@ for (const platform of ['linux','darwin']) {
     const later={...f.manifest,version:'0.1.0-preview.20261103.1'};
     const good=await f.installed(platform,{signedManifest:f.signed(later)});
     assert.equal((await good.updater.check()).manifest.version,later.version);
-    const wrong={...later,assets:later.assets.map(a=>a.platform===platform?{...a,channel:'other-product'}:a)};
+    const wrong={...later,assets:later.assets.map(a=>a.platform===platform?{...a,channel:'preview-20261103'}:a)};
     const bad=await f.installed(platform,{signedManifest:f.signed(wrong)});
     await assert.rejects(bad.updater.check(),{code:'bad_target'});
   });
@@ -112,7 +112,7 @@ test('preview ordering is numeric across dates and never crosses stable/preview 
     assert.equal(newer(next,'0.0.1'),false);
     assert.equal(newer('0.1.0-preview.20260230.1',current),false);
   }
-  assert.equal(isNewerMacUpdate(next,current,channel),true);
+  assert.equal(isNewerMacUpdate(next,current,'preview'),true);
 });
 
 test('one signing command writes a dual-platform preview manifest that both verifiers accept', async t => {

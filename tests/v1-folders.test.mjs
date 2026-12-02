@@ -13,7 +13,7 @@ import { OPS } from '../lib/v1/ops/registry.mjs';
 
 // The composer's folder picker: typed paths are forgiving, refusals carry where the person probably meant, and the
 // browser only ever walks inside the person's home folder.
-const tempHome = async t => { const dir = await realpath(await mkdtemp(join(tmpdir(), 'faravan-home-'))); t.after(() => rm(dir, {recursive:true, force:true})); return dir; };
+const tempHome = async t => { const dir = await realpath(await mkdtemp(join(tmpdir(), 'sparekin-home-'))); t.after(() => rm(dir, {recursive:true, force:true})); return dir; };
 const repo = async (dir, {commit = true, branch = 'main', date = '2026-01-01T00:00:00Z'} = {}) => {
   await mkdir(dir, {recursive:true}); git(dir, 'init', '-q', '-b', branch);
   if (commit) { git(dir, 'config', 'user.name', 'T'); git(dir, 'config', 'user.email', 't@example.test');
@@ -39,20 +39,20 @@ test('expandPath trims, drops trailing slashes, expands ~ and $HOME, and resolve
 
 test('inspectRepo answers with normalized paths, near siblings for a missing folder, inner repos for a plain folder', async t => {
   const home = await tempHome(t);
-  await repo(join(home, 'code', 'faravan'), {branch:'dev'});
+  await repo(join(home, 'code', 'sparekin'), {branch:'dev'});
   await repo(join(home, 'code', 'sparkle'));
   await mkdir(join(home, 'code', 'spare-parts'));
   await mkdir(join(home, 'code', 'unrelated-zzz'));
-  const ok = await inspectRepo('~/code/faravan/', {home});
-  assert.deepEqual([ok.path, ok.branch], [join(home, 'code', 'faravan'), 'dev']);
-  assert.equal((await inspectRepo('code/faravan', {home})).path, join(home, 'code', 'faravan'), 'relative to home');
+  const ok = await inspectRepo('~/code/sparekin/', {home});
+  assert.deepEqual([ok.path, ok.branch], [join(home, 'code', 'sparekin'), 'dev']);
+  assert.equal((await inspectRepo('code/sparekin', {home})).path, join(home, 'code', 'sparekin'), 'relative to home');
 
-  const missing = await refusal(() => inspectRepo('~/code/faravn/', {home}));
+  const missing = await refusal(() => inspectRepo('~/code/sparekn/', {home}));
   assert.equal(missing.code, 'repo_missing');
-  assert.equal(missing.path, join(home, 'code', 'faravn'));
-  assert.equal(missing.message, 'No folder at ' + join(home, 'code', 'faravn'));
+  assert.equal(missing.path, join(home, 'code', 'sparekn'));
+  assert.equal(missing.message, 'No folder at ' + join(home, 'code', 'sparekn'));
   assert.ok(missing.suggestions.length >= 1 && missing.suggestions.length <= 3);
-  assert.deepEqual(missing.suggestions[0], {path:join(home, 'code', 'faravan'), name:'faravan', branch:'dev'});
+  assert.deepEqual(missing.suggestions[0], {path:join(home, 'code', 'sparekin'), name:'sparekin', branch:'dev'});
   assert.ok(!missing.suggestions.some(s => s.name === 'unrelated-zzz'));
 
   const plain = join(home, 'code');
@@ -61,7 +61,7 @@ test('inspectRepo answers with normalized paths, near siblings for a missing fol
   assert.equal(notGit.code, 'not_git');
   assert.equal(notGit.message, 'Faravan sends a git repository so changes can come back as a branch. Run git init in this folder, or choose another folder.');
   assert.equal(notGit.path, plain);
-  assert.deepEqual(notGit.suggestions.map(s => s.name).sort(), ['faravan', 'sparkle']);
+  assert.deepEqual(notGit.suggestions.map(s => s.name).sort(), ['sparekin', 'sparkle']);
   assert.ok(notGit.suggestions.every(s => typeof s.branch === 'string'));
   const many = await refusal(() => inspectRepo(join(plain, 'many'), {home}));
   assert.equal(many.suggestions.length, 8, 'at most eight inner repositories');

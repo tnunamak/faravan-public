@@ -100,9 +100,9 @@ function signedOutStub(home) {
 for (const [label, inspectSandboxes] of [['returns unknown', async () => null], ['throws', async () => { throw new Error('EACCES'); }]]) {
   test(`doctor repair: a process scan that ${label} while signed out leaves the daemon running`, { skip: process.platform !== 'linux' }, async () => {
     const root = await mkdtemp('/tmp/wfc-'), home=join(root,'sbx');
-    const saved=Object.fromEntries(['FARAVAN_HOME','FARAVAN_HOME','FARAVAN_SBX_HOME','FARAVAN_SBX_HOME'].map(k=>[k,process.env[k]]));
-    delete process.env.FARAVAN_HOME;delete process.env.FARAVAN_SBX_HOME;delete process.env.FARAVAN_SBX_HOME;
-    process.env.FARAVAN_HOME=root;
+    const saved=Object.fromEntries(['FARAVAN_HOME','SPAREKIN_HOME','FARAVAN_SBX_HOME','SPAREKIN_SBX_HOME'].map(k=>[k,process.env[k]]));
+    delete process.env.FARAVAN_HOME;delete process.env.FARAVAN_SBX_HOME;delete process.env.SPAREKIN_SBX_HOME;
+    process.env.SPAREKIN_HOME=root;
     try {
       const stub = signedOutStub(home);
       const report = await new DockerSbxBackend().probeCapabilities({ runCommand: stub.runCommand, inspectDaemons: stub.inspectDaemons,

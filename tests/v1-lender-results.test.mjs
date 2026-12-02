@@ -33,12 +33,12 @@ function realPack(f) {
 const typedJob = (kind = 'message') => job => { job.source = { kind: 'none' }; job.result = { kind }; job.requirements.capabilities = ['results_v1']; };
 const treeNames = bytes => readArchiveFiles(bytes, { gzip: true }).map(file => file.path).sort();
 
-test('a no-source message job runs in an empty workspace and returns the faravan-output/ tree', { timeout: 20000 }, async t => {
+test('a no-source message job runs in an empty workspace and returns the sparekin-output/ tree', { timeout: 20000 }, async t => {
   let seen;
   const f = await lenderFixture(t, { mutateJob: typedJob(), agent: async dir => {
     seen = await readdir(dir);
-    await mkdir(join(dir, 'faravan-output'), { recursive: true });
-    await writeFile(join(dir, 'faravan-output/chart.csv'), 'a,b\n');
+    await mkdir(join(dir, 'sparekin-output'), { recursive: true });
+    await writeFile(join(dir, 'sparekin-output/chart.csv'), 'a,b\n');
     await writeFile(join(dir, 'scratch.txt'), 'not returned\n');
   } });
   realPack(f);
@@ -56,7 +56,7 @@ test('a no-source message job runs in an empty workspace and returns the faravan
   assert.equal(receipt.candidate_format, 'tree');
   assert.equal(receipt.diff_unavailable, undefined);
   assert.deepEqual(receipt.capabilities_applied, ['results_v1', 'run_request_v1']);
-  assert.deepEqual(treeNames(f.artifacts.get(candidate.digest)), ['faravan-output/chart.csv']);
+  assert.deepEqual(treeNames(f.artifacts.get(candidate.digest)), ['sparekin-output/chart.csv']);
 });
 
 test('a message job whose agent saved no files returns an empty tree', { timeout: 20000 }, async t => {
@@ -67,21 +67,21 @@ test('a message job whose agent saved no files returns an empty tree', { timeout
   assert.deepEqual(treeNames(f.artifacts.get(f.result.payload.candidate.digest)), []);
 });
 
-test('a files job on a pinned git source returns faravan-output/, not a diff', { timeout: 20000 }, async t => {
+test('a files job on a pinned git source returns sparekin-output/, not a diff', { timeout: 20000 }, async t => {
   const repo = await makeRepo(); t.after(() => rm(repo.dir, { recursive: true, force: true }));
   const f = await lenderFixture(t, { mutateJob: job => { job.source = { kind: 'git', url: 'https://github.com/example/synthetic.git', object_format: 'sha1', commit: repo.commit };
     job.result = { kind: 'files' }; job.requirements.capabilities = ['results_v1']; },
   onClone: handle => execFileSync('git', ['clone', '-q', repo.dir, join(handle.scratch_dir, 'repo')]),
-  agent: async dir => { await writeFile(join(dir, 'repo/README.md'), 'edited\n'); await mkdir(join(dir, 'repo/faravan-output'));
-    await writeFile(join(dir, 'repo/faravan-output/out.txt'), 'made\n'); } });
+  agent: async dir => { await writeFile(join(dir, 'repo/README.md'), 'edited\n'); await mkdir(join(dir, 'repo/sparekin-output'));
+    await writeFile(join(dir, 'repo/sparekin-output/out.txt'), 'made\n'); } });
   realPack(f);
   launch(f); await until(() => finished(f), 'finished'); await f.stop();
   const { candidate, receipt, output } = f.result.payload;
   assert.deepEqual(output, { kind: 'files' });
   assert.equal(receipt.verified_commit, repo.commit);
   assert.equal(receipt.candidate_format, 'tree');
-  assert.deepEqual(treeNames(f.artifacts.get(candidate.digest)), ['faravan-output/out.txt'], 'the source tree and edits stay out');
-  assert.equal(f.calls.some(([k, cmd]) => k === 'run' && /faravan-git-base/.test(cmd ?? '')), false);
+  assert.deepEqual(treeNames(f.artifacts.get(candidate.digest)), ['sparekin-output/out.txt'], 'the source tree and edits stay out');
+  assert.equal(f.calls.some(([k, cmd]) => k === 'run' && /sparekin-git-base/.test(cmd ?? '')), false);
 });
 
 test('daily and requester minutes stop at run end before delayed delivery', {timeout: 60000}, async t => {

@@ -63,6 +63,6 @@ test('the reading sandboxes are deleted from the source, and only the stop check
       assert.equal(text.includes(dead), false, `${file} no longer mentions ${dead}`);
   }
   const check = read('stop-check.mjs');
-  assert.match(check, /STOP_CHECK_MARKER\s*=\s*'faravan_stop_check'/, 'the stop check keeps its own marker');
+  assert.match(check, /STOP_CHECK_MARKER\s*=\s*'sparekin_stop_check'/, 'the stop check keeps its own marker');
   assert.match(check, /requestStop/, 'and still stops and removes its own sandbox');
 });

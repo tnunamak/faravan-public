@@ -74,8 +74,8 @@ test(`${method} checks ${revoke} after daemon preparation`,async t=>{
 for(const when of ['after admission','during daemon'])test(`runtime identity drift ${when} refuses the dispatch`,async t=>{
  const f=await accountBackend(t,{tokens:[token()]}),[a]=f.accounts;
  const binary=join(f.home,'fake-sbx');await fsp.writeFile(binary,'fake executable',{mode:0o700});
- const old=process.env.FARAVAN_SBX_BIN;process.env.FARAVAN_SBX_BIN=binary;
- t.after(()=>{if(old===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=old;});
+ const old=process.env.SPAREKIN_SBX_BIN;process.env.SPAREKIN_SBX_BIN=binary;
+ t.after(()=>{if(old===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=old;});
  await accounts.recordClaudeAccountCheck(f.home,a.record,{...await f.backend.claudeAccountRuntime(),status:200,controlStatus:401});
  const handle=await f.backend.prepare(f.job,{accountKey:a.key});
  const change=()=>fsp.writeFile(binary,'a replacement executable with another identity');

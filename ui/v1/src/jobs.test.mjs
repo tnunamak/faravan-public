@@ -329,7 +329,7 @@ test('only runs of more than two lender rows on the same day collapse and remain
 });
 
 test('one job identity feeds title and context-specific status, with aligned kind glyphs', () => {
-  const device={job_digest:'device',role:'ran',state:'result-accepted',historyIdentity:{deviceName:'faravan-borrower'},created_at:new Date(T).toISOString()};
+  const device={job_digest:'device',role:'ran',state:'result-accepted',historyIdentity:{deviceName:'sparekin-borrower'},created_at:new Date(T).toISOString()};
   assert.equal(jobAvatarVM(jobs[0]),null);
   assert.deepEqual(jobAvatarVM(device),{kind:'device'});
   assert.equal(jobAvatarVM(jobs[1]).kind,'person');
@@ -376,7 +376,7 @@ test('a job row keeps the circle beside its title', () => {
 });
 
  test('requester names provide a fallback title only when the job has no accepted title', () => {
- for (const [historyIdentity,title] of [[{localName:'Sam',deviceName:'Laptop'},'Job for Sam'],[{deviceName:'faravan-borrower'},'Job for faravan-borrower'],[{},'A job you ran']]) {
+ for (const [historyIdentity,title] of [[{localName:'Sam',deviceName:'Laptop'},'Job for Sam'],[{deviceName:'sparekin-borrower'},'Job for sparekin-borrower'],[{},'A job you ran']]) {
  const job={job_digest:'identity',role:'ran',state:'result-accepted',historyIdentity};
  const row=rowsOf(jobsListVM([job],{now:T}))[0];
  assert.equal(row.title,title);assert.equal(row.title,jobVM(job).title);assert.equal(row.word,'Sent back');assert.equal(row.glyph,'laptop');
@@ -484,29 +484,29 @@ test('F5 timeout recovery refuses unrelated saved work and preserves pending ide
   for (const extra of [{prompt:'Unrelated work',path:'/unrelated'}, {sending:true}, {uncertainSince:123}, {agentRefusal:{label:'Busy',message:'Wait'}}]) {
     const values=new Map(),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
     saveDraft(storage,'intended',{id:'unrelated-draft',prompt:'',sourceKind:'none',path:'',...extra});
-    const before=storage.getItem('faravan-compose-draft:intended');
+    const before=storage.getItem('sparekin-compose-draft:intended');
     let navigations=0;
     const dialog=jobComponents.resendJobDialog({storage,jobCircle:'intended',job:{sourceKind:'none'},prompt:'Original task',sourceFolder:'',navigate(){navigations++;}});
     assert.match(renderedText(renderFixture(()=>dialog.children,{})),/messages, uploads, deployments/);
     assert.throws(()=>dialog.onConfirm(),/saved or pending request/);
-    assert.equal(storage.getItem('faravan-compose-draft:intended'),before);
+    assert.equal(storage.getItem('sparekin-compose-draft:intended'),before);
     assert.equal(navigations,0);
   }
 });
 test('resend refuses selective metadata and selected-circle persistence failures', () => {
   for (const failure of ['metadata-throw','metadata-silent','circle-silent']) {
-    const values=new Map([['faravan-compose-circle','other']]);
+    const values=new Map([['sparekin-compose-circle','other']]);
     const storage={getItem:key=>values.get(key)??null,setItem(key,value) {
-      if(key==='faravan-compose-draft:intended' && failure==='metadata-throw')throw new Error('quota');
-      if(key==='faravan-compose-draft:intended' && failure==='metadata-silent')return;
-      if(key==='faravan-compose-circle' && failure==='circle-silent')return;
+      if(key==='sparekin-compose-draft:intended' && failure==='metadata-throw')throw new Error('quota');
+      if(key==='sparekin-compose-draft:intended' && failure==='metadata-silent')return;
+      if(key==='sparekin-compose-circle' && failure==='circle-silent')return;
       values.set(key,value);
     }};
     let navigations=0;
     const dialog=jobComponents.resendJobDialog({storage,jobCircle:'intended',job:{sourceKind:'none'},prompt:'Original task',sourceFolder:'',navigate(){navigations++;}});
     assert.throws(()=>dialog.onConfirm(),failure==='circle-silent'?/select its circle/:/save the new request/);
     assert.equal(navigations,0);
-    assert.equal(values.get('faravan-compose-circle'),'other');
+    assert.equal(values.get('sparekin-compose-circle'),'other');
   }
 });
 test('walk copy: both resend entry points say Send again without excluding the previous lender', async () => {

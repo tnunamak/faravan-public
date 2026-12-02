@@ -1,5 +1,5 @@
 @font-face{font-family:'Source Sans 3';font-style:normal;font-weight:200 900;font-display:swap;src:url(./fonts/source-sans-3-latin-wght-normal.woff2) format('woff2')}
-/* Faravan design tokens, base and type roles (round-2 brand: ink actions, marigold attention). Adapted from
+/* Sparekin design tokens, base and type roles (round-2 brand: ink actions, marigold attention). Adapted from
    docs/design/experience/mockups/src/system.css (sections 1-4); the spike applies the round-2 design brief.
    The fonts are inlined as data: URLs at build time because the app can load only
    /app.mjs and /app.css, and its CSP allows fonts from data: only. */

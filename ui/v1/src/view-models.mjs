@@ -2084,7 +2084,7 @@ export function agentsCheckedVM(agents = [], byAgent = {}) {
   return 'Checked. ' + result.join(' ');
 }
 /** A sentence of an agent's own failure remedy with no command in it ("Run faravan doctor" is never shown). */
-export const plainRemedy = text => String(text ?? '').split(/(?<=[.!?])\s+/).filter(sentence => sentence && !/\x60|\b(?:sudo|sbx|faravan|faravan|docker|brew|npm|git)\s+[a-z-]+/.test(sentence)).join(' ').trim();
+export const plainRemedy = text => String(text ?? '').split(/(?<=[.!?])\s+/).filter(sentence => sentence && !/\x60|\b(?:sudo|sbx|faravan|sparekin|docker|brew|npm|git)\s+[a-z-]+/.test(sentence)).join(' ').trim();
 
 /**
  * U22: Add as a branch (EXPERIENCE M10). The preview is what the app's dry run says it would write; the sheet shows it
@@ -2121,7 +2121,7 @@ export function jobContextVM(transcript = '') {
   for (const line of String(transcript).split('\n').reverse()) {
     try {
       const event = JSON.parse(line);
-      if (event.type === 'faravan.job_context' && Number.isSafeInteger(event.job_framing_version) && typeof event.workspace_path === 'string') return event;
+      if (event.type === 'sparekin.job_context' && Number.isSafeInteger(event.job_framing_version) && typeof event.workspace_path === 'string') return event;
     } catch {}
   }
   return {};

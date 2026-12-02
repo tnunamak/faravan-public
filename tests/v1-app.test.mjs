@@ -24,7 +24,7 @@ import { createContributionLog, summarizeContributions, CONTRIBUTION_LIMITS, APP
 import { createBorrowerOutcomeStore } from '../lib/v1/job-meta.mjs';
 import { ClientError } from '../lib/v1/client.mjs';
 import { contributorNextStep, approvalTitle, newApprovalIds, approvalNotificationTitle, approvalDeadline } from '../ui/v1/src/helpers.mjs';
-import { resolveHarness, probeFaravanIdentity, buildTaskReceipt, executionMetadata } from '../lib/executor.mjs';
+import { resolveHarness, probeSparekinIdentity, buildTaskReceipt, executionMetadata } from '../lib/executor.mjs';
 import { SBX_VERSION, passingRecord } from './helpers/credential-probe-fixture.mjs';
 import { createLendingLedger } from '../lib/v1/lending-ledger.mjs';
 import { makeRepo } from './helpers/git-guest.mjs';
@@ -174,8 +174,8 @@ test('missing or invalid safety inputs stay unknown rather than becoming promise
   assert.equal(jobSafetyFacts({requirements:{limits:{wall_seconds:Infinity}}}).budget_minutes,null);
 });
 
-const matchingProxyRecord=passingRecord(adapters()[0],{faravanVersion:'1.2.3'});
-for(const [scenario,faravanVersion,sbx,expected] of [
+const matchingProxyRecord=passingRecord(adapters()[0],{sparekinVersion:'1.2.3'});
+for(const [scenario,sparekinVersion,sbx,expected] of [
   ['matching evidence','1.2.3',SBX_VERSION,true],
   ['a new Faravan version','1.2.4',SBX_VERSION,false],
   ['a source checkout',null,SBX_VERSION,false],
@@ -183,7 +183,7 @@ for(const [scenario,faravanVersion,sbx,expected] of [
 ]) test('approval card credential proxy evidence: '+scenario,testOptions,async t=>{
   const f=await appFixture(t),backend=syntheticBackend(f.root),original=backend.protectionSummary.bind(backend);
   backend.protectionSummary=async(...args)=>{const report=await original(...args);return {...report,preflight:{...report.preflight,version:sbx}};};
-  const {owner,lender,circle}=await f.connect({backend,credentialProxyRecords:[matchingProxyRecord],faravanVersion});
+  const {owner,lender,circle}=await f.connect({backend,credentialProxyRecords:[matchingProxyRecord],sparekinVersion});
   await api(owner.app,'/api/jobs',{method:'POST',body:gitInput(circle)});
   await lendingOn(lender.app,circle);
   const card=await review(lender.app);
@@ -275,7 +275,7 @@ test('request, job list, detail and job events expose safety facts from the sign
 });
 
 test('local handoff expires at 60 seconds and is consumed exactly once',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'faravan-handoff-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-handoff-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   let now=1000;const h=createLocalHandoff({now:()=>now,sessions:await openSessionStore(join(dir,'sessions.json'),{now:()=>now})});
   const first=h.issue();now+=59999;assert.ok(await h.redeem(first));assert.equal(await h.redeem(first),null);
   const expired=h.issue();now+=60000;assert.equal(await h.redeem(expired),null);
@@ -297,7 +297,7 @@ test('handoff redirects once to a clean route with a cookie that authenticates t
   assert.equal(response.headers.get('cache-control'),'no-store');
   assert.equal(response.headers.get('access-control-allow-origin'),null);
   const setCookie=response.headers.get('set-cookie'),cookie=setCookie.split(';')[0];
-  assert.match(setCookie,/^faravan_local_session_[0-9a-f]+=/);
+  assert.match(setCookie,/^sparekin_local_session_[0-9a-f]+=/);
   assert.match(setCookie,/; HttpOnly; SameSite=Strict$/);
   assert.equal(setCookie.includes(app.token),false);await response.text();
   const replay=await request(link);assert.equal(replay.status,401);assert.equal(replay.headers.get('set-cookie'),null);await replay.text();
@@ -551,7 +551,7 @@ test('local app binds loopback, authenticates requests, rejects rebinding and se
   await api(app,'/api/status',{token:'wrong-session-token',status:401});
   assert.equal(await hostRequest(app,'attacker.example'),403);
   assert.equal(await hostRequest(app,'127.0.0.1.attacker.example'),403);
-  const response = await boundedFetch(app.origin + '/api/status', {headers: {'x-faravan-session-token': app.token}});
+  const response = await boundedFetch(app.origin + '/api/status', {headers: {'x-sparekin-session-token': app.token}});
   assert.equal(response.status,200);
   assert.equal(response.headers.get('access-control-allow-origin'),null);
   await response.arrayBuffer();
@@ -681,7 +681,7 @@ test('ask-each-time review accepts one real signed journey through the injected 
   assert.equal(lender.backend.calls.filter(([kind]) => kind === 'destroy').length,1);
   assert.equal((await api(lender.app,'/api/approvals')).length,0);
   const resultResponse = await boundedFetch(owner.app.origin + jobPath(submitted.jobDigest) + '/result?circle=' + circle.id,
-    {headers:{'x-faravan-session-token':owner.app.token}});
+    {headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(resultResponse.status,200);
   assert.equal(resultResponse.headers.get('content-type'),'application/zip');
   assert.match(resultResponse.headers.get('content-disposition'),/\.zip"/);
@@ -742,7 +742,7 @@ test('SSE replays ordered event ids consistently with bounded polling', testOpti
   let reader;
   try {
     const response = await fetch(owner.app.origin + '/api/events?after=0', {
-      headers:{'x-faravan-session-token':owner.app.token},signal:controller.signal});
+      headers:{'x-sparekin-session-token':owner.app.token},signal:controller.signal});
     assert.equal(response.status,200);
     assert.match(response.headers.get('content-type'),/^text\/event-stream/);
     reader = response.body.getReader();
@@ -1583,20 +1583,20 @@ test('agent checks reject missing, duplicate and unusable harness evidence', tes
 });
 
 test('identity adapters distinguish installed, missing, signed-out and unknown evidence', () => {
-  assert.deepEqual(parseIdentityEvidence('codex','FARAVAN_INSTALLED=0\n'),{installed:false,signedIn:null,account:null});
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n').signedIn,true);
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=none\n').signedIn,false);
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nUnrecognized output\n').signedIn,null);
+  assert.deepEqual(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=0\n'),{installed:false,signedIn:null,account:null});
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n').signedIn,true);
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=none\n').signedIn,false);
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nUnrecognized output\n').signedIn,null);
   assert.equal(parseIdentityEvidence('codex','Logged in using an API key\n').installed,null);
-  assert.equal(parseIdentityEvidence('opencode','FARAVAN_INSTALLED=1\nConfigured credentials: OpenRouter\n').signedIn,null);
-  assert.equal(parseIdentityEvidence('claude-code-api-key','FARAVAN_INSTALLED=1\nSBX_CRED_ANTHROPIC_MODE=apikey\n').signedIn,true);
-  assert.equal(parseIdentityEvidence('claude-code-subscription','FARAVAN_INSTALLED=1\n{"loggedIn":false}\n').signedIn,false);
-  assert.equal(parseIdentityEvidence('gemini','FARAVAN_INSTALLED=1\nSBX_CRED_GOOGLE_MODE=none\n').signedIn,false);
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nLogged in using an API key\n').signedIn,null);
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=apikey\n').signedIn,true);
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=unknown\n').signedIn,null);
+  assert.equal(parseIdentityEvidence('opencode','SPAREKIN_INSTALLED=1\nConfigured credentials: OpenRouter\n').signedIn,null);
+  assert.equal(parseIdentityEvidence('claude-code-api-key','SPAREKIN_INSTALLED=1\nSBX_CRED_ANTHROPIC_MODE=apikey\n').signedIn,true);
+  assert.equal(parseIdentityEvidence('claude-code-subscription','SPAREKIN_INSTALLED=1\n{"loggedIn":false}\n').signedIn,false);
+  assert.equal(parseIdentityEvidence('gemini','SPAREKIN_INSTALLED=1\nSBX_CRED_GOOGLE_MODE=none\n').signedIn,false);
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nLogged in using an API key\n').signedIn,null);
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=apikey\n').signedIn,true);
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=unknown\n').signedIn,null);
   assert.match(identityProbeCommand('codex'),/if \[ -n "\$FARAVAN_CREDENTIAL_GENERATION" \]; then codex login status; else printf "SBX_CRED_OPENAI_MODE=/);
-  assert.equal(parseIdentityEvidence('codex','FARAVAN_INSTALLED=1\nLogged in using ChatGPT\n').signedIn,true);
+  assert.equal(parseIdentityEvidence('codex','SPAREKIN_INSTALLED=1\nLogged in using ChatGPT\n').signedIn,true);
   assert.equal(identityProbeCommand('not-an-adapter'),null);
   for(const adapter of HARNESS_ADAPTERS) {
     const command=identityProbeCommand(adapter.spec.harness_id);
@@ -1612,7 +1612,7 @@ test('Pi identity stays on the broker path without even opening a native backend
   assert.equal(adapter?.spec.provider_service_id, 'broker');
   assert.equal(identityProbeCommand('pi'), null);
   let backendCalls = 0, dockerReads = 0;
-  const result = await probeFaravanIdentity({harnessNames:['pi'],
+  const result = await probeSparekinIdentity({harnessNames:['pi'],
     backendFactory:() => { backendCalls++; return {}; },
     readDockerAccount:async () => { dockerReads++; return null; }});
   assert.equal(backendCalls, 0);
@@ -1622,7 +1622,7 @@ test('Pi identity stays on the broker path without even opening a native backend
 });
 
 test('explicit identity probe uses only fake status commands and never repairs or signs in', async () => {
-  const calls=[],outputs=['FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n','FARAVAN_INSTALLED=0\n'];
+  const calls=[],outputs=['SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n','SPAREKIN_INSTALLED=0\n'];
   const backend={
     probeCapabilities(){assert.fail('repairing capability probe must not run');},
     async testWorkspace(){calls.push('workspace');return {ok:true};},
@@ -1633,11 +1633,11 @@ test('explicit identity probe uses only fake status commands and never repairs o
     async start(handle){calls.push('status');handle._lastExecStdout=outputs.shift();},
     async destroy(){calls.push('destroy');return {removed:true};},
   };
-  const result=await probeFaravanIdentity({harnessNames:['codex','gemini'],backendFactory:()=>backend,readDockerAccount:async()=>null});
+  const result=await probeSparekinIdentity({harnessNames:['codex','gemini'],backendFactory:()=>backend,readDockerAccount:async()=>null});
   assert.deepEqual(result.providers.map(r=>[r.harness_id,r.installed,r.signedIn]),[['codex',true,true],['gemini',false,null]]);
   assert.deepEqual(calls,['preflight','workspace','preflight','prepare','status','destroy','preflight','prepare','status','destroy']);
   backend.lenderCapabilities=async()=>({available:false});
-  const unknown=await probeFaravanIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null});
+  const unknown=await probeSparekinIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null});
   assert.equal(unknown.providers[0].installed,null);assert.equal(unknown.providers[0].signedIn,null);
   assert.equal(calls.length,10,'second probe: the capability gate skips the workspace and every sandbox when the backend is unavailable');
 });
@@ -2147,7 +2147,7 @@ test('borrower verdicts are explicit, private, author-only and durable across re
   assert.equal(delivered.borrowerOutcome,null,'delivery is not a usefulness verdict');
   const signedBefore=JSON.stringify(f.jobs.get(digest));
   const response=await boundedFetch(owner.app.origin+path+'/result'+query,
-    {headers:{'x-faravan-session-token':owner.app.token}});
+    {headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(response.status,200);await response.arrayBuffer();
   await api(owner.app,path+'/transcript'+query);
   assert.equal((await api(owner.app,path+query)).borrowerOutcome,null,'downloads and transcript claims are not borrower checks');
@@ -2603,17 +2603,17 @@ test('identity probe never boots a test workspace when the read-only capability 
     async lenderCapabilities(){calls.push('preflight');return {available:false,reason:'sbx below the minimum version'};},
     async prepare(){calls.push('prepare');return {};},async start(){},async destroy(){return {removed:true};},
   };
-  const gated=await probeFaravanIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null});
+  const gated=await probeSparekinIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null});
   assert.equal(calls.includes('workspace'),false,'no sandbox is booted before the version/capability gate');
   assert.equal(calls.includes('prepare'),false);
   assert.equal(gated.providers[0].installed,null);
-  const outputs=['FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n'];
+  const outputs=['SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n'];
   const imageBroken={...backend,
     async lenderCapabilities(){return {available:true};},
     async testWorkspace(){return {ok:false,cause:'image_unavailable'};},
     async prepare(spec){return {_entrypoint:spec.entrypoint};},
     async start(handle){handle._lastExecStdout=outputs.shift();}};
-  const probed=await probeFaravanIdentity({harnessNames:['codex'],backendFactory:()=>imageBroken,readDockerAccount:async()=>null});
+  const probed=await probeSparekinIdentity({harnessNames:['codex'],backendFactory:()=>imageBroken,readDockerAccount:async()=>null});
   assert.equal(probed.providers[0].installed,true,'the agent is still checked on its own image');
   assert.equal(probed.providers[0].workspace_cause,undefined);
 });
@@ -2911,7 +2911,7 @@ test('team default rules never renew an expired pending initialization',testOpti
 test('Add as a branch: the route checks its input and the job, and a refusal is a 409 with its job state and no raw code',testOptions,async t=>{
   const f=await appFixture(t),{owner,circle}=await f.connect();
   const sent=await api(owner.app,'/api/jobs',{method:'POST',body:gitInput(circle)});
-  const path=jobPath(sent.jobDigest)+'/apply',post=(body,status)=>api(owner.app,path,{method:'POST',body,status,headers:{'faravan-confirm':'yes'}});
+  const path=jobPath(sent.jobDigest)+'/apply',post=(body,status)=>api(owner.app,path,{method:'POST',body,status,headers:{'sparekin-confirm':'yes'}});
   await post({circle:circle.id},400);                                                  // dry_run is required
   await post({circle:circle.id,dry_run:true,repo:'/x',surprise:1},400);                // no unknown fields
   await post({circle:circle.id,dry_run:true,branch:'b'.repeat(201),repo:'/x'},400);

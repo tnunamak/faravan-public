@@ -23,7 +23,7 @@ test('pinned Git snapshot removes recoverable history and shared credential rule
  await chmod(join(f.repo,'packages/app/check.sh'),0o755);
  execFileSync('git',['-C',f.repo,'update-index','--chmod=+x','packages/app/check.sh']);
  execFileSync('git',['-C',f.repo,'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','mode']);
- assert.match(f.run().toString(),/FARAVAN_GIT_SOURCE_OK/);
+ assert.match(f.run().toString(),/SPAREKIN_GIT_SOURCE_OK/);
  for(const name of ['.git','.env','packages/app/id_ecdsa'])await assert.rejects(stat(join(f.repo,name)),{code:'ENOENT'});
  assert.equal(await readFile(join(f.repo,'.env.example'),'utf8'),'EXAMPLE=x');
  assert.equal((await stat(join(f.repo,'packages/app/check.sh'))).mode&0o111,0o111);

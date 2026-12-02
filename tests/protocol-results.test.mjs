@@ -12,7 +12,7 @@ const pub = golden.keys.map(k => k.public_key);
 const obj = Object.fromEntries(Object.entries(golden.objects).map(([k,v])=>[k,v.envelope]));
 const clone = x => structuredClone(x);
 function rawSign(kind,payload,key=keys[0]) {
-  const bytes=Buffer.concat([Buffer.from('faravan/'+kind+'/v1\0'),createHash('sha256').update(p.canonicalize(payload)).digest()]);
+  const bytes=Buffer.concat([Buffer.from('sparekin/'+kind+'/v1\0'),createHash('sha256').update(p.canonicalize(payload)).digest()]);
   return {payload,signature:{algorithm:'Ed25519',key_id:p.fingerprint(createPublicKey(key)),value:sign(null,bytes,key).toString('base64url')}};
 }
 const verifyJob = payload => p.verifyEnvelope('job',rawSign('job',payload),pub[0]);
@@ -73,7 +73,7 @@ test('a validator without results_v1 refuses these jobs as unsupported_version',
 test('result output names the primary output and binds a tree candidate',()=>{
   assert.equal(verifyResult(messageResult()).ok,true,verifyResult(messageResult()).code);
   assert.equal(verifyResult(messageResult({output:{kind:'files'}})).ok,true);
-  for(const output of [{kind:'report'},{kind:'message',report_path:'faravan-output/report.md'},{kind:'branch'},{},'message'])
+  for(const output of [{kind:'report'},{kind:'message',report_path:'sparekin-output/report.md'},{kind:'branch'},{},'message'])
     assert.equal(verifyResult(messageResult({output})).ok,false,JSON.stringify(output));
   const diff=messageResult();diff.candidate.media_type='text/x-diff';
   assert.equal(verifyResult(diff).ok,false,'a message result is never a diff');

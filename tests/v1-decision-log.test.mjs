@@ -8,7 +8,7 @@ import {createDecisionLog} from '../lib/v1/decision-log.mjs';
 import {acquireProcessLock} from '../lib/v1/lock.mjs';
 
 test('decision receipts retain the deciding identity, policy and time across restart',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'faravan-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const log=createDecisionLog(dir),row={id:'review-1',kind:'job',decision:'accept',at:1234,circle:'friends',jobDigest:'sha256:'+'a'.repeat(64),
     decider:{deviceKey:'sha256:'+'b'.repeat(64),deviceName:'Laptop',person:'Sam'},source:'manual',configVersion:4};
   await log.record(row);
@@ -23,14 +23,14 @@ test('decision receipts retain the deciding identity, policy and time across res
 });
 
 test('independent writers preserve receipts and explicit skips never become declines',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'faravan-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const rows=['accept','decline','skip'].map((decision,i)=>({id:'decision-'+i,kind:'job',decision,at:i,circle:'c',source:'manual',decider:{deviceKey:'key',person:null,deviceName:'PC'}}));
   await Promise.all(rows.map(row=>createDecisionLog(dir).record(row)));
   assert.deepEqual((await createDecisionLog(dir).snapshot()).events.map(e=>e.decision).sort(),['accept','decline','skip']);
 });
 
 test('a writer waits out a holder that is still syncing instead of losing its receipt',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'faravan-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   // Another writer holds the lock longer than the old 250 ms default wait, as a slow fsync does.
   const release=await acquireProcessLock(join(dir,'decisions.lock'));
   const held=setTimeout(release,600);t.after(()=>clearTimeout(held));
@@ -40,14 +40,14 @@ test('a writer waits out a holder that is still syncing instead of losing its re
 });
 
 test('an oversized receipt is refused instead of reporting success after evicting itself',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'faravan-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const log=createDecisionLog(dir);
   await assert.rejects(log.record({id:'huge',kind:'standing_rule',decision:'create',at:1,decider:{deviceKey:'key'},rule:{id:'x'.repeat(4*1024*1024)}}));
   assert.equal((await log.snapshot()).events.length,0);
 });
 
 test('explicit lending mode choices have receipts even without a standing rule',async t=>{
-  const dir=await mkdtemp(join(tmpdir(),'faravan-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const dir=await mkdtemp(join(tmpdir(),'sparekin-decisions-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const row={id:'ask-choice',kind:'lending_mode',decision:'update',at:1,circle:'friends',source:'manual',surface:'local-api',decider:{deviceKey:'key'},rule:{id:'lending-mode',mode:'ask'}};
   await createDecisionLog(dir).record(row);
   assert.deepEqual((await createDecisionLog(dir).snapshot()).events,[row]);

@@ -12,7 +12,7 @@ const circle = {id:'c1', name:'Weekend projects', origin:'http://fixture', owned
 const agent = {id:'codex', installed:true, signedIn:true, useForLending:true};
 const lending = {enabled:true, circle:'c1', mode:'ask', status:'idle', limits:{timeZone:'UTC', dailyJobs:3, dailyMinutes:60}};
 const storedPass = {id:'test-run', state:'passed', at:'2026-10-20T03:00:00Z', current:{runId:'test-run', at:'2026-10-20T03:00:00Z',
-  configuration:{versions:{faravan:'0.12.0', sbx:'0.48.0', probe:{version:1, digest:'fixture'}, adapters:{}}, agents:['claude-code-subscription', 'codex']}}};
+  configuration:{versions:{sparekin:'0.12.0', sbx:'0.48.0', probe:{version:1, digest:'fixture'}, adapters:{}}, agents:['claude-code-subscription', 'codex']}}};
 const home = {lending,intent:{on:true, state:'ready'}};
 const okChecks = [{name:'sbx_install', ok:true}, {name:'sbx_version', ok:true}, {name:'sbx_daemon', ok:true}, {name:'docker_login', ok:true}];
 const readiness = {ready:true, checks:okChecks};

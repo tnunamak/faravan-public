@@ -11,26 +11,26 @@ import {stageSignedRelease} from '../packaging/journey/stage-release.mjs';
 import {UPDATE_PUBLIC_KEY} from '../lib/v1/update-key.mjs';
 
 const execFile = promisify(execFileCallback);
-const installerSource = fileURLToPath(new URL('../bin/faravan-install.sh', import.meta.url));
+const installerSource = fileURLToPath(new URL('../bin/sparekin-install.sh', import.meta.url));
 
 // The journey installs from file:// with only the tarball staged. The staged manifest must verify, so the installer
 // gets past the signature check and into the install itself.
 test('the journey stages a release the installer verifies, signed with a key made for the run', {timeout: 120000}, async t => {
   const root = await mkdtemp(join(tmpdir(), 'journey-staging-'));
   t.after(() => rm(root, {recursive: true, force: true}));
-  const bundle = join(root, 'bundle/usr/lib/faravan');
+  const bundle = join(root, 'bundle/usr/lib/sparekin');
   await mkdir(join(bundle, 'runtime/bin'), {recursive: true});
   await mkdir(join(bundle, 'bin'), {recursive: true});
   await writeFile(join(bundle, 'runtime/bin/node'), '#!/bin/sh\nexit 0\n');
-  await writeFile(join(bundle, 'bin/faravan'), '#!/bin/sh\nexit 0\n');
+  await writeFile(join(bundle, 'bin/sparekin'), '#!/bin/sh\nexit 0\n');
   await writeFile(join(bundle, 'VERSION'), '0.1.0\n');
   await chmod(join(bundle, 'runtime/bin/node'), 0o755);
-  await chmod(join(bundle, 'bin/faravan'), 0o755);
+  await chmod(join(bundle, 'bin/sparekin'), 0o755);
   const media = join(root, 'media');
   await mkdir(media);
-  await execFile('tar', ['-czf', join(media, 'faravan_linux_amd64.tar.gz'), '-C', join(root, 'bundle'), 'usr']);
+  await execFile('tar', ['-czf', join(media, 'sparekin_linux_amd64.tar.gz'), '-C', join(root, 'bundle'), 'usr']);
 
-  const staged = await stageSignedRelease({tarball: join(media, 'faravan_linux_amd64.tar.gz'), version: '0.1.0', media,
+  const staged = await stageSignedRelease({tarball: join(media, 'sparekin_linux_amd64.tar.gz'), version: '0.1.0', media,
     installerSource, out: join(root, 'installer')});
   const embedded = (await readFile(staged.installer, 'utf8')).match(/^UPDATE_PUBLIC_KEY_PEM='([^']*)'/m);
   assert.ok(embedded);
@@ -38,10 +38,10 @@ test('the journey stages a release the installer verifies, signed with a key mad
 
   const home = join(root, 'home');
   await mkdir(home);
-  const env = {...process.env, HOME: home, FARAVAN_CHANNEL: 'stable', FARAVAN_INSTALL_ROOT: join(root, 'local'),
-    FARAVAN_DOWNLOAD_BASE: 'file://' + media, FARAVAN_RELEASE_API: 'file://' + join(root, 'no-release-api'),
-    FARAVAN_APT_KEY_FPR: 'REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT', FARAVAN_NO_TRAY_LAUNCH: '1', FARAVAN_NO_UPDATE: '1'};
-  delete env.FARAVAN_ALLOW_UNVERIFIED;
+  const env = {...process.env, HOME: home, SPAREKIN_CHANNEL: 'stable', SPAREKIN_INSTALL_ROOT: join(root, 'local'),
+    SPAREKIN_DOWNLOAD_BASE: 'file://' + media, SPAREKIN_RELEASE_API: 'file://' + join(root, 'no-release-api'),
+    SPAREKIN_APT_KEY_FPR: 'REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT', SPAREKIN_NO_TRAY_LAUNCH: '1', SPAREKIN_NO_UPDATE: '1'};
+  delete env.SPAREKIN_ALLOW_UNVERIFIED;
   const result = await execFile('sh', [staged.installer], {env}).then(r => r, e => e);
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   assert.match(output, /Verified the tarball against the release's signed manifest\./);
@@ -54,8 +54,8 @@ test('the journey stages a release the installer verifies, signed with a key mad
 test('the journey stages its signed release and installs with the staged installer copy', async () => {
   const journey = await readFile(fileURLToPath(new URL('../packaging/journey/new-user-journey.sh', import.meta.url)), 'utf8');
   assert.match(journey, /stage-release\.mjs/);
-  assert.doesNotMatch(journey, /bash "\$SRC\/bin\/faravan-install\.sh"/);
-  assert.equal(journey.match(/bash "\$RUN\/installer\/faravan-install\.sh"/g)?.length, 2, 'both installs run the staged copy');
+  assert.doesNotMatch(journey, /bash "\$SRC\/bin\/sparekin-install\.sh"/);
+  assert.equal(journey.match(/bash "\$RUN\/installer\/sparekin-install\.sh"/g)?.length, 2, 'both installs run the staged copy');
 });
 
 for (const [name, entered, marker, stop, prior, launcherExists=true] of [
@@ -78,7 +78,7 @@ for (const [name, entered, marker, stop, prior, launcherExists=true] of [
   await mkdir(coordinator,{recursive:true});
   if(entered)await writeFile(join(run,'smoke/started.owner.host'),'');
   if(marker)await writeFile(join(coordinator,'host.json'),'{}');
-  if(launcherExists)await writeFile(launcher,'#!/bin/sh\n[ "$1" = host ] || exit 0\n[ "$FARAVAN_COORDINATOR_HOME" = "$EXPECT_COORDINATOR" ] || exit 12\necho host >> "$RUN/test-calls"\nexit '+stop+'\n',{mode:0o700});
+  if(launcherExists)await writeFile(launcher,'#!/bin/sh\n[ "$1" = host ] || exit 0\n[ "$SPAREKIN_COORDINATOR_HOME" = "$EXPECT_COORDINATOR" ] || exit 12\necho host >> "$RUN/test-calls"\nexit '+stop+'\n',{mode:0o700});
   await writeFile(join(run,'summary.json'),JSON.stringify({journeyChecksPassed:true,steps:[]}));
   const bootstrap = join(run,'empty-proc.mjs');
   await writeFile(bootstrap,"import fs from 'node:fs'; const read=fs.readdirSync; fs.readdirSync=(p,...a)=>p==='/proc'?[]:read(p,...a);");
@@ -102,7 +102,7 @@ test('Debian graphical onboarding names Discover and matches the packaged Farava
   const [guide, packageSpec, desktop] = await Promise.all([
     readSource('docs/install.md'),
     readSource('packaging/nfpm.yaml'),
-    readSource('packaging/assets/faravan.desktop'),
+    readSource('packaging/assets/sparekin.desktop'),
   ]);
   const graphical = guide.split('## Linux')[1]?.split('## After opening')[0];
   assert.ok(graphical, 'document the desktop package install');
@@ -115,5 +115,5 @@ test('Debian graphical onboarding names Discover and matches the packaged Farava
   assert.match(desktop, /^Name=Faravan$/m);
   assert.ok(exec, 'desktop entry names a launcher');
   assert.ok(packageSpec.includes(`dst: /usr/bin/${exec}`), 'launcher is packaged');
-  assert.ok(packageSpec.includes('dst: /usr/share/applications/faravan.desktop'), 'desktop entry is packaged');
+  assert.ok(packageSpec.includes('dst: /usr/share/applications/sparekin.desktop'), 'desktop entry is packaged');
 });

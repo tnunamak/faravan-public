@@ -26,7 +26,7 @@ test('an unreachable incumbent: circle history comes from the serving member sto
   server.removeAllListeners('request');
   server.on('request',(req,res)=>{
     const url=new URL(req.url,'http://member');
-    const proof=req.headers['faravan-proof']?JSON.parse(Buffer.from(req.headers['faravan-proof'],'base64url')).payload:null;
+    const proof=req.headers['sparekin-proof']?JSON.parse(Buffer.from(req.headers['sparekin-proof'],'base64url')).payload:null;
     const row={method:req.method,path:url.pathname,key:proof?.key_id??null,target:proof?.target??null,epoch:proof?.roster_epoch??null};
     seen.push(row);res.once('finish',()=>{row.status=res.statusCode;});
     for(const listener of original)listener.call(server,req,res);

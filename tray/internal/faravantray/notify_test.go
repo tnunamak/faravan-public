@@ -58,7 +58,7 @@ func TestNotificationKeepsTheAgentWhenTheTimeLimitIsUnknown(t *testing.T) {
 
 func TestLinuxNotifySend(t *testing.T) {
 	note := Notification{ID: "a1", Title: "Sam asked for help", Body: "Weekend projects · up to 20 min"}
-	want := []string{"--app-name=Faravan", "--icon=faravan", "--hint=string:desktop-entry:faravan",
+	want := []string{"--app-name=Faravan", "--icon=sparekin", "--hint=string:desktop-entry:sparekin",
 		"--action=review=Review", "--wait", note.Title, note.Body}
 	if got := NotifySendArgs(note, Branding{}); !reflect.DeepEqual(got, want) { t.Fatalf("%v", got) }
 	for out, action := range map[string]Action{"review\n": ActionReview, "decline\n": ActionNone, "": ActionNone, "default\n": ActionNone, "rm -rf\n": ActionNone} {
@@ -73,7 +73,7 @@ func TestLinuxNotifySend(t *testing.T) {
 func TestMacHelperAndFallback(t *testing.T) {
 	note := Notification{ID: "a1", Title: `Sam "the man" asked`, Body: "line\none \\ end"}
 	var calls []call
-	got, err := MacNotifier{Run: fakeRunner("review\n", nil, &calls), Helper: "/Applications/Faravan.app/Contents/MacOS/faravan-notify"}.Notify(context.Background(), note)
+	got, err := MacNotifier{Run: fakeRunner("review\n", nil, &calls), Helper: "/Applications/Faravan.app/Contents/MacOS/sparekin-notify"}.Notify(context.Background(), note)
 	if err != nil || got != ActionReview { t.Fatalf("%v %v", got, err) }
 	if want := []string{"--id", "a1", "--title", note.Title, "--body", note.Body, "--review", "Review"}; !reflect.DeepEqual(calls[0].args, want) { t.Fatalf("%v", calls[0].args) }
 	calls = nil
@@ -103,7 +103,7 @@ func TestWindowsToast(t *testing.T) {
 	var calls []call
 	got, err := ToastNotifier{Run: fakeRunner("review\r\n", nil, &calls)}.Notify(context.Background(), note)
 	if err != nil || got != ActionReview || calls[0].name != "powershell.exe" { t.Fatalf("%v %v", got, err) }
-	reg := ToastRegistration(`C:\Faravan\faravan-tray.exe`)
+	reg := ToastRegistration(`C:\Sparekin\sparekin-tray.exe`)
 	if len(reg) != 2 || !strings.Contains(reg[0][1], `HKCU\Software\Classes\AppUserModelId\`+AUMID) { t.Fatalf("%v", reg) }
 	if len(ToastRegistration("")) != 1 { t.Fatal("no icon, no IconUri") }
 }
@@ -113,7 +113,7 @@ func TestNotifierSelectionPerOS(t *testing.T) {
 	only := func(names ...string) func(string) bool { return func(n string) bool { for _, x := range names { if x == n { return true } }; return false } }
 	cases := []struct { goos string; have func(string) bool; helper string; want any }{
 		{"linux", only("session-bus", "notify-send"), "", DBusNotifier{}}, {"linux", only("notify-send"), "", NotifySend{}}, {"linux", only(), "", nil},
-		{"darwin", only(), "/x/faravan-notify", MacNotifier{}}, {"darwin", only("osascript"), "", MacNotifier{}}, {"darwin", only(), "", nil},
+		{"darwin", only(), "/x/sparekin-notify", MacNotifier{}}, {"darwin", only("osascript"), "", MacNotifier{}}, {"darwin", only(), "", nil},
 		{"windows", only("powershell.exe"), "", ToastNotifier{}}, {"windows", only(), "", nil}, {"plan9", only("notify-send"), "", nil},
 	}
 	for _, c := range cases {
@@ -128,7 +128,7 @@ func TestReviewAndNotNowNeverStartAJob(t *testing.T) {
 	var paths []string
 	client := AppClient{HTTPClient: appHTTP(t, func(r *http.Request) string {
 		paths = append(paths, r.Method+" "+r.URL.Path)
-		if r.Header.Get("X-Faravan-Session-Token") != "app token&secret" { t.Error("session token missing") }
+		if r.Header.Get("X-Sparekin-Session-Token") != "app token&secret" { t.Error("session token missing") }
 		if r.URL.Path == "/api/handoff" { return `{"url":"http://127.0.0.1:4000/auth/handoff?code=once"}` }
 		return `{}`
 	})}

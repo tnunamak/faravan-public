@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/receipt.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/receipt.schema.json",
   "title": "Faravan v1 receipt",
   "type": "object",
   "additionalProperties": false,
@@ -186,7 +186,7 @@
       ]
     },
     "schema": {
-      "const": "faravan.receipt.v1"
+      "const": "sparekin.receipt.v1"
     },
     "self_reported": {
       "const": true

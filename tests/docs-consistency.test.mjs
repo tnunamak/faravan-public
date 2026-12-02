@@ -208,7 +208,7 @@ function assertTerminalFree(text, path) {
   assert.doesNotMatch(prose, /(?:^|[\s`])\.\//m, path + ': executable path outside Docker installation');
   assert.doesNotMatch(prose, /\b(?:git\s+(?:status|--version)|npm\s+(?:test|run|install))\b/i,
     path + ': terminal instruction outside Docker installation');
-  assert.doesNotMatch(prose, /`(?:faravan|faravan|git|npm|tailscale|tar|mkdir|node)\s[^\n`]*`/i,
+  assert.doesNotMatch(prose, /`(?:faravan|sparekin|git|npm|tailscale|tar|mkdir|node)\s[^\n`]*`/i,
     path + ': inline terminal command outside Docker installation');
 }
 

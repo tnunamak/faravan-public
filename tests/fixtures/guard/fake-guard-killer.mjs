@@ -11,7 +11,7 @@ process.on('SIGINT', () => {
   let pid = process.ppid;
   for (let depth = 0; depth < 6 && pid > 1; depth += 1) {
     const argv = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
-    if (argv.some((word) => word.endsWith('faravan-guard.mjs'))) { process.kill(pid, 'SIGKILL'); break; }
+    if (argv.some((word) => word.endsWith('sparekin-guard.mjs'))) { process.kill(pid, 'SIGKILL'); break; }
     pid = Number(readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1].split(' ')[1]);
   }
   process.exit(130);

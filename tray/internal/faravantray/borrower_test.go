@@ -146,7 +146,7 @@ func TestNotificationClickAfterRestartUsesCurrentDiscovery(t *testing.T) {
 	calls := 0
 	api := AppClient{HTTPClient: appHTTP(t, func(r *http.Request) string {
 		calls++
-		authorization = r.Header.Get("X-Faravan-Session-Token")
+		authorization = r.Header.Get("X-Sparekin-Session-Token")
 		host, method, endpoint = r.URL.Host, r.Method, r.URL.Path
 		var payload struct {
 			Route string `json:"route"`

@@ -97,7 +97,7 @@ test('CLAUDE_CODE_API_KEY_HARNESS: static docker-stored-secret, honestly no refr
 test('Claude Code variants need DIFFERENT login-status probes — corrected after live UAT found /status does not work headlessly', () => {
   // Originally both variants shared one probe based on `/status`. Confirmed
   // directly against a real install that `/status` is a REPL-only slash
-  // command, unavailable in --print (faravan's only headless mode):
+  // command, unavailable in --print (federation's only headless mode):
   // `claude --print --dangerously-skip-permissions "/status"` returns
   // "/status isn't available in this environment." Each variant now has its
   // own probe using a signal that's actually checkable non-interactively —
@@ -125,7 +125,7 @@ test('gh-cli install is the kit manifest name (sbx run AGENT positional), not a 
 
 test('Codex entrypoint includes --dangerously-bypass-approvals-and-sandbox — required for unattended execution inside the sbx microVM', () => {
   // Live UAT found Codex's own first-run "Do you trust the contents of this
-  // directory?" trust prompt blocks a faravan task forever (no terminal
+  // directory?" trust prompt blocks a federation task forever (no terminal
   // to answer it). Confirmed via `codex exec --help` on a real install that
   // this flag is intended exactly for this case: "Intended solely for
   // running in environments that are externally sandboxed." Reproduced
@@ -138,7 +138,7 @@ test('Codex entrypoint includes --dangerously-bypass-approvals-and-sandbox — r
 test('both Claude Code variants include --dangerously-skip-permissions — same external-sandbox rationale as Codex', () => {
   // Confirmed via `claude --help` on a real install: "Bypass all permission
   // checks." Required for the same reason as Codex's bypass flag — a
-  // faravan task has no terminal to answer an in-process permission
+  // federation task has no terminal to answer an in-process permission
   // prompt, and the microVM (not Claude's own guard) is Faravan's real
   // containment boundary.
   assert.match(CLAUDE_CODE_SUBSCRIPTION_HARNESS.entrypoint, /--dangerously-skip-permissions/);
@@ -371,19 +371,19 @@ test('subscription identity requires affirmative claude.ai mode across every par
   ];
   for (const [status, expected] of cases) {
     const body = JSON.stringify(status);
-    assert.deepEqual(parseIdentityEvidence('claude-code-subscription', 'FARAVAN_INSTALLED=1\n'+body),
+    assert.deepEqual(parseIdentityEvidence('claude-code-subscription', 'SPAREKIN_INSTALLED=1\n'+body),
       {installed:true,signedIn:expected,account:null}, body);
     assert.equal(adapter.parseProviderAccount(body), null, body);
     assert.equal(parseProviderAccount('claude-code-subscription',body), null, body);
   }
   for (const body of ['', 'not json', '{"loggedIn":true', '{"loggedIn":true}\n{"authMethod":"claude.ai"}']) {
-    assert.deepEqual(parseIdentityEvidence('claude-code-subscription','FARAVAN_INSTALLED=1\n'+body),
+    assert.deepEqual(parseIdentityEvidence('claude-code-subscription','SPAREKIN_INSTALLED=1\n'+body),
       {installed:true,signedIn:null,account:null});
     assert.equal(adapter.parseProviderAccount(body),null);
   }
   const body=JSON.stringify({loggedIn:true,authMethod:'claude.ai',email:'synthetic@example.test',subscriptionType:'max'});
   const account={email:'synthetic@example.test',tier:'max'};
-  assert.deepEqual(parseIdentityEvidence('claude-code-subscription','FARAVAN_INSTALLED=1\n'+body),
+  assert.deepEqual(parseIdentityEvidence('claude-code-subscription','SPAREKIN_INSTALLED=1\n'+body),
     {installed:true,signedIn:true,account});
   assert.deepEqual(adapter.parseProviderAccount(body),account);
   assert.deepEqual(parseProviderAccount('claude-code-subscription',body),account);

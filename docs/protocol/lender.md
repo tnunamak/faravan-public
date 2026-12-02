@@ -165,7 +165,7 @@ Other archive media types are released with policy_unenforceable.
 A `{kind:"none"}` source materializes nothing: the agent starts in an empty folder.
 The lender advertises `results_v1`. For a job with `result` (message or files) it
 frames the agent to answer in its final message (message) and to save files in
-`faravan-output/`, skips the diff, returns a gzip tar of `faravan-output/` only
+`sparekin-output/`, skips the diff, returns a gzip tar of `sparekin-output/` only
 (`candidate_format: tree`), and signs `output:{kind}` equal to the job's kind. A real signed-in Claude no-source message job is
 recorded in [docs/testing/no-project-jobs.md](../testing/no-project-jobs.md). Receipts are not independent attestation. Receipt evidence is self-reported, not a sandbox
 security proof. Result provenance does not establish code correctness.

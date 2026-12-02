@@ -18,8 +18,8 @@ import {stageGuestRuntime} from '../../lib/guest-runtime.mjs';
 
 test('one real pi job in a real sandbox reaches a loopback model server through the broker tunnel',{timeout:900000},async t=>{
   for(const name of ['LANEA_SBX_HOME','LANEA_SCRATCH','LANEA_GUEST_RUNTIME_ROOT'])assert.ok(process.env[name],name);
-  process.env.FARAVAN_SBX_HOME=process.env.LANEA_SBX_HOME;process.env.FARAVAN_SCRATCH_ROOT=process.env.LANEA_SCRATCH;
-  process.env.FARAVAN_SBX_DAEMON_GATE='off';process.env.PATH=globalThis.__liveRealPath;delete process.env.FARAVAN_SBX_BIN;
+  process.env.FARAVAN_SBX_HOME=process.env.LANEA_SBX_HOME;process.env.SPAREKIN_SCRATCH_ROOT=process.env.LANEA_SCRATCH;
+  process.env.FARAVAN_SBX_DAEMON_GATE='off';process.env.PATH=globalThis.__liveRealPath;delete process.env.SPAREKIN_SBX_BIN;
   delete process.env.FARAVAN_GUEST_BROKER_ORIGIN;
   const seen=[];
   const model=http.createServer((request,response)=>{let body='';request.on('data',c=>body+=c);request.on('end',()=>{

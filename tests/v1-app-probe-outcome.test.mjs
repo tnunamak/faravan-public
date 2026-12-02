@@ -46,7 +46,7 @@ test('readiness observes an executor version change and discards older account f
     lendingExpectedIdentity:()=>({email_sha256_16:'aaaabbbbccccdddd'}),
     lendingExpectedExecutor:()=>({backend_id:'test',accepts:v=>v===version}),
     lendingProbeRunner:async()=>({executor:{backend_id:'test',sbx_version:version},
-      stdout:JSON.stringify({faravan_probe:1,status:200,body:{plan_type:'pro',
+      stdout:JSON.stringify({sparekin_probe:1,status:200,body:{plan_type:'pro',
         rate_limit:{allowed:true,limit_reached:false,primary_window:{used_percent:14,limit_window_seconds:604800,reset_at:Math.floor(Date.now()/1000)+86400}}},
         identity:{status:200,account_sha256_16:'1111222233334444',email_sha256_16:'aaaabbbbccccdddd'}})})});
   await api(app, '/api/agents/codex', {method:'POST',body:{useForLending:true}});

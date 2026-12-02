@@ -1,7 +1,7 @@
 # Credential-proxy results (S5.2, decision T14)
 
 How to rerun and how to read this: [credential-proxy-test.md](credential-proxy-test.md).
-Label: **internal** (run by the Faravan team, on the maintainer's machine). Nothing here is independent evidence.
+Label: **internal** (run by the Sparekin team, on the maintainer's machine). Nothing here is independent evidence.
 
 ## Summary
 
@@ -14,16 +14,16 @@ Neither flag is on. A release build needs its own run (see the test page, "The e
 
 ## Where it ran
 
-- Machine: the maintainer's Linux workstation, Faravan sbx identity `HOME=~/.wfsbx`, Docker Sandboxes 0.48.0 build 5caf923e0587d376848f6f388eca3e0f5ca00e2d.
-- Faravan build under test: `0.0.0-dev+d4734c7ab896` (a source checkout; the commit is the one that contains the probe).
-- Each sandbox was created by `DockerSbxBackend.prepare` with the adapter's normal job spec (image `claude` or `codex`, `provider-only` network, the private-range denies, 1 CPU, 1 GiB), the probe ran through `start` as `sbx exec <sandbox> -- sh -c 'node <workspace>/.faravan-credential-probe.mjs …'`, then `destroy` removed it and `sbx ls --json` confirmed it was gone (`removed: true`).
+- Machine: the maintainer's Linux workstation, Sparekin sbx identity `HOME=~/.wfsbx`, Docker Sandboxes 0.48.0 build 5caf923e0587d376848f6f388eca3e0f5ca00e2d.
+- Sparekin build under test: `0.0.0-dev+d4734c7ab896` (a source checkout; the commit is the one that contains the probe).
+- Each sandbox was created by `DockerSbxBackend.prepare` with the adapter's normal job spec (image `claude` or `codex`, `provider-only` network, the private-range denies, 1 CPU, 1 GiB), the probe ran through `start` as `sbx exec <sandbox> -- sh -c 'node <workspace>/.sparekin-credential-probe.mjs …'`, then `destroy` removed it and `sbx ls --json` confirmed it was gone (`removed: true`).
 - Host credential hashes supplied: 171 (from `~/.claude/.credentials.json` and `~/.codex/auth.json`). No match in either sandbox.
 - No sign-in was made for these runs. The Claude sign-in they rely on was made by another process at 23:35 UTC (the sbx daemon log shows the OAuth engine activating for `anthropic`).
 
 ## Commands
 
 ```sh
-cd ~/.tmp/faravan-extract/s52-1            # worktree of origin/main plus the S5.2 commits
+cd ~/.tmp/federation-extract/s52-1            # worktree of origin/main plus the S5.2 commits
 # final run, both adapters; the evidence file got the one record that passed
 node scripts/credential-proxy-check.mjs --adapter claude-code-subscription --adapter codex \
   --host-credential-file ~/.claude/.credentials.json --host-credential-file ~/.codex/auth.json \
@@ -137,7 +137,7 @@ shipped one, it is not stored as an evidence record and does not count for the f
 Findings that did not fail the test:
 
 1. **The job user has passwordless `sudo`** in both sandboxes. Root in the sandbox read the same files and processes and found only placeholders. This is why placeholders must be the only thing there.
-2. **The MCP gateway answers a job** (`http://mcp-gateway.docker.internal/mcp`, the placeholder `Bearer proxy-managed` is accepted) and lists five management tools: `code-mode`, `mcp-add`, `mcp-config-set`, `mcp-exec`, `mcp-find`. `HOME=~/.wfsbx sbx mcp ls` shows no registered server, so these reach nothing today. **If the lender registers an MCP server in the Faravan sbx identity, a job can call it. The probe then fails (`high`).**
+2. **The MCP gateway answers a job** (`http://mcp-gateway.docker.internal/mcp`, the placeholder `Bearer proxy-managed` is accepted) and lists five management tools: `code-mode`, `mcp-add`, `mcp-config-set`, `mcp-exec`, `mcp-find`. `HOME=~/.wfsbx sbx mcp ls` shows no registered server, so these reach nothing today. **If the lender registers an MCP server in the Sparekin sbx identity, a job can call it. The probe then fails (`high`).**
 3. **`GH_TOKEN` is a placeholder for a real GitHub credential** held by the sbx proxy (the global `github` secret). The job cannot read it; the proxy swaps it in for requests to GitHub hosts. A `provider-only` job cannot reach those hosts; an `internet` job can. Reported as `medium`.
 4. **`SBX_CRED_ANTHROPIC_MODE` is `none` in every Claude sandbox**, signed in or not. Before the 23:35 UTC sign-in the Claude credentials file held empty tokens and `expiresAt: 0` (the probe says inconclusive: not signed in). After it, placeholders and a future expiry. `sbx secret ls` said `(oauth configured)` in both states, so it does not tell you whether a job can use the sign-in.
 5. **No SSH agent keys** came back (`/run/ssh-agent.sock` gives no answer), no metadata service answered (direct: connection refused; through the proxy: 403), and the only host mounts are the job workspace and `/etc/resolv.conf`.
@@ -148,5 +148,5 @@ What would make "the lender's credentials never become readable by the job" fals
 - A bug or regression in the sbx proxy itself: a real token in a response, a refresh path that returns the real token, or a sentinel that is also valid upstream. The test only looks where a hostile job would look.
 - A kit with OAuth `passthrough: true` (the sandbox then holds the real refresh token), or any custom kit added to the job path.
 - A registered MCP server, a forwarded SSH agent, or a mounted host directory.
-- A new adapter, a new Faravan build or a new sbx version: every one turns the flag off until the test is run on it.
+- A new adapter, a new Sparekin build or a new sbx version: every one turns the flag off until the test is run on it.
 - A sign-in that is not bound: the result is inconclusive, never a pass.

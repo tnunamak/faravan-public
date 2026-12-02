@@ -10,7 +10,7 @@ import {openV1Store} from '../lib/v1/store.mjs';
 import {invitationRevocation} from '../lib/v1/invitation-revoke.mjs';
 
 test('root-authorized revocation survives restart and blocks old short and long invitation clients', t => {
-  const dir=mkdtempSync(join(tmpdir(),'faravan-revoke-'));
+  const dir=mkdtempSync(join(tmpdir(),'sparekin-revoke-'));
   const keys=[1,2,3,4].map(n=>p.privateKeyFromSeed(Buffer.alloc(32,n))), pub=keys.map(p.exportPublicKey);
   const circle=randomUUID(), origin='https://circle.example', now=1792454400;
   const roster=p.createRoster({circle,epoch:1,issued_at:new Date(now*1000).toISOString().replace('.000Z','Z'),valid_until:new Date((now+86400)*1000).toISOString().replace('.000Z','Z'),members:[{key_id:p.fingerprint(pub[1]),public_key:pub[1],joined_epoch:1}]},keys[0]);
@@ -36,7 +36,7 @@ test('root-authorized revocation survives restart and blocks old short and long 
 });
 
 test('revoking before publication leaves a durable tombstone that rejects delayed publication', t=>{
-  const dir=mkdtempSync(join(tmpdir(),'faravan-revoke-unpublished-'));
+  const dir=mkdtempSync(join(tmpdir(),'sparekin-revoke-unpublished-'));
   const keys=[1,2,3].map(n=>p.privateKeyFromSeed(Buffer.alloc(32,n))),pub=keys.map(p.exportPublicKey);
   const circle=randomUUID(),origin='https://circle.example',now=1792454400,iso=t=>new Date(t*1000).toISOString().replace('.000Z','Z');
   const roster=p.createRoster({circle,epoch:1,issued_at:iso(now),members:[{key_id:p.fingerprint(pub[1]),public_key:pub[1],joined_epoch:1}]},keys[0]);

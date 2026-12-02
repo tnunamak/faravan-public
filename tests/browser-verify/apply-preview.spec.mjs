@@ -12,7 +12,7 @@ test('a late branch preview never authorizes a different folder, and only the ap
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{writes.push(text);}}});
   });
   const preview=repo=>({status:'preview',job_digest:digest,patch_hash:'d'.repeat(64),preview_token:'fixture-preview',
-    repo,branch:'faravan/result',base:'b'.repeat(40),head:'b'.repeat(40),current_branch:'main',files:1,files_changed:[{path:'sum.mjs',insertions:1,deletions:1}]});
+    repo,branch:'sparekin/result',base:'b'.repeat(40),head:'b'.repeat(40),current_branch:'main',files:1,files_changed:[{path:'sum.mjs',insertions:1,deletions:1}]});
   await page.route('**/api/circles',r=>r.fulfill({json:[{id:circle,name:'Weekend projects',origin:'http://fixture'}]}));
   await page.route('**/api/circles/*/compose',r=>r.fulfill({json:{}}));
   await page.route('**/api/jobs/**',async route=>{
@@ -60,7 +60,7 @@ test('a late branch preview never authorizes a different folder, and only the ap
   const command=disclosure.locator('code');
   const copy=disclosure.getByRole('button',{name:'Copy command'});
   await expect(disclosure.locator('b')).toHaveText(/^(?:\/repo\/)?B$/);
-  await expect(command).toHaveText(/^git switch (?:faravan\/result|'faravan\/result'|"faravan\/result")$/);
+  await expect(command).toHaveText(/^git switch (?:sparekin\/result|'sparekin\/result'|"sparekin\/result")$/);
   const exactCommand=await command.textContent();
   await copy.click();
   await expect.poll(()=>page.evaluate(()=>window.fixtureClipboardWrites)).toEqual([exactCommand]);

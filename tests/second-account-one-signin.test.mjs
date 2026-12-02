@@ -93,7 +93,7 @@ test('two Codex accounts sign in once each and lend in the enabled saved order',
   }
   async function run(expected, credentialIndex) {
     const before = requests.length;
-    const submitted = await api(owner.app, '/api/jobs', {method: 'POST', headers: {'faravan-confirm': 'yes'}, body: {
+    const submitted = await api(owner.app, '/api/jobs', {method: 'POST', headers: {'sparekin-confirm': 'yes'}, body: {
       circle: circle.id, prompt: 'Run a synthetic task ' + before,
       git: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40), harness: 'codex',
       runRequest: {schemaVersion: 1, models: [{providerId: 'codex', modelId: 'example-model'}], effortId: 'high'},

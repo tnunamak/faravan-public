@@ -47,7 +47,7 @@ function recordingEnrollmentTransport(mode, requests) {
 async function joinRequest(joiner, invite) {
   return boundedFetch(joiner.app.origin + '/api/circles/join', {
     method:'POST',
-    headers:{'x-faravan-session-token':joiner.app.token,'content-type':'application/json'},
+    headers:{'x-sparekin-session-token':joiner.app.token,'content-type':'application/json'},
     body:JSON.stringify({link:invite}),
   });
 }
@@ -60,7 +60,7 @@ function dedupeHostEnrollments(f) {
       received++;
       const key=details.req.headers['idempotency-key'];
       const request={circleId:details.circleId,inviteId:details.body.invite.payload.invite_id,
-        deviceKeyId:JSON.parse(Buffer.from(details.req.headers['faravan-proof'],'base64url')).payload.key_id,
+        deviceKeyId:JSON.parse(Buffer.from(details.req.headers['sparekin-proof'],'base64url')).payload.key_id,
         body:protocol.canonicalize(details.body)};
       const prior=seen.get(key);
       if(prior) {

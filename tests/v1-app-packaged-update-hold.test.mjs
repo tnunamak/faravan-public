@@ -74,7 +74,7 @@ test('late durable resume completes a live pool while preparation still fences a
       if(offset>=0&&once){once=false;let remaining=offset;const fire=()=>{if(remaining-->0)queueMicrotask(fire);else c.trigger();};fire();}
       return client;
     };
-    const response=await fetch(lender.app.origin+'/api/lending/on',{method:'POST',headers:{'x-faravan-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify({circle:circle.id})});
+    const response=await fetch(lender.app.origin+'/api/lending/on',{method:'POST',headers:{'x-sparekin-session-token':lender.app.token,'content-type':'application/json'},body:JSON.stringify({circle:circle.id})});
     const first=await response.json();assert.ok([200,409].includes(response.status));
     if(response.status===409)assert.equal(first.code,'update_in_progress');
     if(offset>=0){await c.held;assert.notEqual(lender.app.lendingAdmission(),null);c.finish();await c.cancelled;}

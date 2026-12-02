@@ -1,5 +1,5 @@
 import './helpers/no-browser.mjs';
-// Every package ships the CLI under its new name, bin/faravan, beside the faravan shim. stage-app.sh is the staging
+// Every package ships the CLI under its new name, bin/faravan, beside the sparekin shim. stage-app.sh is the staging
 // step that the deb, tarball, macOS and Windows builds share, so the first test checks a tree it actually stages.
 // The other tests check each format's own launcher; those builds need tools that not every host has.
 import {test} from 'node:test';
@@ -22,7 +22,7 @@ function filesUnder(directory, prefix = '') {
   });
 }
 
-test('the staged tree holds bin/faravan beside the faravan shim', t => {
+test('the staged tree holds bin/faravan beside the sparekin shim', t => {
   const work = mkdtempSync(join(tmpdir(), 'faravan-stage-'));
   t.after(() => rmSync(work, {recursive: true, force: true}));
   const {stage, payload} = stagingFixture(work);
@@ -37,11 +37,11 @@ test('the staged tree holds bin/faravan beside the faravan shim', t => {
   });
   assert.deepEqual(readFileSync(join(dest, 'kits/wf-pi/files/home/.faravan/pi-payload.tgz')),
     readFileSync(payload), 'the verified guest archive is staged byte-for-byte');
-  for (const name of ['faravan', 'faravan']) {
+  for (const name of ['faravan', 'sparekin']) {
     assert.ok(existsSync(join(dest, 'bin', name)), `bin/${name} is missing from the staged tree`);
     assert.ok(statSync(join(dest, 'bin', name)).mode & 0o111, `bin/${name} is not executable`);
   }
-  assert.equal(readFileSync(join(dest, 'bin/faravan'), 'utf8'), readFileSync(join(dest, 'bin/faravan'), 'utf8'),
+  assert.equal(readFileSync(join(dest, 'bin/faravan'), 'utf8'), readFileSync(join(dest, 'bin/sparekin'), 'utf8'),
     'bin/faravan runs the same program as the shim');
   const sourceFiles = filesUnder(join(root, 'public/v1')).sort();
   const stagedFiles = filesUnder(join(dest, 'public/v1')).sort();
@@ -56,12 +56,12 @@ test('each package format launches the same command under the new name', () => {
   assert.match(read('packaging/build.sh'), /usr\/bin\/faravan/, 'the deb launcher');
   assert.match(read('packaging/nfpm.yaml'), /dst: \/usr\/bin\/faravan/, 'the deb contents');
   assert.match(read('packaging/smoke.sh'), /test -x \/usr\/bin\/faravan/, 'the deb smoke test');
-  assert.match(read('bin/faravan-install.sh'), /bin\/faravan/, 'the tarball installer');
+  assert.match(read('bin/sparekin-install.sh'), /bin\/faravan/, 'the tarball installer');
   assert.match(read('packaging/macos/build-app.sh'), /Contents\/MacOS\/faravan/, 'the macOS command');
   assert.match(read('packaging/macos/launcher/cli.sh'), /exec "\$root\/runtime\/bin\/node"/, 'the macOS commands use the bundled runtime');
   assert.doesNotMatch(read('packaging/macos/launcher/cli.sh'), /env\s+node/);
   assert.match(read('packaging/macos/bundle-tool.mjs'), /MACOS_ENTRIES = \[[^\]]*'faravan'/, 'the macOS allowlist');
-  assert.match(read('packaging/brew/faravan.rb'), /\(bin\/"faravan"\)\.write/, 'the Homebrew command');
+  assert.match(read('packaging/brew/sparekin.rb'), /\(bin\/"faravan"\)\.write/, 'the Homebrew command');
   assert.match(read('packaging/windows/build-layout.ps1'), /'faravan\.cmd'/, 'the Windows command');
   assert.match(read('packaging/windows/build-layout.ps1'), /-o "\$layout\\faravan\.exe" \.\/cmd\/faravan-cli/, 'the Windows execution-alias launcher');
   assert.match(read('packaging/windows/AppxManifest.template.xml'), /Category="windows\.appExecutionAlias"[\s\S]*Alias="faravan\.exe"/, 'the Windows CLI alias');
@@ -84,10 +84,10 @@ test('macOS channel preflight failures preserve the previous app artifact', t =>
     encoding:'utf8', env:{...process.env, PATH:`${stub}:${process.env.PATH}`, ARCH:'x64', ...env},
   });
   const cases = [
-    ['conflicting channel flags', {FARAVAN_PREVIEW_LABEL:'preview', FARAVAN_CHANNEL_FILE:sentinel}],
-    ['invalid label', {FARAVAN_PREVIEW_LABEL:'bad label'}],
-    ['malformed channel file', {FARAVAN_CHANNEL_FILE:sentinel}],
-    ['missing channel file', {FARAVAN_CHANNEL_FILE:join(work, 'missing.json')}],
+    ['conflicting channel flags', {SPAREKIN_PREVIEW_LABEL:'preview', SPAREKIN_CHANNEL_FILE:sentinel}],
+    ['invalid label', {SPAREKIN_PREVIEW_LABEL:'bad label'}],
+    ['malformed channel file', {SPAREKIN_CHANNEL_FILE:sentinel}],
+    ['missing channel file', {SPAREKIN_CHANNEL_FILE:join(work, 'missing.json')}],
     ['extra positional argument', {}],
   ];
   for (const [name, env] of cases) {
@@ -102,7 +102,7 @@ test('macOS channel preflight failures preserve the previous app artifact', t =>
   }
   const invalidIdentifier = join(work, 'invalid-bundle.json');
   writeFileSync(invalidIdentifier, JSON.stringify({id:'preview', name:'Preview', dataFolder:'Preview', bundleId:'com.example#bad', helperBundleId:'com.example.preview.notify', launchAgentLabel:'com.example.preview.agent', linuxPrefix:'preview'}));
-  const invalidBundle = runInvalid({FARAVAN_CHANNEL_FILE:invalidIdentifier});
+  const invalidBundle = runInvalid({SPAREKIN_CHANNEL_FILE:invalidIdentifier});
   assert.notEqual(invalidBundle.status, 0, 'unsafe bundle identifier is rejected during preflight');
   assert.equal(readFileSync(sentinel, 'utf8'), 'previous build', 'invalid bundle identifier preserves prior output');
 });
@@ -135,7 +135,7 @@ test('staging requires offline npm even when the environment permits network acc
 test('Homebrew Gozar smoke payload checks the installed identity and callable export offline', async t => {
   // Execute the formula's source, not a second implementation of its assertions.
   // Keep the quoted heredoc: Ruby interpolation must not change the JS payload.
-  const formula = read('packaging/brew/faravan.rb');
+  const formula = read('packaging/brew/sparekin.rb');
   const payloads = [...formula.matchAll(
     /^[ \t]*system Formula\["node"\]\.opt_bin\/"node", "--input-type=module", "--eval", <<~'JS'\r?\n([\s\S]*?)^[ \t]*JS[ \t]*\r?$/gm,
   )];

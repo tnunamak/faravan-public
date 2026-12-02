@@ -5,7 +5,7 @@ import { validateJobSpec, ValidationError, SandboxBackend, FORBIDDEN_FIELDS } fr
 
 const validSpec = () => ({
   job_id: 'job-1',
-  image: 'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',
+  image: 'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',
   entrypoint: 'wf-guest-entrypoint',
   resources: { cpu: 2, memory_mib: 4096, storage_mib: 2048, wall_seconds: 3600, output_bytes: 10485760, network_bytes: 104857600, max_processes: 256 },
   inputs: [{ artifact_id: 'sha256:' + 'a'.repeat(64), dest: 'work/source.tar' }],

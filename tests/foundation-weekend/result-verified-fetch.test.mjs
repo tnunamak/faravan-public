@@ -44,13 +44,13 @@ function json(res, value, status = 200, headers = {}) {
   res.end(bytes);
 }
 function problem(res, status, code, headers = {}, retryable = status >= 500 || status === 429) {
-  json(res, { type: 'urn:faravan:problem:' + code, title: code, status, code,
+  json(res, { type: 'urn:federation:problem:' + code, title: code, status, code,
     retryable, outcome: 'not_applied' }, status, { 'content-type': 'application/problem+json', ...headers });
 }
 function blob(res, bytes, mediaType = 'text/x-diff') {
   res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': bytes.length,
     'content-disposition': 'attachment', 'x-content-type-options': 'nosniff',
-    ...(mediaType === null ? {} : { 'faravan-media-type': mediaType }) });
+    ...(mediaType === null ? {} : { 'sparekin-media-type': mediaType }) });
   res.end(bytes);
 }
 async function fixture(t, handler, options = {}) {
@@ -61,17 +61,17 @@ async function fixture(t, handler, options = {}) {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = Buffer.concat(chunks);
-      const proof = JSON.parse(Buffer.from(req.headers['faravan-proof'], 'base64url').toString());
+      const proof = JSON.parse(Buffer.from(req.headers['sparekin-proof'], 'base64url').toString());
       const keyIndex = ids.indexOf(proof.payload.key_id);
       assert.notEqual(keyIndex, -1);
-      const verified = await verifyRequestProof(req.headers['faravan-proof'], {
+      const verified = await verifyRequestProof(req.headers['sparekin-proof'], {
         publicKey: pubs[keyIndex], now: () => now,
         expected: {
           circle, key_id: ids[keyIndex], roster_epoch: options.epoch ?? 7,
           method: req.method, target: origin + req.url,
           body_digest: digestBytes(body), content_length: body.length,
           content_type: req.headers['content-type'] ?? '',
-          artifact_media_type: req.headers['faravan-media-type'] ?? '',
+          artifact_media_type: req.headers['sparekin-media-type'] ?? '',
           idempotency_key: req.headers['idempotency-key'] ?? ''
         },
         consumeNonce: async (key, nonce) => {

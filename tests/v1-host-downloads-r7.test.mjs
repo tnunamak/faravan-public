@@ -11,7 +11,7 @@ function hostControl(origin) {
   globalThis.fetch=async(url,options={})=>{
     if(!String(url).startsWith(origin))return realFetch(url,options);
     if(control.down)throw new TypeError('fetch failed');
-    const proof=options.headers?.['Faravan-Proof'],device=proof?JSON.parse(Buffer.from(proof,'base64url')).payload.key_id:null;
+    const proof=options.headers?.['Sparekin-Proof'],device=proof?JSON.parse(Buffer.from(proof,'base64url')).payload.key_id:null;
     const download=(options.method??'GET')==='GET'&&/\/artifacts\//.test(String(url));
     if(!download)return realFetch(url,options);
     control.inFlight.set(device,(control.inFlight.get(device)??0)+1);
@@ -30,7 +30,7 @@ async function finishedJob(t) {
   const f=await appFixture(t),{owner,lender,circle}=await f.connect();
   t.after(()=>{globalThis.fetch=realFetch;});
   const control=hostControl(f.origin);
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic offline task',harness:'codex'}});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});

@@ -9,7 +9,7 @@ import {dirname, join} from 'node:path';
 import {STABLE_CHANNEL} from '../lib/channel-identity.mjs';
 import {createCommandPath} from '../lib/v1/command-path.mjs';
 
-const preview={id:'faravan',name:'Faravan',dataFolder:'Faravan',bundleId:'com.faravan.app',helperBundleId:'com.faravan.app.notify',launchAgentLabel:'com.faravan.agent',linuxPrefix:'faravan'};
+const preview={id:'preview-ownership',name:'Faravan Preview ownership',dataFolder:'Faravan Preview ownership',bundleId:'com.sparekin.preview.ownership',helperBundleId:'com.sparekin.preview.ownership.notify',launchAgentLabel:'com.sparekin.preview.ownership.agent',linuxPrefix:'faravan-preview-ownership'};
 
 async function fixture(t) {
   const root=await mkdtemp(join(tmpdir(),'faravan-command-owner-'));
@@ -139,7 +139,7 @@ test('concurrent first installs cannot both acquire an unowned shared record',as
     assert.equal(loser.error?.code,'lock_busy');
     assert.equal(secondPaused,false);
     assert.deepEqual(await readFile(f.marker),before);
-    assert.equal(await readlink(second.link),f.launcher);
+    await assert.rejects(lstat(second.link),{code:'ENOENT'});
     assert.doesNotMatch(await readFile(join(f.home,'.profile'),'utf8'),/faravan-preview-ownership/);
     assert.equal((await second.install()).error?.code,'command_path_data_home_conflict');
     await rename(first.link,first.link+'.retained');

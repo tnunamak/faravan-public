@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createTranscriptRedactor} from '../lib/v1/transcript-redaction.mjs';
 
 test('shared relay policy protects known values and explicit secret environment values',t=>{
-  const key='FARAVAN_TEST_SESSION_KEY',before=process.env[key];process.env[key]='short-synthetic-value';
+  const key='SPAREKIN_TEST_SESSION_KEY',before=process.env[key];process.env[key]='short-synthetic-value';
   t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before;});
   const text=createTranscriptRedactor({privateValues:['opaque-synthetic-value'],home:'/private/custom-home'});
   for(const value of ['opaque-synthetic-value','short-synthetic-value','sk-ant-api03-'+ 'a'.repeat(50)])

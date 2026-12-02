@@ -3,13 +3,13 @@
 #
 #   .\packaging\windows\build-layout.ps1 -Version 0.1.0 -Arch x64 -Out .\packaging\windows\dist
 #
-# Result: <Out>\Faravan\ with CLI wrappers, tray and resident executables, faravan.exe, the task registrar, and app\, unsigned.
+# Result: <Out>\Sparekin\ with CLI wrappers, tray and resident executables, faravan.exe, the task registrar, and app\, unsigned.
 # Packaging it as a signed MSIX is packaging/windows/build-msix.ps1 (D5).
 param([string]$Version = '0.1.0', [ValidateSet('x64','arm64')][string]$Arch = 'x64', [string]$Out = "$PSScriptRoot\dist")
 $ErrorActionPreference = 'Stop'
 $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 $packaging = Split-Path $PSScriptRoot -Parent
-$layout = Join-Path $Out 'Faravan'
+$layout = Join-Path $Out 'Sparekin'
 if (Test-Path $layout) { Remove-Item -Recurse -Force $layout }
 New-Item -ItemType Directory -Force -Path $layout | Out-Null
 
@@ -30,9 +30,9 @@ $goarch = if ($Arch -eq 'arm64') { 'arm64' } else { 'amd64' }
 Push-Location (Join-Path (Split-Path $packaging -Parent) 'tray')
 try {
   $env:GOOS = 'windows'; $env:GOARCH = $goarch
-  go build -trimpath -ldflags '-H=windowsgui' -o "$layout\faravan-tray.exe" ./cmd/faravan-tray
-  if ($LASTEXITCODE -ne 0) { throw "go build faravan-tray failed with exit code $LASTEXITCODE" }
-  go build -trimpath -ldflags '-H=windowsgui' -o "$layout\faravan-resident.exe" ./cmd/faravan-resident
+  go build -trimpath -ldflags '-H=windowsgui' -o "$layout\sparekin-tray.exe" ./cmd/sparekin-tray
+  if ($LASTEXITCODE -ne 0) { throw "go build sparekin-tray failed with exit code $LASTEXITCODE" }
+  go build -trimpath -ldflags '-H=windowsgui' -o "$layout\sparekin-resident.exe" ./cmd/sparekin-resident
   if ($LASTEXITCODE -ne 0) { throw "Resident launcher build failed with exit code $LASTEXITCODE" }
   go build -trimpath -o "$layout\faravan.exe" ./cmd/faravan-cli
   if ($LASTEXITCODE -ne 0) { throw "go build faravan failed with exit code $LASTEXITCODE" }
@@ -43,8 +43,8 @@ Copy-Item (Join-Path $PSScriptRoot 'register-resident.ps1') (Join-Path $layout '
 # The launcher uses the bundled node.exe, found from its own folder: nothing on PATH is used.
 @'
 @echo off
-"%~dp0app\runtime\node.exe" "%~dp0app\bin\faravan" %*
-'@ | Set-Content -Encoding ASCII (Join-Path $layout 'faravan.cmd')
+"%~dp0app\runtime\node.exe" "%~dp0app\bin\sparekin" %*
+'@ | Set-Content -Encoding ASCII (Join-Path $layout 'sparekin.cmd')
 @'
 @echo off
 "%~dp0app\runtime\node.exe" "%~dp0app\bin\faravan" %*

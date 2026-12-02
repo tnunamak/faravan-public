@@ -5,16 +5,16 @@
 #
 #   FARAVAN_PI_PAYLOAD=/path/to/linux-pi-payload.tgz PACKAGE_VERSION=0.1.0 packaging/macos/build-app.sh [outdir]
 #   Build that payload on Linux with scripts/build-pi-payload.sh --check OUT.tgz; both native legs use the same pinned bytes.
-#   ARCH=arm64|x64 must match the machine when given. FARAVAN_RELEASE_BUILD=1 refuses development inputs.
+#   ARCH=arm64|x64 must match the machine when given. SPAREKIN_RELEASE_BUILD=1 refuses development inputs.
 #
 # Result: <outdir>/Faravan.app, one architecture, UNSIGNED. Merge with build-universal.sh, then sign with
 # sign-notarize.sh (or label it an unsigned preview there). Layout, checked by verify-app.sh:
-#   Contents/MacOS/faravan-launch              Finder and login entry (packaging/macos/launcher, launcher lane)
-#   Contents/MacOS/faravan                     CLI wrapper: the bundled Node, arguments kept
-#   Contents/MacOS/faravan-tray                menu bar helper (Go, cgo)
-#   Contents/Helpers/FaravanNotify.app         notification helper, its own bundle identity
+#   Contents/MacOS/sparekin-launch              Finder and login entry (packaging/macos/launcher, launcher lane)
+#   Contents/MacOS/sparekin                     CLI wrapper: the bundled Node, arguments kept
+#   Contents/MacOS/sparekin-tray                menu bar helper (Go, cgo)
+#   Contents/Helpers/SparekinNotify.app         notification helper, its own bundle identity
 #   Contents/Resources/Faravan.icns            icon, from icon/Faravan.iconset
-#   Contents/Resources/faravan/                app files and runtime/bin/node (pinned, see node-runtime.env)
+#   Contents/Resources/sparekin/                app files and runtime/bin/node (pinned, see node-runtime.env)
 set -euo pipefail
 if [ "$#" -gt 1 ]; then echo "usage: build-app.sh [outdir]" >&2; exit 2; fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; packaging="$(cd "$here/.." && pwd)"; repo="$(cd "$packaging/.." && pwd)"
@@ -57,11 +57,11 @@ esac
 arch="${ARCH:-$host_arch}"
 case "$arch" in arm64|x64) ;; *) echo "ARCH must be arm64 or x64" >&2; exit 2 ;; esac
 [ "$arch" = "$host_arch" ] || { echo "ARCH=$arch does not match native architecture $host_arch; macOS cross compilation is not supported" >&2; exit 2; }
-launcher_src="${FARAVAN_LAUNCHER_SWIFT:-$here/launcher/main.swift}"
+launcher_src="${SPAREKIN_LAUNCHER_SWIFT:-$here/launcher/main.swift}"
 [ -f "$launcher_src" ] || { echo "build-app: launcher source $launcher_src not found (packaging/macos/launcher/main.swift)" >&2; exit 2; }
-if [ -n "${FARAVAN_RELEASE_BUILD:-}" ]; then
-  for v in FARAVAN_NODE_BIN FARAVAN_LAUNCHER_SWIFT; do
-    [ -z "${!v:-}" ] || { echo "build-app: $v is a development override; FARAVAN_RELEASE_BUILD=1 refuses it" >&2; exit 2; }
+if [ -n "${SPAREKIN_RELEASE_BUILD:-}" ]; then
+  for v in SPAREKIN_NODE_BIN SPAREKIN_LAUNCHER_SWIFT; do
+    [ -z "${!v:-}" ] || { echo "build-app: $v is a development override; SPAREKIN_RELEASE_BUILD=1 refuses it" >&2; exit 2; }
   done
 fi
 machine=$([ "$arch" = arm64 ] && echo arm64 || echo x86_64)
@@ -70,24 +70,24 @@ target="$machine-apple-macos$min_macos"
 export MACOSX_DEPLOYMENT_TARGET="$min_macos"
 
 # A preview label builds a side-by-side preview with its own name, bundle id and data folder, in the same format as
-# packaging/linux-preview.sh. FARAVAN_CHANNEL_FILE supplies any other channel; neither gives the stable app.
-channel_file="${FARAVAN_CHANNEL_FILE:-}"
-preview_label="${FARAVAN_PREVIEW_LABEL:-}"
+# packaging/linux-preview.sh. SPAREKIN_CHANNEL_FILE supplies any other channel; neither gives the stable app.
+channel_file="${SPAREKIN_CHANNEL_FILE:-}"
+preview_label="${SPAREKIN_PREVIEW_LABEL:-}"
 if [ -n "$channel_file" ] && [ -n "$preview_label" ]; then
-  echo "set FARAVAN_CHANNEL_FILE or FARAVAN_PREVIEW_LABEL, not both" >&2; exit 2
+  echo "set SPAREKIN_CHANNEL_FILE or SPAREKIN_PREVIEW_LABEL, not both" >&2; exit 2
 fi
 if [ -n "$preview_label" ]; then
-  [[ "$preview_label" =~ ^[0-9A-Za-z][0-9A-Za-z.-]*$ ]] || { echo "FARAVAN_PREVIEW_LABEL must start with a letter or digit and use only letters, digits, dots and hyphens" >&2; exit 2; }
-  if [[ "$preview_label" == *-tray || ${#preview_label} -gt 80 ]]; then echo "FARAVAN_PREVIEW_LABEL must be at most 80 characters and must not end in -tray" >&2; exit 2; fi
-  channel_json=$(printf '{"id":"faravan","name":"Faravan","dataFolder":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify","launchAgentLabel":"com.faravan.agent","linuxPrefix":"faravan"}\n' \
+  [[ "$preview_label" =~ ^[0-9A-Za-z][0-9A-Za-z.-]*$ ]] || { echo "SPAREKIN_PREVIEW_LABEL must start with a letter or digit and use only letters, digits, dots and hyphens" >&2; exit 2; }
+  if [[ "$preview_label" == *-tray || ${#preview_label} -gt 80 ]]; then echo "SPAREKIN_PREVIEW_LABEL must be at most 80 characters and must not end in -tray" >&2; exit 2; fi
+  channel_json=$(printf '{"id":"preview-%s","name":"Faravan Preview %s","dataFolder":"Faravan Preview %s","bundleId":"com.sparekin.preview.%s","helperBundleId":"com.sparekin.preview.%s.notify","launchAgentLabel":"com.sparekin.preview.%s.agent","linuxPrefix":"faravan-preview-%s"}\n' \
     "$preview_label" "$preview_label" "$preview_label" "$preview_label" "$preview_label" "$preview_label" "$preview_label")
 elif [ -n "$channel_file" ]; then
   [ -f "$channel_file" ] && [ -r "$channel_file" ] || { echo "build-app: custom channel file $channel_file is not a readable regular file" >&2; exit 2; }
   channel_json=$(cat "$channel_file")
 else
-  channel_json='{"id":"faravan","name":"Faravan","dataFolder":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify","launchAgentLabel":"com.faravan.agent","linuxPrefix":"faravan"}'
+  channel_json='{"id":"stable","name":"Faravan","dataFolder":".faravan","bundleId":"com.sparekin.app","helperBundleId":"com.sparekin.app.notify","launchAgentLabel":"com.sparekin.agent","linuxPrefix":"faravan"}'
 fi
-channel_values=$(printf '%s' "$channel_json" | CHANNEL_IDENTITY_MODULE="$repo/lib/channel-identity.mjs" "${FARAVAN_NODE_BIN:-node}" --input-type=module -e '
+channel_values=$(printf '%s' "$channel_json" | CHANNEL_IDENTITY_MODULE="$repo/lib/channel-identity.mjs" "${SPAREKIN_NODE_BIN:-node}" --input-type=module -e '
 import {pathToFileURL} from "node:url";
   const {isChannelIdentity, plistSedReplacement} = await import(pathToFileURL(process.env.CHANNEL_IDENTITY_MODULE));
 let text = "";
@@ -136,36 +136,37 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 stage="$(mktemp -d "$out/.Faravan.build.XXXXXX")"
-app="$stage/Faravan.app"; res="$app/Contents/Resources/faravan"
+app="$stage/Faravan.app"; res="$app/Contents/Resources/sparekin"
 mkdir -p "$app/Contents/MacOS" "$res"
 printf '%s\n' "$channel_json" > "$res/channel.json"
 
 "$packaging/stage-app.sh" "$res" "$version"
 printf '{"schemaVersion":1,"sourceSha":"%s","version":"%s"}\n' "$source_sha" "$version" > "$res/installed-source.json"
 # The same qualification the Linux build runs: product imports load and the image pins read their file.
-"${FARAVAN_BUILD_NODE:-node}" "$packaging/check-staged-runtime.mjs" "$res"
+"${SPAREKIN_BUILD_NODE:-node}" "$packaging/check-staged-runtime.mjs" "$res"
 "$packaging/bundle-node.sh" darwin "$arch" "$res"
 "$packaging/bundle-guest-runtime.sh" darwin "$arch" "$res"
 
 (cd "$repo/tray" && CGO_ENABLED=1 GOOS=darwin GOARCH="$goarch" CGO_CFLAGS="-mmacosx-version-min=$min_macos" CGO_LDFLAGS="-mmacosx-version-min=$min_macos" \
-  go build -trimpath -o "$app/Contents/MacOS/faravan-tray" ./cmd/faravan-tray)
+  go build -trimpath -o "$app/Contents/MacOS/sparekin-tray" ./cmd/sparekin-tray)
 (cd "$repo/tray" && CGO_ENABLED=0 GOOS=darwin GOARCH="$goarch" \
-  go build -trimpath -o "$app/Contents/MacOS/faravan-process-identity" ./cmd/faravan-process-identity)
-swiftc -O -target "$target" -o "$app/Contents/MacOS/faravan-launch" "$launcher_src"
-clang -O2 -target "$target" -o "$app/Contents/MacOS/faravan-update-exchange" "$here/launcher/update-exchange.c"
-APP_NAME="$app_name" HELPER_BUNDLE_ID="$helper_bundle_id" env -u SIGN_IDENTITY "$here/build-notify-helper.sh" "$app/Contents/Helpers/FaravanNotify.app" "$version" "$target"
+  go build -trimpath -o "$app/Contents/MacOS/sparekin-process-identity" ./cmd/sparekin-process-identity)
+swiftc -O -target "$target" -o "$app/Contents/MacOS/sparekin-launch" "$launcher_src"
+clang -O2 -target "$target" -o "$app/Contents/MacOS/sparekin-update-exchange" "$here/launcher/update-exchange.c"
+APP_NAME="$app_name" HELPER_BUNDLE_ID="$helper_bundle_id" env -u SIGN_IDENTITY "$here/build-notify-helper.sh" "$app/Contents/Helpers/SparekinNotify.app" "$version" "$target"
 
 mkdir -p "$app/Contents/Resources"
 iconutil -c icns -o "$app/Contents/Resources/Faravan.icns" "$here/icon/Faravan.iconset"
-mkdir -p "$app/Contents/Helpers/FaravanNotify.app/Contents/Resources"
-cp "$app/Contents/Resources/Faravan.icns" "$app/Contents/Helpers/FaravanNotify.app/Contents/Resources/Faravan.icns"
+mkdir -p "$app/Contents/Helpers/SparekinNotify.app/Contents/Resources"
+cp "$app/Contents/Resources/Faravan.icns" "$app/Contents/Helpers/SparekinNotify.app/Contents/Resources/Faravan.icns"
 
-install -m 0755 "$here/launcher/cli.sh" "$app/Contents/MacOS/faravan"
+install -m 0755 "$here/launcher/cli.sh" "$app/Contents/MacOS/sparekin"
 # The PATH alias uses the same bundled-runtime launcher as the compatibility command.
+cp "$app/Contents/MacOS/sparekin" "$app/Contents/MacOS/faravan"
 
 sed -e "s#@@VERSION@@#$version#g" -e "s#@@MIN_MACOS@@#$min_macos#g" -e "s#@@BUNDLE_ID@@#$bundle_id_sed#g" -e "s#@@APP_NAME@@#$app_name_sed#g" "$here/Info.plist" >"$app/Contents/Info.plist"
 
-dev=(); [ -z "${FARAVAN_NODE_BIN:-}" ] || dev=(--allow-dev-runtime)
+dev=(); [ -z "${SPAREKIN_NODE_BIN:-}" ] || dev=(--allow-dev-runtime)
 "$here/verify-app.sh" "$app" "$machine" ${dev[@]+"${dev[@]}"}
 # Publish only the completely verified bundle. If the final rename fails,
 # the EXIT trap restores the previous artifact rather than deleting it.

@@ -19,7 +19,7 @@ function fixture() {
   const calls = [];
   const backend = new DockerSbxBackend({
     storage: {}, hostDisk: {},
-    home: process.env.FARAVAN_TEST_HOME,
+    home: process.env.FEDERATION_TEST_HOME,
     monotonic: () => clock,
     deadlineTimers: {
       setTimeout(callback, ms) {

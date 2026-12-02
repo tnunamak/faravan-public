@@ -142,7 +142,7 @@ test('automatic rules survive restart checks without renewal and expiry prevents
     identityProbe:async()=>{probes++;entered=true;await gate;return {providers:[
       {harness_id:harness,installed:true,signedIn:true}]};}});
   await waitFor(()=>entered,'fresh restart identity check');
-  const submit = prompt => api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{
+  const submit = prompt => api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{
     circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt,harness}});
   const first = await submit('Synthetic restart positive control');
   assert.equal(restarted.backend.calls.filter(([kind])=>kind==='run').length,0);

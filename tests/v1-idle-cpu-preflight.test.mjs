@@ -101,12 +101,12 @@ test('a failed probe is never reused, so a broken sbx is seen on the next poll',
 
 test('a cached preflight is never served across a change of sbx home or runner', async t => {
   const first = healthyRunner(), second = healthyRunner();
-  const previous = process.env.FARAVAN_SBX_HOME;
-  t.after(() => { if (previous === undefined) delete process.env.FARAVAN_SBX_HOME; else process.env.FARAVAN_SBX_HOME = previous; });
+  const previous = process.env.SPAREKIN_SBX_HOME;
+  t.after(() => { if (previous === undefined) delete process.env.SPAREKIN_SBX_HOME; else process.env.SPAREKIN_SBX_HOME = previous; });
   const backend = new DockerSbxBackend({ monotonic: () => 0 });
-  process.env.FARAVAN_SBX_HOME = '/tmp/faravan-idle-cache-a';
+  process.env.SPAREKIN_SBX_HOME = '/tmp/sparekin-idle-cache-a';
   await backend.lenderCapabilities({ cached: true, runCommand: first.runCommand, platformName: 'linux' });
-  process.env.FARAVAN_SBX_HOME = '/tmp/faravan-idle-cache-b';
+  process.env.SPAREKIN_SBX_HOME = '/tmp/sparekin-idle-cache-b';
   await backend.lenderCapabilities({ cached: true, runCommand: first.runCommand, platformName: 'linux' });
   assert.equal(first.probes(), 2);
   await backend.lenderCapabilities({ cached: true, runCommand: second.runCommand, platformName: 'linux' });

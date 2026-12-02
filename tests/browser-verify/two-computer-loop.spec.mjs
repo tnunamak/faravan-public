@@ -141,7 +141,7 @@ test('J1: invitation to reviewed branch preserves the borrower’s original work
       changedFiles:['answer.txt'], originalUnchanged:true,
       lender:j.apps.host.runtime, borrower:j.apps.friend.runtime,
     },null,2)});
-    if (process.env.FARAVAN_TEST_INSTALLED_FRIEND) {
+    if (process.env.SPAREKIN_TEST_INSTALLED_FRIEND) {
       await test.info().attach('installed-applied-branch',{contentType:'image/png',body:await j.friend.screenshot()});
     }
   });

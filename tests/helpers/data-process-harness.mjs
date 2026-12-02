@@ -28,7 +28,7 @@ export async function startDataHarness({worker:workerUrl=worker}={}) {
   };
   async function app(name){
     const home=await fixture.home(name),child=spawn(process.execPath,[workerUrl.pathname,home,name,'0',coordOrigin],{
-      env:{...process.env,HOME:home,FARAVAN_HOME:home,CODEX_HOME:join(home,'.codex'),CLAUDE_CONFIG_DIR:join(home,'.claude'),FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''},stdio:['pipe','pipe','pipe']});
+      env:{...process.env,HOME:home,SPAREKIN_HOME:home,CODEX_HOME:join(home,'.codex'),CLAUDE_CONFIG_DIR:join(home,'.claude'),SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''},stdio:['pipe','pipe','pipe']});
     children.push(child);let stderr='';child.stderr.on('data',b=>stderr+=b);
     const rl=createInterface({input:child.stdout});
     let startupTimer;

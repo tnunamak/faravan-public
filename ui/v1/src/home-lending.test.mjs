@@ -29,7 +29,7 @@ test('Home off card describes the machine fix and leaves its action in the atten
  assert.doesNotMatch(out,/role="switch"/);assert.doesNotMatch(renderedText(out),/Review what needs your attention/);
 });
 test('Home off card with no prerequisite blocker offers Turn lending on',()=>{
- const page=vm({id:'test-run',state:'passed',at:'2026-10-20T07:14:00Z',current:{runId:'test-run',at:'2026-10-20T07:14:00Z',configuration:{versions:{faravan:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}}),card=homeLendingCardVM(page);
+ const page=vm({id:'test-run',state:'passed',at:'2026-10-20T07:14:00Z',current:{runId:'test-run',at:'2026-10-20T07:14:00Z',configuration:{versions:{sparekin:'0.12.0',sbx:'0.48.0',probe:{version:1,digest:'fixture'},adapters:{}},agents:['claude-code-subscription','codex']}}}),card=homeLendingCardVM(page);
  assert.equal(card.action.action,'Turn lending on');assert.equal(card.showSwitch,false);
  const out=renderFixture(LendingCard,{vm:page,device:'Ana’s computer',circle:'shared',lending,agents,api:{},mutate:async()=>({}),refresh(){}});
  assert.match(out,/<button[^>]*>Turn lending on<\/button>/);assert.doesNotMatch(out,/role="switch"/);

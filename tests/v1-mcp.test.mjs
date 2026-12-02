@@ -179,7 +179,7 @@ test('MCP submit_job only shares git repositories inside the allowed roots and n
   const { mkdtemp, mkdir, writeFile, symlink, realpath } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { execFileSync } = await import('node:child_process');
-  const base = await mkdtemp(join(await realpath(tmpdir()), 'faravan-mcp-roots-'));
+  const base = await mkdtemp(join(await realpath(tmpdir()), 'sparekin-mcp-roots-'));
   t.after(() => rm(base, { recursive: true, force: true }));
   const root = join(base, 'projects'), repo = join(root, 'app'), plain = join(root, 'notes'), outside = join(base, 'home');
   for (const dir of [repo, plain, join(outside, '.ssh')]) await mkdir(dir, { recursive: true });

@@ -80,7 +80,7 @@ test('every added-account subprocess is pinned and fenced from preparation throu
   const destroy=f.backend.destroy.bind(f.backend);f.backend.destroy=(...args)=>{phase='cleanup';return destroy(...args);};
   const binary=join(f.home,'fake-binary'),replacement=join(f.home,'replacement-binary');
   await writeFile(binary,'fake executable',{mode:0o700});await writeFile(replacement,'another executable',{mode:0o700});
-  const oldBin=process.env.FARAVAN_SBX_BIN;process.env.FARAVAN_SBX_BIN=binary;
+  const oldBin=process.env.SPAREKIN_SBX_BIN;process.env.SPAREKIN_SBX_BIN=binary;
   await accounts.recordClaudeAccountCheck(f.home,a.record,{...await f.backend.claudeAccountRuntime(),status:200,controlStatus:401});
   if(selfCheck){f.registry.setEnabled(a.record.accountId,false);await accounts.beginClaudeAccountCheck(f.home,a.record);}
   let contention=diskContention?await f.backend._diskCoordinator().acquire():null;
@@ -95,7 +95,7 @@ test('every added-account subprocess is pinned and fenced from preparation throu
    if(revoke==='mode')await chmod(path,0o644);
    if(revoke==='symlink'){await rename(path,path+'.other');await symlink(path+'.other',path);}
    if(revoke==='binary')await writeFile(binary,'changed binary');
-   if(revoke==='path')process.env.FARAVAN_SBX_BIN=replacement;
+   if(revoke==='path')process.env.SPAREKIN_SBX_BIN=replacement;
    if(revoke==='kit')kitChanged=true;
   };
   let mutating=false,mutation=null;
@@ -132,7 +132,7 @@ test('every added-account subprocess is pinned and fenced from preparation throu
    spawns.push({phase,revoked,command:'exec'});
    const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.exitCode=null;child.kill=()=>{close();return true;};stream=child;
    if(output){setImmediate(()=>{child.stdout.end('output');close();});return child;}
-   setImmediate(()=>child.stderr.write(JSON.stringify({type:'faravan.started',v:1,seq:1,nonce:prepared._lending.guard.config.nonce,at:new Date().toISOString()})+'\n'));
+   setImmediate(()=>child.stderr.write(JSON.stringify({type:'sparekin.started',v:1,seq:1,nonce:prepared._lending.guard.config.nonce,at:new Date().toISOString()})+'\n'));
    return child;
   }};
   f.backend.runSbx=(args,options)=>censusRunSbx(args,options);
@@ -164,7 +164,7 @@ test('every added-account subprocess is pinned and fenced from preparation throu
   await new Promise(resolve=>setImmediate(resolve));
   if(prepared)await f.backend.destroy(prepared);
   if(mutation)await mutation;
-  active=false;pause=async(_id,run)=>run();kitChanged=false;f.backend.runSbx=original;process.env.FARAVAN_SBX_BIN=oldBin;close();
+  active=false;pause=async(_id,run)=>run();kitChanged=false;f.backend.runSbx=original;process.env.SPAREKIN_SBX_BIN=oldBin;close();
   if(target){
    assert.ok(revoked,'pause reached: '+target);
    assert.equal(inputs.filter(row=>row.revoked).length,0,'no value is delivered after invalidation');

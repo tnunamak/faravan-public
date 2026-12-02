@@ -39,8 +39,8 @@ test('multiple changed files keep the navigation list', () => {
 
 test('lender receipt uses recorded agent, completion time and explicit missing facts', () => {
   const receipt = {harness:'claude-code-subscription',duration_ms:840000,finished_at:'2026-10-20T02:41:00Z'};
-  const page = jobDetailVM({state:'result-accepted',receipt}, {role:'ran',recipient:'faravan-borrower',agent:'Any agent',zone:'America/Chicago'});
-  assert.equal(page.receiptTitle,'You ran faravan-borrower’s job');
+  const page = jobDetailVM({state:'result-accepted',receipt}, {role:'ran',recipient:'sparekin-borrower',agent:'Any agent',zone:'America/Chicago'});
+  assert.equal(page.receiptTitle,'You ran sparekin-borrower’s job');
   assert.equal(page.receiptContext,'Result sent back at 9:41 PM · 14 min of Claude Code');
   assert.match(howItRanVM({receipt},{role:'ran'}).missing,/Cleanup.*not recorded/);
   assert.match(howItRanVM({current_attempt:{execution_started_at:'2026-10-20T02:40:00Z'}},{role:'ran'}).missing,/agent, time used and cleanup.*not recorded/i);

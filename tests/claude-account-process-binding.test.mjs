@@ -19,14 +19,14 @@ test(`${mode||'job'} rejects ${mutation} during ${point} before further secret d
  const qualified=process.execPath,replacement=join(f.home,'unqualified-sbx');await writeFile(replacement,'unqualified',{mode:0o700});
  let changed=false,cleanup=false,unqualified=0,secretStarts=0,secretInputs=0;
  const destroy=f.backend.destroy.bind(f.backend);f.backend.destroy=(...args)=>{cleanup=true;return destroy(...args);};
- const mutate=()=>{changed=true;if(mutation==='path')process.env.FARAVAN_SBX_BIN=replacement;else f.registry.setEnabled(a.record.accountId,false);};
+ const mutate=()=>{changed=true;if(mutation==='path')process.env.SPAREKIN_SBX_BIN=replacement;else f.registry.setEnabled(a.record.accountId,false);};
  const functions=runInNewContext(transportPrelude(source)+helper+'\n({runSbx})',{...transportGlobals,
   needsSbxDaemon:args=>args[0]!=='version',
   ensureSbxDaemon:async({commandArgs:args})=>{
    const selected=point==='secret-set-daemon'?args[0]==='secret'&&args[1]==='set':point==='secret-list-daemon'?args[0]==='secret'&&args[1]==='ls'&&args.includes('--sandbox')&&f.secrets.length>0:false;
    if(!changed&&selected)mutate();
   },
-  sbxBin:()=>process.env.FARAVAN_SBX_BIN,sbxChildEnv,recordDaemonLaunch(){},SbxDaemonVerificationError:class extends Error{},
+  sbxBin:()=>process.env.SPAREKIN_SBX_BIN,sbxChildEnv,recordDaemonLaunch(){},SbxDaemonVerificationError:class extends Error{},
   execFile(binary,args){
    if(changed&&binary!==qualified)unqualified++;
    if(changed&&!cleanup&&args[0]==='secret'&&['set','ls'].includes(args[1]))secretStarts++;
@@ -65,7 +65,7 @@ test('a self-check keeps one qualified runtime across its account and control pr
  const f=await accountBackend(t,{tokens:[token()]}),[a]=f.accounts;
  const replacement=join(f.home,'other-sbx');await writeFile(replacement,'other executable',{mode:0o700});
  const prepare=f.backend.prepare.bind(f.backend),run=f.backend.runSbx;let changed=false,inputs=0;
- f.backend.prepare=(job,options)=>{if(options.accountSelfCheck==='control'){changed=true;process.env.FARAVAN_SBX_BIN=replacement;}return prepare(job,options);};
+ f.backend.prepare=(job,options)=>{if(options.accountSelfCheck==='control'){changed=true;process.env.SPAREKIN_SBX_BIN=replacement;}return prepare(job,options);};
  f.backend.runSbx=(args,options)=>{if(changed&&options?.input!==undefined)inputs++;return run(args,options);};
  await assert.rejects(f.backend.checkClaudeAccount(a.key),e=>e.code==='claude_account_unavailable');
  assert.equal(changed,true);assert.equal(inputs,0,'a changed control runtime receives no value');

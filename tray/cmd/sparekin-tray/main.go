@@ -63,17 +63,17 @@ type trayApp struct {
 func main() {
 	defer faravantray.RethrowAfter(func() { _ = trayWriter().Panic(time.Since(trayStarted)) })
 	if err := faravantray.RunTrayInstance(runTray); err != nil {
-		fmt.Fprintln(os.Stderr, "faravan-tray:", err)
+		fmt.Fprintln(os.Stderr, "sparekin-tray:", err)
 		os.Exit(1)
 	}
 }
 
 func runTray() {
 	appPath, err := faravantray.AppInfoPath()
-	if err != nil { fmt.Fprintln(os.Stderr, "faravan-tray:", err); os.Exit(1) }
+	if err != nil { fmt.Fprintln(os.Stderr, "sparekin-tray:", err); os.Exit(1) }
 	app := &trayApp{client:faravantray.LocalClient{AppPath:appPath}, edge: trayWriter()}
 	app.lifetime.OnPanic = func() { _ = app.edge.Panic(time.Since(trayStarted)) }
-	app.notifier, _ = faravantray.NewNotifier(runtime.GOOS, runCommand, haveCommand, faravantray.NotifyHelperPath(runtime.GOOS, executable(), os.Getenv("FARAVAN_NOTIFY_HELPER")), faravantray.InstalledBranding())
+	app.notifier, _ = faravantray.NewNotifier(runtime.GOOS, runCommand, haveCommand, faravantray.NotifyHelperPath(runtime.GOOS, executable(), os.Getenv("SPAREKIN_NOTIFY_HELPER")), faravantray.InstalledBranding())
 	app.dialog, _ = faravantray.NewQuitDialog(runtime.GOOS, runCommand, haveCommand)
 	if runtime.GOOS == "windows" { registerToastIdentity() }
 	systray.Run(app.onReady, app.onExit)
@@ -83,7 +83,7 @@ func (app *trayApp) requestExit() { go systray.Quit() }
 
 func (app *trayApp) onExit() {
 	if !app.lifetime.Shutdown(2 * time.Second) {
-		fmt.Fprintln(os.Stderr, "faravan-tray: timed out waiting for tray helpers")
+		fmt.Fprintln(os.Stderr, "sparekin-tray: timed out waiting for tray helpers")
 	}
 }
 func (app *trayApp) onReady() {
@@ -200,9 +200,9 @@ func (app *trayApp) announceHealth(connection faravantray.Connection) {
  app.lifetime.Go(func(ctx context.Context){
   ctx,cancel:=context.WithTimeout(app.lifetime.Context(),10*time.Minute);defer cancel()
   action,err:=app.notifier.Notify(ctx,*note)
-  if err!=nil {app.mu.Lock();app.health.Retry(note.ID);app.mu.Unlock();fmt.Fprintln(os.Stderr,"faravan-tray: lending notification unavailable");return}
+  if err!=nil {app.mu.Lock();app.health.Retry(note.ID);app.mu.Unlock();fmt.Fprintln(os.Stderr,"sparekin-tray: lending notification unavailable");return}
   if action==faravantray.ActionReview {
-   if app.client.RunMenuAction(ctx,faravantray.ActionEnv{Client:app.client.AppClient,Info:info,OpenURL:browser.OpenURL},"fix")!=nil {fmt.Fprintln(os.Stderr,"faravan-tray: could not open lending repair")}
+   if app.client.RunMenuAction(ctx,faravantray.ActionEnv{Client:app.client.AppClient,Info:info,OpenURL:browser.OpenURL},"fix")!=nil {fmt.Fprintln(os.Stderr,"sparekin-tray: could not open lending repair")}
   }
  })
 }
@@ -251,7 +251,7 @@ func (app *trayApp) announce(ctx context.Context, connection faravantray.Connect
 			if errors.Is(err, faravantray.ErrNotShown) {
 				// Nothing reached the screen: announce the request again on a later poll while it still waits.
 				app.mu.Lock(); app.tracker.Forget(card.ID); app.mu.Unlock()
-				fmt.Fprintln(os.Stderr, "faravan-tray:", err)
+				fmt.Fprintln(os.Stderr, "sparekin-tray:", err)
 				return
 			}
 			if waitCtx.Err() != nil { return } // taken down because the request left the list
@@ -260,7 +260,7 @@ func (app *trayApp) announce(ctx context.Context, connection faravantray.Connect
 				app.mu.Lock(); app.setNotice(firstName(card) + "’s request is no longer waiting."); app.mu.Unlock()
 				return
 			}
-			if err != nil { fmt.Fprintln(os.Stderr, "faravan-tray:", err) }
+			if err != nil { fmt.Fprintln(os.Stderr, "sparekin-tray:", err) }
 		})
 	}
 }
@@ -286,14 +286,14 @@ func (app *trayApp) announceBorrower(ctx context.Context, connection faravantray
 			if errors.Is(err, faravantray.ErrNotShown) {
 				// Nothing reached the screen and the feed has moved on: offer it again later.
 				app.borrowerMu.Lock(); app.borrowerTracker.Requeue(event); app.borrowerMu.Unlock()
-				fmt.Fprintln(os.Stderr, "faravan-tray:", err)
+				fmt.Fprintln(os.Stderr, "sparekin-tray:", err)
 				return
 			}
 			if err == nil && waitCtx.Err() == nil {
 				err = faravantray.HandleBorrowerAction(waitCtx, app.client.AppClient, app.client.CurrentApp(info), event, action, browser.OpenURL)
 			}
 			if err != nil && waitCtx.Err() == nil {
-				fmt.Fprintln(os.Stderr, "faravan-tray:", err)
+				fmt.Fprintln(os.Stderr, "sparekin-tray:", err)
 			}
 		})
 	}
@@ -339,7 +339,7 @@ func (app *trayApp) action(id string) {
 	if err != nil {
 		// Errors never include the session token or an untrusted response body.
 		app.setNotice("Faravan couldn't complete that action. Try again.")
-		fmt.Fprintln(os.Stderr, "faravan-tray:", err)
+		fmt.Fprintln(os.Stderr, "sparekin-tray:", err)
 	}
 	app.render(updated)
 }
@@ -433,7 +433,7 @@ func (app *trayApp) fail(err error) {
 	case errors.Is(err, faravantray.ErrShutdownUnsupported): app.setNotice("This version of Faravan can't be quit from here. Quit it from its window.")
 	case errors.Is(err, faravantray.ErrJobChanged), errors.Is(err, faravantray.ErrJobStarted): app.setNotice("A job is running, so nothing was stopped.")
 	}
-	fmt.Fprintln(os.Stderr, "faravan-tray:", err)
+	fmt.Fprintln(os.Stderr, "sparekin-tray:", err)
 	app.render(app.connection)
 }
 
@@ -468,9 +468,9 @@ func startApp() error {
 	if err != nil { return err }
 	command := exec.Command(bin) // The normal launcher installs a resident owner.
 	for _, entry := range os.Environ() {
-		if !strings.HasPrefix(entry, "FARAVAN_NO_BROWSER=") { command.Env = append(command.Env, entry) }
+		if !strings.HasPrefix(entry, "SPAREKIN_NO_BROWSER=") { command.Env = append(command.Env, entry) }
 	}
-	command.Env = append(command.Env, "FARAVAN_NO_BROWSER=1")
+	command.Env = append(command.Env, "SPAREKIN_NO_BROWSER=1")
 	null, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 	if err != nil { return err }
 	defer null.Close()

@@ -9,7 +9,7 @@ import {loadDraft, newDraftId, saveDraft} from './compose-draft.mjs';
 // observed checks. Agent-written prose stays on this page only.
 export function handoffText(handoff) {
   if (!handoff || typeof handoff !== 'object') return '';
-  return JSON.stringify({schema: 'faravan.continuation.v1', mode: 'summary', trust: 'untrusted',
+  return JSON.stringify({schema: 'sparekin.continuation.v1', mode: 'summary', trust: 'untrusted',
     objective: handoff.objective ?? '', latest_instruction: handoff.latest_instruction ?? '',
     observed_checks: (handoff.observed_checks ?? []).map(({cmd, exit, timed_out}) => ({cmd, exit, timed_out, observed_by: 'sandbox'})),
     scan: {status: handoff.scan?.status === 'passed' ? 'passed' : 'withheld', policy: 'credential-rules-v1'}}, null, 2);
@@ -121,7 +121,7 @@ export function prepareFollowupDraft(storage, circleId, continuation, {replaceDr
     base:{path:base.path || '',branch:base.branch || '',commit:base.commit || '',...(title?{title:String(title).trim().split('\n')[0].slice(0,200)}:{})},
   };
   try { saveDraft(storage,circleId,draft); } catch { return problemResult('followup_storage'); }
-  try { storage?.setItem('faravan-compose-circle', circleId); } catch { /* draft remains scoped to its circle */ }
+  try { storage?.setItem('sparekin-compose-circle', circleId); } catch { /* draft remains scoped to its circle */ }
   const stored=loadDraft(storage,circleId);
   return stored.id === draft.id && stored.followup?.parentJob === draft.followup.parentJob
     ? {ok:true,draft}

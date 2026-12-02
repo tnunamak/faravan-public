@@ -10,7 +10,7 @@ import { pruneResults, resultsDirectory, RESULT_KEEP } from '../lib/v1/cli.mjs';
 test('L2: open-folder refuses any destination outside the app results folder', {timeout: 20000}, async t => {
   const f = await appFixture(t), {owner, circle} = await f.connect();
   const path = '/api/jobs/sha256:' + 'a'.repeat(64) + '/open-folder';
-  const outside = join(await mkdtemp(join(tmpdir(), 'faravan-low-out-')), 'x');
+  const outside = join(await mkdtemp(join(tmpdir(), 'sparekin-low-out-')), 'x');
   t.after(() => rm(join(outside, '..'), {recursive: true, force: true}));
   for (const out of [outside, '/etc/faravan-x', '../escape', 'a/../../escape', '', 5, 'x\0y'])
     await api(owner.app, path, {method: 'POST', status: 400, body: {circle: circle.id, out}});
@@ -18,7 +18,7 @@ test('L2: open-folder refuses any destination outside the app results folder', {
 });
 
 test('L2: pruneResults drops old extractions and keeps only the newest few', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'faravan-low-home-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-low-home-'));
   t.after(() => rm(home, {recursive: true, force: true}));
   const dir = resultsDirectory(home), now = Date.now();
   await mkdir(dir, {recursive: true});

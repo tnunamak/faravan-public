@@ -18,8 +18,8 @@ async function scratchHome(t) {
   const root = await mkdtemp(join(tmpdir(), 'legacy-bytes-'));
   const home = join(root, 'data');
   await cp(released, home, {recursive: true});
-  for (const key of ['HOME', 'FARAVAN_HOME', 'FARAVAN_HOME', 'FARAVAN_DATA_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'FARAVAN_COORDINATOR_HOME', 'FARAVAN_COORDINATOR_HOME']) env(t, key, home);
-  env(t, 'FARAVAN_SCRATCH_ROOT', join(root, 'scratch'));
+  for (const key of ['HOME', 'FARAVAN_HOME', 'SPAREKIN_HOME', 'FARAVAN_DATA_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'FARAVAN_COORDINATOR_HOME', 'SPAREKIN_COORDINATOR_HOME']) env(t, key, home);
+  env(t, 'SPAREKIN_SCRATCH_ROOT', join(root, 'scratch'));
   env(t, 'TZ', 'America/Chicago');
   const bin = join(root, 'bin');
   await mkdir(bin); await mkdir(join(root, 'scratch'));

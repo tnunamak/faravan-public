@@ -49,20 +49,20 @@ test('headless xdg-open follows KDE default with session variables and shows the
 });
 
 test('Linux units use a fixed system PATH without installer-specific entries',async()=>{
-  const expected='Environment=PATH=/usr/lib/faravan/bin:/usr/lib/faravan/runtime/bin:/usr/local/bin:/usr/bin:/bin';
-  for(const file of ['faravan-app.service','faravan-tray.service','faravan-coordinator.service']) {
+  const expected='Environment=PATH=/usr/lib/sparekin/bin:/usr/lib/sparekin/runtime/bin:/usr/local/bin:/usr/bin:/bin';
+  for(const file of ['sparekin-app.service','sparekin-tray.service','sparekin-coordinator.service']) {
     const unit=await readFile(repoPath(`packaging/assets/${file}`),'utf8');
     assert.ok(unit.split('\n').includes(expected),`${file} must set its own fixed PATH`);
-    assert.doesNotMatch(expected,/mise|nvm|bun|cargo|cursor|%h\/\.local/);
+    assert.doesNotMatch(unit,/mise|nvm|bun|cargo|cursor|%h\/\.local/);
   }
 });
 
 test('app and coordinator units stay off the desktop session bus while the tray may receive it',async()=>{
-  for(const file of ['faravan-app.service','faravan-coordinator.service']) {
+  for(const file of ['sparekin-app.service','sparekin-coordinator.service']) {
     const unit=await readFile(repoPath(`packaging/assets/${file}`),'utf8');
     assert.ok(unit.split('\n').includes('UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS'),`${file} must not inherit the desktop bus`);
   }
-  const tray=await readFile(repoPath('packaging/assets/faravan-tray.service'),'utf8');
+  const tray=await readFile(repoPath('packaging/assets/sparekin-tray.service'),'utf8');
   assert.doesNotMatch(tray,/^UnsetEnvironment=.*DBUS_SESSION_BUS_ADDRESS/m,'the tray service keeps the imported desktop bus');
 });
 
@@ -74,14 +74,14 @@ async function runTrayStarter(t,{source,sessionEnvironment,seed,removeKeys}){
   const shim=join(f.dir,'systemctl.mjs');
   await writeFile(shim,`import {readFile,writeFile} from 'node:fs/promises';\nconst args=process.argv.slice(2),action=args[1],names=args.slice(2);\nconst manager=JSON.parse(await readFile(process.env.TEST_SYSTEMD_ENV,'utf8').catch(()=> '{}'));\nconst record=async()=>writeFile(process.env.TEST_SYSTEMD_ENV,JSON.stringify(manager));\nlet exitCode=0;\nif(action==='unset-environment'){for(const name of names)delete manager[name];await record();}\nif(action==='import-environment'){for(const name of names)if(process.env[name]!==undefined)manager[name]=process.env[name];await record();}\nif(action==='is-active'){exitCode=(await readFile(process.env.TEST_TRAY_ACTIVE,'utf8').catch(()=> ''))==='active'?0:3;}\nif(action==='restart'){await writeFile(process.env.TEST_TRAY_PROCESS_ENV,JSON.stringify(manager));}\nif(action==='start'&&(await readFile(process.env.TEST_TRAY_ACTIVE,'utf8').catch(()=> ''))!=='active'){await writeFile(process.env.TEST_TRAY_ACTIVE,'active');await writeFile(process.env.TEST_TRAY_PROCESS_ENV,JSON.stringify(manager));}\nconst previous=JSON.parse(await readFile(process.env.TEST_SYSTEMD_EVENTS,'utf8').catch(()=> '[]'));previous.push(args);await writeFile(process.env.TEST_SYSTEMD_EVENTS,JSON.stringify(previous));\nif(exitCode)process.exit(exitCode);\n`);
   await writeFile(systemctl,`#!/bin/sh\nexec '${process.execPath}' '${shim}' "$@"\n`,{mode:0o755});
-  const starter=join(f.dir,'faravan-tray-start');
+  const starter=join(f.dir,'sparekin-tray-start');
   const lib=join(f.dir,'lib');
   await mkdir(lib);
   await writeFile(join(lib,'session-environment.sh'),sessionEnvironment);
   await writeFile(state,JSON.stringify(seed));
   await writeFile(join(f.dir,'tray-active'),'active');
   await writeFile(join(f.dir,'tray-process-environment.json'),JSON.stringify(seed));
-  await writeFile(starter,source.replaceAll('/usr/bin/systemctl',systemctl).replace('/usr/lib/faravan/lib/session-environment.sh',join(lib,'session-environment.sh')),{mode:0o755});
+  await writeFile(starter,source.replaceAll('/usr/bin/systemctl',systemctl).replace('/usr/lib/sparekin/lib/session-environment.sh',join(lib,'session-environment.sh')),{mode:0o755});
   const session={...f.env,XDG_CURRENT_DESKTOP:'KDE',KDE_SESSION_VERSION:'6',DBUS_SESSION_BUS_ADDRESS:'unix:path=/synthetic/session-bus',
     TEST_SYSTEMD_ENV:state,TEST_SYSTEMD_EVENTS:events,TEST_TRAY_ACTIVE:join(f.dir,'tray-active'),
     TEST_TRAY_PROCESS_ENV:join(f.dir,'tray-process-environment.json')};
@@ -92,27 +92,27 @@ async function runTrayStarter(t,{source,sessionEnvironment,seed,removeKeys}){
 
 test('tray startup imports changed session values once and restarts only after a change',async t=>{
   const f=await fixture(t);
-  const desktop=await readFile(repoPath('packaging/assets/faravan-tray.desktop'),'utf8');
+  const desktop=await readFile(repoPath('packaging/assets/sparekin-tray.desktop'),'utf8');
   const startLine=desktop.split('\n').find(line=>line.startsWith('Exec='));
-  assert.equal(startLine,'Exec=/usr/lib/faravan/bin/faravan-tray-start');
-  const sourcePath=repoPath('packaging/assets/faravan-tray-start');
+  assert.equal(startLine,'Exec=/usr/lib/sparekin/bin/sparekin-tray-start');
+  const sourcePath=repoPath('packaging/assets/sparekin-tray-start');
   const source=await readFile(sourcePath,'utf8');
-  const sessionEnvironment=await readFile(repoPath('packaging/assets/faravan-session-environment.sh'),'utf8').catch(()=> '');
+  const sessionEnvironment=await readFile(repoPath('packaging/assets/sparekin-session-environment.sh'),'utf8').catch(()=> '');
   assert.match(source,/session-environment\.sh/);
-  assert.match(source,/for key in \$FARAVAN_SESSION_VARIABLES/);
+  assert.match(source,/for key in \$SPAREKIN_SESSION_VARIABLES/);
   assert.match(sessionEnvironment,/DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS XDG_CURRENT_DESKTOP KDE_SESSION_VERSION XDG_RUNTIME_DIR XAUTHORITY XDG_SESSION_TYPE/);
   assert.match(source,/unset-environment/);
   assert.match(source,/import-environment/);
   const build=await readFile(repoPath('packaging/build.sh'),'utf8');
-  assert.match(build,/install -D -m 0755 "\$package_dir\/assets\/faravan-tray-start" "\$stage_dir\/usr\/lib\/faravan\/bin\/faravan-tray-start"/);
-  assert.match(build,/assets\/faravan-session-environment\.sh.*lib\/session-environment\.sh/);
+  assert.match(build,/install -D -m 0755 "\$package_dir\/assets\/sparekin-tray-start" "\$stage_dir\/usr\/lib\/sparekin\/bin\/sparekin-tray-start"/);
+  assert.match(build,/assets\/sparekin-session-environment\.sh.*lib\/session-environment\.sh/);
   const systemctl=join(f.bin,'systemctl');
   const events=join(f.dir,'systemctl-events.json');
   const state=join(f.dir,'manager-environment.json');
   const shim=join(f.dir,'systemctl.mjs');
   await writeFile(shim,`import {readFile,writeFile} from 'node:fs/promises';\nconst args=process.argv.slice(2),action=args[1],names=args.slice(2);\nconst manager=JSON.parse(await readFile(process.env.TEST_SYSTEMD_ENV,'utf8').catch(()=> '{}'));\nconst record=async()=>writeFile(process.env.TEST_SYSTEMD_ENV,JSON.stringify(manager));\nlet exitCode=0;\nif(action==='unset-environment'){for(const name of names)delete manager[name];await record();}\nif(action==='import-environment'){for(const name of names)if(process.env[name]!==undefined)manager[name]=process.env[name];await record();}\nif(action==='is-active'){exitCode=(await readFile(process.env.TEST_TRAY_ACTIVE,'utf8').catch(()=> ''))==='active'?0:3;}\nif(action==='restart'){await writeFile(process.env.TEST_TRAY_PROCESS_ENV,JSON.stringify(manager));}\nif(action==='start'&&(await readFile(process.env.TEST_TRAY_ACTIVE,'utf8').catch(()=> ''))!=='active'){await writeFile(process.env.TEST_TRAY_ACTIVE,'active');await writeFile(process.env.TEST_TRAY_PROCESS_ENV,JSON.stringify(manager));}\nconst previous=JSON.parse(await readFile(process.env.TEST_SYSTEMD_EVENTS,'utf8').catch(()=> '[]'));previous.push(args);await writeFile(process.env.TEST_SYSTEMD_EVENTS,JSON.stringify(previous));\nif(exitCode)process.exit(exitCode);\n`);
   await writeFile(systemctl,`#!/bin/sh\nexec '${process.execPath}' '${shim}' "$@"\n`,{mode:0o755});
-  const starter=join(f.dir,'faravan-tray-start');
+  const starter=join(f.dir,'sparekin-tray-start');
   const lib=join(f.dir,'lib');
   await mkdir(lib);
   await writeFile(join(lib,'session-environment.sh'),sessionEnvironment);
@@ -122,7 +122,7 @@ test('tray startup imports changed session values once and restarts only after a
   await writeFile(state,JSON.stringify(seed));
   await writeFile(join(f.dir,'tray-active'),'inactive');
   await writeFile(join(f.dir,'tray-process-environment.json'),JSON.stringify(seed));
-  await writeFile(starter,source.replaceAll('/usr/bin/systemctl',systemctl).replace('/usr/lib/faravan/lib/session-environment.sh',join(lib,'session-environment.sh')),{mode:0o755});
+  await writeFile(starter,source.replaceAll('/usr/bin/systemctl',systemctl).replace('/usr/lib/sparekin/lib/session-environment.sh',join(lib,'session-environment.sh')),{mode:0o755});
   const session={...f.env,XDG_CURRENT_DESKTOP:'KDE',KDE_SESSION_VERSION:'6',DBUS_SESSION_BUS_ADDRESS:'unix:path=/synthetic/session-bus',
     TEST_SYSTEMD_ENV:state,TEST_SYSTEMD_EVENTS:events,TEST_TRAY_ACTIVE:join(f.dir,'tray-active'),
     TEST_TRAY_PROCESS_ENV:join(f.dir,'tray-process-environment.json')};
@@ -158,17 +158,17 @@ test('tray startup imports changed session values once and restarts only after a
 });
 
 test('the packaged CLI starts the tray through its session-importing starter',async()=>{
-  const cli=await readFile(repoPath('bin/faravan'),'utf8');
-  assert.match(cli,/packagedLinux\?path\.join\(ROOT,'bin','faravan-tray-start'\)/);
+  const cli=await readFile(repoPath('bin/sparekin'),'utf8');
+  assert.match(cli,/packagedLinux\?path\.join\(ROOT,'bin','sparekin-tray-start'\)/);
 });
 
 test('a caller with no desktop session leaves the user manager environment and a running tray alone',async t=>{
-  const source=await readFile(repoPath('packaging/assets/faravan-tray-start'),'utf8');
-  const sessionEnvironment=await readFile(repoPath('packaging/assets/faravan-session-environment.sh'),'utf8');
+  const source=await readFile(repoPath('packaging/assets/sparekin-tray-start'),'utf8');
+  const sessionEnvironment=await readFile(repoPath('packaging/assets/sparekin-session-environment.sh'),'utf8');
   const seed={DISPLAY:':0',WAYLAND_DISPLAY:'wayland-0',XDG_RUNTIME_DIR:'/run/user/1000',DBUS_SESSION_BUS_ADDRESS:'unix:path=/run/user/1000/bus',XDG_CURRENT_DESKTOP:'KDE'};
   const {result,commands,manager}=await runTrayStarter(t,{source,sessionEnvironment,seed,
     removeKeys:['DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS','XDG_CURRENT_DESKTOP','KDE_SESSION_VERSION','XAUTHORITY','XDG_SESSION_TYPE']});
   assert.equal(result.status,0,result.stderr);
-  assert.deepEqual(commands,[['--user','start','faravan-tray.service']]);
+  assert.deepEqual(commands,[['--user','start','sparekin-tray.service']]);
   assert.deepEqual(manager,seed);
 });

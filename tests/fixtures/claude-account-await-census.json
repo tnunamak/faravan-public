@@ -76,7 +76,7 @@
     "lib/v1/docker-state.mjs": 0,
     "lib/v1/docker-signin-state.mjs": 0,
     "lib/output-collection.mjs": 10,
-    "lib/faravan-guard-host.mjs": 0,
+    "lib/sparekin-guard-host.mjs": 0,
     "lib/v1/lending-meter.mjs": 0,
     "lib/v1/litellm-prices.mjs": 0,
     "lib/sbx-home.mjs": 0,

@@ -24,8 +24,8 @@ test('inspectRepo says what would be sent, and each refusal is one composer stat
   const dirty = await inspectRepo(join(repo.dir, 'src'));
   assert.equal(dirty.path, repo.dir, 'a folder inside the repository resolves to the repository');
   assert.deepEqual(dirty.changed.map(f => f.path).sort(), ['new.txt', 'src/a.txt']);
-  const plain = await mkdtemp(join(tmpdir(), 'faravan-plain-')); t.after(() => rm(plain, {recursive: true, force: true}));
-  const empty = await mkdtemp(join(tmpdir(), 'faravan-empty-')); t.after(() => rm(empty, {recursive: true, force: true}));
+  const plain = await mkdtemp(join(tmpdir(), 'sparekin-plain-')); t.after(() => rm(plain, {recursive: true, force: true}));
+  const empty = await mkdtemp(join(tmpdir(), 'sparekin-empty-')); t.after(() => rm(empty, {recursive: true, force: true}));
   git(empty, 'init', '-q');
   assert.deepEqual(await refusal(() => inspectRepo(plain)), ['not_git', 'compose.not-git']);
   assert.deepEqual(await refusal(() => inspectRepo(empty)), ['no_commits', 'compose.no-commits']);
@@ -149,7 +149,7 @@ test('an ambiguous draft replays its persisted artifacts after restart without r
   await assert.rejects(createJobOperations({home}).submit({...request,prompt:'Changed after the ambiguous send'}),{code:'draft_changed'});
   const sent = await createJobOperations({home}).submit(request);
   assert.equal(sent.jobDigest, digest);
-  assert.equal(sent.sourceManifest.schema,'faravan.source-manifest.v1');
+  assert.equal(sent.sourceManifest.schema,'sparekin.source-manifest.v1');
   assert.deepEqual(sent.sourceManifest,original.body.payload.source_manifest);
   assert.equal(sent.sourceManifest.archive_digest,original.body.payload.source.artifact.digest);
   assert.equal(f.jobs.size, 1);

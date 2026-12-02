@@ -71,7 +71,7 @@ test('list keeps the result row when an optional stop read is unavailable',async
 
 async function openJobEvents(app) {
   const controller=new AbortController();
-  const response=await fetch(app.origin+'/api/events?after=0',{headers:{'x-faravan-session-token':app.token},signal:controller.signal});
+  const response=await fetch(app.origin+'/api/events?after=0',{headers:{'x-sparekin-session-token':app.token},signal:controller.signal});
   assert.equal(response.status,200);
   const reader=response.body.getReader();
   let pending='';
@@ -107,7 +107,7 @@ test('an unavailable optional stop read preserves the running job and reports un
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  const job=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
+  const job=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
     commit:'1'.repeat(40),prompt:'Synthetic optional stop-read regression',harness:'codex'}});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'approval');
   await api(lender.app,'/api/approvals/'+card.id+'/accept',{method:'POST',body:{}});
@@ -124,7 +124,7 @@ test('an unavailable optional stop read preserves the running job and reports un
     if(record.req.method==='GET'&&record.route.endsWith('/stop-request')){
       injected++;
       record.res.writeHead(503,{'content-type':'application/problem+json'});
-      record.res.end(JSON.stringify({type:'urn:faravan:problem:unavailable',title:'unavailable',
+      record.res.end(JSON.stringify({type:'urn:federation:problem:unavailable',title:'unavailable',
         code:'unavailable',status:503,retryable:false,outcome:'not_applied'}));
       return true;
     }
@@ -136,7 +136,7 @@ test('an unavailable optional stop read preserves the running job and reports un
   assert.equal(direct.current_attempt.compute_stopped,false,'the authoritative job remains active');
   assert.equal(typeof direct.current_attempt.execution_started_at,'string');
 
-  const warmResponse=await fetch(owner.app.origin+endpoint,{headers:{'x-faravan-session-token':owner.app.token}});
+  const warmResponse=await fetch(owner.app.origin+endpoint,{headers:{'x-sparekin-session-token':owner.app.token}});
   const warm=await warmResponse.json();
   assert.equal(warmResponse.status,200);
   assert.equal(warm.savedReason??null,null,'a failed optional read must not select the saved-unreachable response');
@@ -147,7 +147,7 @@ test('an unavailable optional stop read preserves the running job and reports un
   assert.match(warm.statusContract.explanation,/stop request may be pending/i);
   assert.deepEqual(warm.statusContract.allowedActions,[]);
 
-  const coldResponse=await fetch(owner.app.origin+endpoint+'&freshReview=cold',{headers:{'x-faravan-session-token':owner.app.token}});
+  const coldResponse=await fetch(owner.app.origin+endpoint+'&freshReview=cold',{headers:{'x-sparekin-session-token':owner.app.token}});
   const cold=await coldResponse.json();
   assert.equal(coldResponse.status,200,'a cold app read must keep the successful job observation');
   assert.equal(cold.jobProjection.evidence.sharedStopRequestUnavailable,true);
@@ -168,7 +168,7 @@ test('an unavailable optional stop read preserves the running job and reports un
   f.override=async record=>{
     if(record.req.method==='GET'&&record.route.endsWith('/stop-request')){
       record.res.writeHead(401,{'content-type':'application/problem+json'});
-      record.res.end(JSON.stringify({type:'urn:faravan:problem:unauthorized',title:'unauthorized',
+      record.res.end(JSON.stringify({type:'urn:federation:problem:unauthorized',title:'unauthorized',
         code:'unauthorized',status:401,retryable:false,outcome:'not_applied'}));
       return true;
     }
@@ -221,7 +221,7 @@ test('owner shutdown does not wait for a stop read the coordinator never answers
     if(record.req.method==='GET'&&record.route.endsWith('/stop-request')){held++;return true;}
     return previous(record);
   };
-  const job=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
+  const job=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
     commit:'1'.repeat(40),prompt:'Synthetic shutdown regression',harness:'codex'}});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'approval');
   await api(lender.app,'/api/approvals/'+card.id+'/accept',{method:'POST',body:{}});
@@ -239,7 +239,7 @@ test('an unknown stop status withholds the requester\'s Stop, and this computer 
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  const job=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
+  const job=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
     commit:'1'.repeat(40),prompt:'Synthetic stop-affordance regression',harness:'codex'}});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'approval');
   await api(lender.app,'/api/approvals/'+card.id+'/accept',{method:'POST',body:{}});
@@ -248,7 +248,7 @@ test('an unknown stop status withholds the requester\'s Stop, and this computer 
   f.override=async record=>{
     if(record.req.method==='GET'&&record.route.endsWith('/stop-request')){
       record.res.writeHead(503,{'content-type':'application/problem+json'});
-      record.res.end(JSON.stringify({type:'urn:faravan:problem:unavailable',title:'unavailable',
+      record.res.end(JSON.stringify({type:'urn:federation:problem:unavailable',title:'unavailable',
         code:'unavailable',status:503,retryable:false,outcome:'not_applied'}));
       return true;
     }
@@ -278,9 +278,9 @@ async function heldRun(t,{ownerPollMs=250,replayAfterSubmit=false}={}) {
   const submission={circle:circle.id,git:'https://github.com/example/synthetic.git',
     commit:'1'.repeat(40),prompt:'Synthetic shared Stop regression',harness:'codex',
     ...(replayAfterSubmit?{draft_id:'replay-12345678'}:{})};
-  const job=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:submission});
+  const job=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:submission});
   if(replayAfterSubmit) {
-    const replay=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:submission});
+    const replay=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:submission});
     assert.equal(replay.jobDigest,job.jobDigest);
     assert.equal(replay.replayed,true);
   }
@@ -299,7 +299,7 @@ async function heldRun(t,{ownerPollMs=250,replayAfterSubmit=false}={}) {
   lender.backend.cancel=async(...args)=>{cancelEntered++;await barrier;return originalCancel(...args);};
   return {f,owner,lender,circle,job,endpoint,attempt,releaseCancel,cancelEntered:()=>cancelEntered};
 }
-const staleStopOutage={type:'urn:faravan:problem:unavailable',title:'unavailable',code:'unavailable',status:503,retryable:false,outcome:'not_applied'};
+const staleStopOutage={type:'urn:federation:problem:unavailable',title:'unavailable',code:'unavailable',status:503,retryable:false,outcome:'not_applied'};
 
 test('lender Stop reaches the requester as stopping within two seconds through job news',{timeout:120000},async t=>{
   const {f,owner,lender,job,attempt,releaseCancel}=await heldRun(t,{ownerPollMs:60_000});
@@ -491,7 +491,7 @@ for(const phase of ['initial','coherence'])test('close aborts ordinary detail '+
       return previous(record);
     };
     // Catch immediately: shutdown intentionally closes this incoming HTTP connection too.
-    detail=fetch(owner.app.origin+endpoint,{headers:{'x-faravan-session-token':owner.app.token}})
+    detail=fetch(owner.app.origin+endpoint,{headers:{'x-sparekin-session-token':owner.app.token}})
       .then(async response=>({status:response.status,body:await response.text()})).catch(error=>({error}));
     await waitFor(()=>heldResponse!==null,'ordinary detail optional Stop request is held');
     assert.equal(stopReads,phase==='coherence'?2:1,'the intended initial or coherence read reached the coordinator');

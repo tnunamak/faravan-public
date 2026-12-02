@@ -1,5 +1,4 @@
 import './helpers/no-browser.mjs';
-import {channelDataHome} from '../lib/channel-identity.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mkdir, mkdtemp, readFile, rm, stat, writeFile} from 'node:fs/promises';
@@ -8,17 +7,40 @@ import {join} from 'node:path';
 import {coordinatorHome, hostPaths, resolveLanUrl} from '../lib/host.mjs';
 import {routeSelector} from '../lib/hosting-cli.mjs';
 
-test('coordinator home uses the product data folder and explicit overrides', t => {
-  const home = os.homedir();
-  const names = ['FARAVAN_HOME','FARAVAN_COORDINATOR_HOME','FARAVAN_DATA_HOME'];
+test('coordinator home honors isolated app homes before the default legacy fallback', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'sparekin-host-home-'));
+  const names = ['SPAREKIN_HOME', 'SPAREKIN_COORDINATOR_HOME'];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
-  for (const name of names) delete process.env[name];
-  t.after(() => { for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value; });
-  assert.equal(coordinatorHome(), join(channelDataHome({home}), 'coordinator'));
-  process.env.FARAVAN_HOME = join(home, 'fixture-app');
-  assert.equal(coordinatorHome(), join(home, 'fixture-app', 'coordinator'));
-  process.env.FARAVAN_COORDINATOR_HOME = join(home, 'fixture-host');
-  assert.equal(coordinatorHome(), join(home, 'fixture-host'));
+  t.mock.method(os, 'homedir', () => root);
+  try {
+    for (const name of names) delete process.env[name];
+    const fresh = join(root, '.faravan', 'coordinator');
+    const legacy = join(root, '.waspflow', 'federation-coordinator');
+    assert.equal(coordinatorHome(), fresh);
+    await mkdir(legacy, {recursive:true});
+    await writeFile(join(legacy, 'host.json'), JSON.stringify({protocol_version:0, port:8787}));
+    assert.equal(coordinatorHome(), fresh, 'v0 legacy state must not be adopted');
+    await writeFile(join(legacy, 'host.json'), JSON.stringify({protocol_version:1, port:8787}));
+    assert.equal(coordinatorHome(), legacy, 'unset app home preserves the v1 legacy fallback');
+    process.env.SPAREKIN_HOME = join(root, 'disposable-one');
+    const first = hostPaths();
+    assert.equal(first.home, join(process.env.SPAREKIN_HOME, 'coordinator'));
+    assert.equal(first.config, join(first.home, 'host.json'));
+    process.env.SPAREKIN_HOME = join(root, 'disposable-two');
+    assert.equal(coordinatorHome(), join(process.env.SPAREKIN_HOME, 'coordinator'));
+    assert.notEqual(hostPaths().config, first.config, 'separate app homes cannot reuse host config or its saved port');
+    process.env.SPAREKIN_COORDINATOR_HOME = join(root, 'explicit-host');
+    assert.equal(coordinatorHome(), process.env.SPAREKIN_COORDINATOR_HOME, 'explicit coordinator override wins');
+    delete process.env.SPAREKIN_COORDINATOR_HOME;
+    delete process.env.SPAREKIN_HOME;
+    await mkdir(fresh, {recursive:true});
+    assert.equal(coordinatorHome(), legacy, 'an empty current home must not shadow committed legacy state');
+  } finally {
+    for (const name of names) {
+      if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name];
+    }
+    await rm(root, {recursive:true, force:true});
+  }
 });
 
 test('host reachability selects an audience or opaque offer and binds LAN to a private IPv4 address', () => {
@@ -33,8 +55,8 @@ test('host reachability selects an audience or opaque offer and binds LAN to a p
 test('v1 host creates locally, provisions, starts and publishes through injected seams; rerun keeps identity', async () => {
   const {hostV1} = await import('../lib/v1/host.mjs');
   const {openDevice} = await import('../lib/v1/device.mjs');
-  const home = await mkdtemp(join(tmpdir(), 'faravan-v1-host-'));
-  const ownerHome = await mkdtemp(join(tmpdir(), 'faravan-v1-owner-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-v1-host-'));
+  const ownerHome = await mkdtemp(join(tmpdir(), 'sparekin-v1-owner-'));
   const events = [];
   let device, inviteNumber = 0, starts = 0, occupied = false, provisioned;
   const seams = {
@@ -98,7 +120,7 @@ test('v1 host rejects public HTTP, refuses legacy state and stops a failed local
   assert.throws(() => resolveLanUrl({port:8787, networkInterfaces:{
     public:[{family:'IPv4', internal:false, address:'203.0.113.4'}],
   }}), /could not find/);
-  const home = await mkdtemp(join(tmpdir(), 'faravan-v1-host-failure-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-v1-host-failure-'));
   let stopped = false;
   try {
     const seams = {portInUse:async () => false, networkInterfaces:()=>({test:[{family:'IPv4',internal:false,address:'10.23.4.10'}]}),
@@ -117,8 +139,8 @@ test('local v1 host reopens an existing store after epoch-one provisioning expir
   const {provisionLocalCircle} = await import('../lib/v1/host.mjs');
   const {openDevice} = await import('../lib/v1/device.mjs');
   const {provisionV1Store, openV1Store} = await import('../lib/v1/store.mjs');
-  const home = await mkdtemp(join(tmpdir(), 'faravan-v1-host-expired-'));
-  const ownerHome = await mkdtemp(join(tmpdir(), 'faravan-v1-owner-expired-'));
+  const home = await mkdtemp(join(tmpdir(), 'sparekin-v1-host-expired-'));
+  const ownerHome = await mkdtemp(join(tmpdir(), 'sparekin-v1-owner-expired-'));
   const then = Math.floor(Date.now() / 1000) - 8 * 86400;
   try {
     const device = await openDevice({home:ownerHome, origin:null, ensureDefault:false, clock:() => then,
@@ -144,7 +166,7 @@ test('local v1 host reopens an existing store after epoch-one provisioning expir
 
 test('an occupied explicitly requested port cannot reserve an exposure or sign a circle', async () => {
   const {hostV1}=await import('../lib/v1/host.mjs');
-  const home=await mkdtemp(join(tmpdir(),'faravan-v1-host-race-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-v1-host-race-'));
   try {
     await assert.rejects(hostV1({home,tunnel:'public',port:9001},{
       portInUse:async()=>true, freePort:()=>assert.fail('an explicit target must not move'),

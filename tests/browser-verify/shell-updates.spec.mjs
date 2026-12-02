@@ -5,8 +5,8 @@ test.beforeAll(async()=>{harness=await startHarness();});
 test.afterAll(async()=>{await harness?.stop();});
 test('Updates shows ownership, checks without a restart, and keeps a candidate visible',async({page})=>{
  let checks=0;
- await page.route('**/api/updates',route=>route.fulfill({json:{owner:'faravan',state:'idle',currentVersion:'1.0.0',automatic:true}}));
- await page.route('**/api/updates/check',route=>{checks++;return route.fulfill({json:{owner:'faravan',state:'available',currentVersion:'1.0.0',candidate:'1.1.0',checkedAt:'2026-10-20T12:00:00Z',notes:['Keep your browser signed in','Pair a device'],automatic:true}});});
+ await page.route('**/api/updates',route=>route.fulfill({json:{owner:'sparekin',state:'idle',currentVersion:'1.0.0',automatic:true}}));
+ await page.route('**/api/updates/check',route=>{checks++;return route.fulfill({json:{owner:'sparekin',state:'available',currentVersion:'1.0.0',candidate:'1.1.0',checkedAt:'2026-10-20T12:00:00Z',notes:['Keep your browser signed in','Pair a device'],automatic:true}});});
  await page.goto((await harness.link('owner'))+'#/you/updates');
  await expect(page.getByText('Updates install by themselves between jobs.')).toBeVisible();
  await page.getByRole('button',{name:'Check now',exact:true}).click();
@@ -74,11 +74,11 @@ test('Device connection settings can configure HTTPS before access is enabled',a
  await page.goto((await harness.link('owner'))+'#/you/phone');
  await page.getByText('Connection settings',{exact:true}).click();
  await page.getByLabel('Private network address').selectOption('100.64.0.2');
- await page.getByLabel('Host name').fill('faravan.home.example');
+ await page.getByLabel('Host name').fill('sparekin.home.example');
  await page.getByLabel('Certificate file',{exact:true}).fill('/example/certificate.pem');
  await page.getByLabel('Private key file',{exact:true}).fill('/example/key.pem');
  await page.getByRole('button',{name:'Save connection'}).click();
- await expect.poll(()=>saved).toEqual({enabled:false,address:'100.64.0.2',hostname:'faravan.home.example',certFile:'/example/certificate.pem',keyFile:'/example/key.pem'});
+ await expect.poll(()=>saved).toEqual({enabled:false,address:'100.64.0.2',hostname:'sparekin.home.example',certFile:'/example/certificate.pem',keyFile:'/example/key.pem'});
  await page.getByRole('button',{name:'Turn on device access'}).click();
  await expect.poll(()=>saved?.enabled).toBe(true);
  expect(saved.certFile).toBe('/example/certificate.pem');

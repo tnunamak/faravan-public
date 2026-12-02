@@ -84,8 +84,8 @@ test('properties says Ran on / Your computer only once',()=>{
  assert.match(text,/Ran on Your computer/);assert.doesNotMatch(text,/Ran on Ran on/);
 });
 test('branch confirmation states the outcome and gives separate desktop and phone instructions',()=>{
- const applied={branch:'faravan/poem',repo:'/home/sam/weekend-app'};
- assert.equal(appliedLineVM(applied).heading,'Added as branch faravan/poem');
+ const applied={branch:'sparekin/poem',repo:'/home/sam/weekend-app'};
+ assert.equal(appliedLineVM(applied).heading,'Added as branch sparekin/poem');
  const html=renderFixture(AppliedCard,{applied});
  assert.match(html,/role="status"/);assert.match(html,/The branch is on your computer, in weekend-app\. Switch to it there\./);
  assert.match(html,/Copy command/);assert.match(html,/git switch/);
@@ -103,7 +103,7 @@ test('Delete navigates without waiting for a refresh and confirms on Jobs',async
  finishRefresh?.();await deleting;
 });
 test('branch preview shows a familiar folder name and no internal job identifier',()=>{
- const vm=applyPreviewVM({repo:'/home/sam/code/weekend-app',branch:'faravan/result',files:1},{lender:'Maya Okafor',digest:'sha256:abcdef'});
+ const vm=applyPreviewVM({repo:'/home/sam/code/weekend-app',branch:'sparekin/result',files:1},{lender:'Maya Okafor',digest:'sha256:abcdef'});
  assert.equal(vm.adds.find(part=>part.strong&&part.text.includes('weekend-app')).text,'weekend-app');
  assert.doesNotMatch(vm.commit,/abcdef|job [a-f0-9]/);assert.match(vm.commit,/Maya Okafor/);
 });
@@ -132,8 +132,8 @@ test('a deleted job link gives a truthful way back instead of Refresh status',as
  assert.match(view.text(),/Back to Jobs/);assert.doesNotMatch(view.text(),/Refresh status/);
 });
 test('the Job deleted notice survives a Jobs list that is still loading or failed to load',async()=>{
- sessionStorage.setItem('faravan-job-deleted','Job deleted');
+ sessionStorage.setItem('sparekin-job-deleted','Job deleted');
  const jobs=await mount(h(Jobs,{api:createFakeApi({}),circles:[circle],data:{jobs:undefined,devices:devices('owner',true)},errors:{jobs:Object.assign(new Error('x'),{status:500})}}));
  assert.match(jobs.text(),/Job deleted/);assert.match(jobs.text(),/Jobs didn’t load/);
- assert.equal(sessionStorage.getItem('faravan-job-deleted'),null);
+ assert.equal(sessionStorage.getItem('sparekin-job-deleted'),null);
 });

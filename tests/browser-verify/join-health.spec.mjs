@@ -27,7 +27,7 @@ test('expired invitations stay closed when browser crypto is unavailable',async(
  await page.route('**/v1/invites/*',route=>route.fulfill({json:publication(Date.now()-1000)}));
  await page.goto(link());
  await expect(page.locator('#status')).toContainText('has expired');
- await expect(page.locator('#open')).not.toHaveAttribute('href',/^faravan:/);
+ await expect(page.locator('#open')).not.toHaveAttribute('href',/^sparekin:/);
  await expect(page.locator('#copy')).toBeDisabled();
 });
 
@@ -47,7 +47,7 @@ test('lookup deadline completes without AbortController',async({page})=>{
 
 test('join actions expire in an open tab at desktop and phone sizes',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const evidence=process.env.FARAVAN_JOIN_EVIDENCE;
+ const evidence=process.env.SPAREKIN_JOIN_EVIDENCE;
  if(evidence)await mkdir(evidence,{recursive:true});
  for(const [width,height]of [[1440,900],[390,844]])for(const colorScheme of ['light','dark']){
   await page.setViewportSize({width,height});await page.emulateMedia({colorScheme});
@@ -61,7 +61,7 @@ test('join actions expire in an open tab at desktop and phone sizes',async({page
   await page.evaluate(()=>{const clock=Date.now();Date.now=()=>clock+120000;});
   await page.locator('#open').evaluate(el=>el.click());
   await expect(page.locator('#status')).toContainText('has expired');
-  await expect(page.locator('#open')).not.toHaveAttribute('href',/^faravan:/);
+  await expect(page.locator('#open')).not.toHaveAttribute('href',/^sparekin:/);
   await expect(page.locator('#copy')).toBeDisabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   if(evidence)await page.screenshot({path:evidence+`/join-expired-${width}-${colorScheme}.png`});

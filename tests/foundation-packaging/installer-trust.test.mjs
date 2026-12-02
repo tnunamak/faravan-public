@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 
 // Exercise only the non-secret checker and dependency preflight from the real
 // installer. This is not signature acceptance or an installer integration test.
-const source = await readFile(new URL('../../bin/faravan-install.sh', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../bin/sparekin-install.sh', import.meta.url), 'utf8');
 function shellFunction(name) {
   const match = source.match(new RegExp('^' + name + '\\(\\) \\{\\n[\\s\\S]*?^\\}', 'm'));
   assert(match, name + ' must remain present');

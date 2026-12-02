@@ -23,7 +23,7 @@ test('every Node test file imports the no-browser guard first', async () => {
 });
 
 test('the guard disables browser launch for this process and its children', () => {
-  assert.equal(process.env.FARAVAN_NO_BROWSER, '1');
+  assert.equal(process.env.SPAREKIN_NO_BROWSER, '1');
   assert.equal(process.env.BROWSER, 'true');
   const calls = [];
   openUrl('http://127.0.0.1:9/', {spawn: (...args) => calls.push(args)});

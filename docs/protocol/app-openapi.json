@@ -4,7 +4,7 @@
   "info": {
     "title": "Faravan local app API",
     "version": "1",
-    "description": "Generated from lib/v1/ops/registry.mjs; do not edit by hand (npm run gen:ops). The app listens on 127.0.0.1 only. Authenticate with the session token from <FARAVAN_HOME>/v1/app.json in x-faravan-session-token (legacy clients may use x-faravan-session-token). See docs/agents.md."
+    "description": "Generated from lib/v1/ops/registry.mjs; do not edit by hand (npm run gen:ops). The app listens on 127.0.0.1 only. Authenticate with the session token from <FARAVAN_HOME>/v1/app.json in x-faravan-session-token (legacy clients may use x-sparekin-session-token). See docs/agents.md."
   },
   "servers": [
     {
@@ -134,13 +134,13 @@
         "tags": [
           "sandbox"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan sandbox repair-owner",
-        "x-faravan-mcp": "sandbox_repair_owner",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan sandbox repair-owner",
+        "x-sparekin-mcp": "sandbox_repair_owner",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -209,13 +209,13 @@
         "tags": [
           "command_path"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan command-path status",
-        "x-faravan-mcp": "command_path_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan command-path status",
+        "x-sparekin-mcp": "command_path_status",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -332,13 +332,13 @@
         "tags": [
           "command_path"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan command-path install",
-        "x-faravan-mcp": "command_path_install",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan command-path install",
+        "x-sparekin-mcp": "command_path_install",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -465,13 +465,13 @@
         "tags": [
           "command_path"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan command-path uninstall",
-        "x-faravan-mcp": "command_path_uninstall",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan command-path uninstall",
+        "x-sparekin-mcp": "command_path_uninstall",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -552,13 +552,13 @@
         "tags": [
           "update"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update status",
-        "x-faravan-mcp": "update_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update status",
+        "x-sparekin-mcp": "update_status",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -593,7 +593,7 @@
                     "owner": {
                       "type": "string",
                       "enum": [
-                        "faravan",
+                        "sparekin",
                         "apt",
                         "brew",
                         "development",
@@ -686,10 +686,10 @@
         "tags": [
           "update"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update status",
-        "x-faravan-mcp": "update_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update status",
+        "x-sparekin-mcp": "update_status",
         "parameters": [],
         "responses": {
           "200": {
@@ -702,7 +702,7 @@
                     "owner": {
                       "type": "string",
                       "enum": [
-                        "faravan",
+                        "sparekin",
                         "apt",
                         "brew",
                         "development",
@@ -795,13 +795,13 @@
         "tags": [
           "update"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update check",
-        "x-faravan-mcp": "update_check",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update check",
+        "x-sparekin-mcp": "update_check",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -846,7 +846,7 @@
                     "owner": {
                       "type": "string",
                       "enum": [
-                        "faravan",
+                        "sparekin",
                         "apt",
                         "brew",
                         "development",
@@ -939,10 +939,10 @@
         "tags": [
           "update"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update check",
-        "x-faravan-mcp": "update_check",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update check",
+        "x-sparekin-mcp": "update_check",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -968,7 +968,7 @@
                     "owner": {
                       "type": "string",
                       "enum": [
-                        "faravan",
+                        "sparekin",
                         "apt",
                         "brew",
                         "development",
@@ -1061,13 +1061,13 @@
         "tags": [
           "phone"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan phone status",
-        "x-faravan-mcp": "phone_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan phone status",
+        "x-sparekin-mcp": "phone_status",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -1126,10 +1126,10 @@
         "tags": [
           "phone"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan phone status",
-        "x-faravan-mcp": "phone_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan phone status",
+        "x-sparekin-mcp": "phone_status",
         "parameters": [],
         "responses": {
           "200": {
@@ -1166,13 +1166,13 @@
         "tags": [
           "phone"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan phone pair-start",
-        "x-faravan-mcp": "phone_pair_start",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan phone pair-start",
+        "x-sparekin-mcp": "phone_pair_start",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -1241,10 +1241,10 @@
         "tags": [
           "phone"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan phone pair-start",
-        "x-faravan-mcp": "phone_pair_start",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan phone pair-start",
+        "x-sparekin-mcp": "phone_pair_start",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1294,13 +1294,13 @@
         "tags": [
           "phone"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan phone revoke",
-        "x-faravan-mcp": "phone_revoke",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan phone revoke",
+        "x-sparekin-mcp": "phone_revoke",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -1378,10 +1378,10 @@
         "tags": [
           "phone"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan phone revoke",
-        "x-faravan-mcp": "phone_revoke",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan phone revoke",
+        "x-sparekin-mcp": "phone_revoke",
         "parameters": [
           {
             "name": "id",
@@ -1442,13 +1442,13 @@
         "tags": [
           "desktop"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan desktop autostart",
-        "x-faravan-mcp": "desktop_autostart",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan desktop autostart",
+        "x-sparekin-mcp": "desktop_autostart",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -1524,10 +1524,10 @@
         "tags": [
           "desktop"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan desktop autostart",
-        "x-faravan-mcp": "desktop_autostart",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan desktop autostart",
+        "x-sparekin-mcp": "desktop_autostart",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1583,13 +1583,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts list",
-        "x-faravan-mcp": "accounts_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts list",
+        "x-sparekin-mcp": "accounts_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -1648,10 +1648,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts list",
-        "x-faravan-mcp": "accounts_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts list",
+        "x-sparekin-mcp": "accounts_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -1686,10 +1686,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts enroll",
-        "x-faravan-mcp": "accounts_enroll",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts enroll",
+        "x-sparekin-mcp": "accounts_enroll",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1759,13 +1759,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts enroll",
-        "x-faravan-mcp": "accounts_enroll",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts enroll",
+        "x-sparekin-mcp": "accounts_enroll",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -1855,13 +1855,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts flow",
-        "x-faravan-mcp": "accounts_flow",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts flow",
+        "x-sparekin-mcp": "accounts_flow",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -1929,10 +1929,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts flow",
-        "x-faravan-mcp": "accounts_flow",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts flow",
+        "x-sparekin-mcp": "accounts_flow",
         "parameters": [
           {
             "name": "id",
@@ -1980,13 +1980,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan accounts complete",
-        "x-faravan-mcp": "accounts_complete",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan accounts complete",
+        "x-sparekin-mcp": "accounts_complete",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -2069,10 +2069,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan accounts complete",
-        "x-faravan-mcp": "accounts_complete",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan accounts complete",
+        "x-sparekin-mcp": "accounts_complete",
         "parameters": [
           {
             "name": "id",
@@ -2139,13 +2139,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts cancel",
-        "x-faravan-mcp": "accounts_cancel",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts cancel",
+        "x-sparekin-mcp": "accounts_cancel",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -2223,10 +2223,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts cancel",
-        "x-faravan-mcp": "accounts_cancel",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts cancel",
+        "x-sparekin-mcp": "accounts_cancel",
         "parameters": [
           {
             "name": "id",
@@ -2287,13 +2287,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts remove",
-        "x-faravan-mcp": "accounts_remove",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts remove",
+        "x-sparekin-mcp": "accounts_remove",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -2377,10 +2377,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts remove",
-        "x-faravan-mcp": "accounts_remove",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts remove",
+        "x-sparekin-mcp": "accounts_remove",
         "parameters": [
           {
             "name": "id",
@@ -2449,13 +2449,13 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts settings",
-        "x-faravan-mcp": "accounts_settings",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts settings",
+        "x-sparekin-mcp": "accounts_settings",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -2594,10 +2594,10 @@
         "tags": [
           "accounts"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan accounts settings",
-        "x-faravan-mcp": "accounts_settings",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan accounts settings",
+        "x-sparekin-mcp": "accounts_settings",
         "parameters": [
           {
             "name": "id",
@@ -2721,13 +2721,13 @@
         "tags": [
           "status"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan status get",
-        "x-faravan-mcp": "status_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan status get",
+        "x-sparekin-mcp": "status_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -2881,10 +2881,10 @@
         "tags": [
           "status"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan status get",
-        "x-faravan-mcp": "status_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan status get",
+        "x-sparekin-mcp": "status_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -3016,13 +3016,13 @@
         "tags": [
           "status"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan status blockers",
-        "x-faravan-mcp": "status_blockers",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan status blockers",
+        "x-sparekin-mcp": "status_blockers",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -3159,13 +3159,13 @@
         "tags": [
           "status"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan status borrowing",
-        "x-faravan-mcp": "status_borrowing",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan status borrowing",
+        "x-sparekin-mcp": "status_borrowing",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -3299,13 +3299,13 @@
         "tags": [
           "events"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan events list",
-        "x-faravan-mcp": "events_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan events list",
+        "x-sparekin-mcp": "events_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -3404,13 +3404,13 @@
         "tags": [
           "cleanup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan cleanup retry",
-        "x-faravan-mcp": "cleanup_retry",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan cleanup retry",
+        "x-sparekin-mcp": "cleanup_retry",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -3479,10 +3479,10 @@
         "tags": [
           "cleanup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan cleanup retry",
-        "x-faravan-mcp": "cleanup_retry",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan cleanup retry",
+        "x-sparekin-mcp": "cleanup_retry",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -3532,13 +3532,13 @@
         "tags": [
           "readiness"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan readiness get",
-        "x-faravan-mcp": "readiness_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan readiness get",
+        "x-sparekin-mcp": "readiness_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -3691,10 +3691,10 @@
         "tags": [
           "readiness"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan readiness get",
-        "x-faravan-mcp": "readiness_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan readiness get",
+        "x-sparekin-mcp": "readiness_get",
         "parameters": [
           {
             "name": "refresh",
@@ -3830,14 +3830,14 @@
         "tags": [
           "doctor"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan doctor run",
-        "x-faravan-mcp": "doctor_run",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan doctor run",
+        "x-sparekin-mcp": "doctor_run",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -3950,13 +3950,13 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup sandbox-status",
-        "x-faravan-mcp": "setup_sandbox_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup sandbox-status",
+        "x-sparekin-mcp": "setup_sandbox_status",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -4042,10 +4042,10 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup sandbox-status",
-        "x-faravan-mcp": "setup_sandbox_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup sandbox-status",
+        "x-sparekin-mcp": "setup_sandbox_status",
         "parameters": [],
         "responses": {
           "200": {
@@ -4107,10 +4107,10 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup install-sandbox",
-        "x-faravan-mcp": "setup_install_sandbox",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup install-sandbox",
+        "x-sparekin-mcp": "setup_install_sandbox",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -4187,13 +4187,13 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup install-sandbox",
-        "x-faravan-mcp": "setup_install_sandbox",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup install-sandbox",
+        "x-sparekin-mcp": "setup_install_sandbox",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -4289,13 +4289,13 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup cancel-sandbox",
-        "x-faravan-mcp": "setup_cancel_sandbox",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup cancel-sandbox",
+        "x-sparekin-mcp": "setup_cancel_sandbox",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -4391,10 +4391,10 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup cancel-sandbox",
-        "x-faravan-mcp": "setup_cancel_sandbox",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup cancel-sandbox",
+        "x-sparekin-mcp": "setup_cancel_sandbox",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -4471,13 +4471,13 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup mark-step",
-        "x-faravan-mcp": "setup_mark_step",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup mark-step",
+        "x-sparekin-mcp": "setup_mark_step",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -4562,10 +4562,10 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup mark-step",
-        "x-faravan-mcp": "setup_mark_step",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup mark-step",
+        "x-sparekin-mcp": "setup_mark_step",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -4630,13 +4630,13 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup clear",
-        "x-faravan-mcp": "setup_clear",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup clear",
+        "x-sparekin-mcp": "setup_clear",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -4709,10 +4709,10 @@
         "tags": [
           "setup"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan setup clear",
-        "x-faravan-mcp": "setup_clear",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan setup clear",
+        "x-sparekin-mcp": "setup_clear",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -4766,13 +4766,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending get",
-        "x-faravan-mcp": "lending_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending get",
+        "x-sparekin-mcp": "lending_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -4878,10 +4878,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending get",
-        "x-faravan-mcp": "lending_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending get",
+        "x-sparekin-mcp": "lending_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -4965,13 +4965,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending readiness",
-        "x-faravan-mcp": "lending_readiness",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending readiness",
+        "x-sparekin-mcp": "lending_readiness",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -5094,10 +5094,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending readiness",
-        "x-faravan-mcp": "lending_readiness",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending readiness",
+        "x-sparekin-mcp": "lending_readiness",
         "parameters": [],
         "responses": {
           "200": {
@@ -5198,13 +5198,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending strategies",
-        "x-faravan-mcp": "lending_strategies",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending strategies",
+        "x-sparekin-mcp": "lending_strategies",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -5365,13 +5365,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending set-circle",
-        "x-faravan-mcp": "lending_set_circle",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending set-circle",
+        "x-sparekin-mcp": "lending_set_circle",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -5497,10 +5497,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending set-circle",
-        "x-faravan-mcp": "lending_set_circle",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending set-circle",
+        "x-sparekin-mcp": "lending_set_circle",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -5606,13 +5606,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending on",
-        "x-faravan-mcp": "lending_on",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending on",
+        "x-sparekin-mcp": "lending_on",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -5735,10 +5735,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending on",
-        "x-faravan-mcp": "lending_on",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending on",
+        "x-sparekin-mcp": "lending_on",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -5842,13 +5842,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending resume",
-        "x-faravan-mcp": "lending_resume",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending resume",
+        "x-sparekin-mcp": "lending_resume",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -5971,10 +5971,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending resume",
-        "x-faravan-mcp": "lending_resume",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending resume",
+        "x-sparekin-mcp": "lending_resume",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6078,13 +6078,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending off",
-        "x-faravan-mcp": "lending_off",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending off",
+        "x-sparekin-mcp": "lending_off",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -6200,10 +6200,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending off",
-        "x-faravan-mcp": "lending_off",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending off",
+        "x-sparekin-mcp": "lending_off",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6300,13 +6300,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending pause",
-        "x-faravan-mcp": "lending_pause",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending pause",
+        "x-sparekin-mcp": "lending_pause",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -6435,10 +6435,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending pause",
-        "x-faravan-mcp": "lending_pause",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending pause",
+        "x-sparekin-mcp": "lending_pause",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6548,13 +6548,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending stop-job",
-        "x-faravan-mcp": "lending_stop_job",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending stop-job",
+        "x-sparekin-mcp": "lending_stop_job",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -6679,10 +6679,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending stop-job",
-        "x-faravan-mcp": "lending_stop_job",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending stop-job",
+        "x-sparekin-mcp": "lending_stop_job",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6791,13 +6791,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending set-mode",
-        "x-faravan-mcp": "lending_set_mode",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending set-mode",
+        "x-sparekin-mcp": "lending_set_mode",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -6931,10 +6931,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending set-mode",
-        "x-faravan-mcp": "lending_set_mode",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending set-mode",
+        "x-sparekin-mcp": "lending_set_mode",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7048,13 +7048,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending dismiss-prompt",
-        "x-faravan-mcp": "lending_dismiss_prompt",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending dismiss-prompt",
+        "x-sparekin-mcp": "lending_dismiss_prompt",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -7139,10 +7139,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending dismiss-prompt",
-        "x-faravan-mcp": "lending_dismiss_prompt",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending dismiss-prompt",
+        "x-sparekin-mcp": "lending_dismiss_prompt",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7207,13 +7207,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending set-rules",
-        "x-faravan-mcp": "lending_set_rules",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending set-rules",
+        "x-sparekin-mcp": "lending_set_rules",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -7446,10 +7446,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending set-rules",
-        "x-faravan-mcp": "lending_set_rules",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending set-rules",
+        "x-sparekin-mcp": "lending_set_rules",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7662,13 +7662,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending log",
-        "x-faravan-mcp": "lending_log",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending log",
+        "x-sparekin-mcp": "lending_log",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -7750,13 +7750,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending history settings get",
-        "x-faravan-mcp": "lending_history_settings_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending history settings get",
+        "x-sparekin-mcp": "lending_history_settings_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -7821,10 +7821,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending history settings get",
-        "x-faravan-mcp": "lending_history_settings_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending history settings get",
+        "x-sparekin-mcp": "lending_history_settings_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -7865,10 +7865,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending history settings set",
-        "x-faravan-mcp": "lending_history_settings_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending history settings set",
+        "x-sparekin-mcp": "lending_history_settings_set",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7930,13 +7930,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending history settings set",
-        "x-faravan-mcp": "lending_history_settings_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending history settings set",
+        "x-sparekin-mcp": "lending_history_settings_set",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -8018,13 +8018,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending history import",
-        "x-faravan-mcp": "lending_history_import",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending history import",
+        "x-sparekin-mcp": "lending_history_import",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -8162,13 +8162,13 @@
         "tags": [
           "limits"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan limits get",
-        "x-faravan-mcp": "limits_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan limits get",
+        "x-sparekin-mcp": "limits_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -8403,13 +8403,13 @@
         "tags": [
           "limits"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan limits set",
-        "x-faravan-mcp": "limits_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan limits set",
+        "x-sparekin-mcp": "limits_set",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -8694,10 +8694,10 @@
         "tags": [
           "limits"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan limits set",
-        "x-faravan-mcp": "limits_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan limits set",
+        "x-sparekin-mcp": "limits_set",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8963,13 +8963,13 @@
         "tags": [
           "limits"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan limits set-requester",
-        "x-faravan-mcp": "limits_set_requester",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan limits set-requester",
+        "x-sparekin-mcp": "limits_set_requester",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -9125,10 +9125,10 @@
         "tags": [
           "limits"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan limits set-requester",
-        "x-faravan-mcp": "limits_set_requester",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan limits set-requester",
+        "x-sparekin-mcp": "limits_set_requester",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -9264,13 +9264,13 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan agents list",
-        "x-faravan-mcp": "agents_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan agents list",
+        "x-sparekin-mcp": "agents_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -9365,10 +9365,10 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan agents list",
-        "x-faravan-mcp": "agents_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan agents list",
+        "x-sparekin-mcp": "agents_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -9441,14 +9441,14 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan agents check",
-        "x-faravan-mcp": "agents_check",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan agents check",
+        "x-sparekin-mcp": "agents_check",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -9537,11 +9537,11 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan agents check",
-        "x-faravan-mcp": "agents_check",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan agents check",
+        "x-sparekin-mcp": "agents_check",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -9611,13 +9611,13 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan agents select",
-        "x-faravan-mcp": "agents_select",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan agents select",
+        "x-sparekin-mcp": "agents_select",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -9702,10 +9702,10 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan agents select",
-        "x-faravan-mcp": "agents_select",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan agents select",
+        "x-sparekin-mcp": "agents_select",
         "parameters": [
           {
             "name": "id",
@@ -9775,13 +9775,13 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan agents set-run",
-        "x-faravan-mcp": "agents_set_run",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan agents set-run",
+        "x-sparekin-mcp": "agents_set_run",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -9913,10 +9913,10 @@
         "tags": [
           "agents"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan agents set-run",
-        "x-faravan-mcp": "agents_set_run",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan agents set-run",
+        "x-sparekin-mcp": "agents_set_run",
         "parameters": [
           {
             "name": "id",
@@ -10033,14 +10033,14 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan signin start",
-        "x-faravan-mcp": "signin_start",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan signin start",
+        "x-sparekin-mcp": "signin_start",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -10196,11 +10196,11 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan signin start",
-        "x-faravan-mcp": "signin_start",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan signin start",
+        "x-sparekin-mcp": "signin_start",
         "parameters": [
           {
             "name": "target",
@@ -10340,13 +10340,13 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan signin get",
-        "x-faravan-mcp": "signin_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan signin get",
+        "x-sparekin-mcp": "signin_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -10479,10 +10479,10 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan signin get",
-        "x-faravan-mcp": "signin_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan signin get",
+        "x-sparekin-mcp": "signin_get",
         "parameters": [
           {
             "name": "flowId",
@@ -10595,14 +10595,14 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan signin wait",
-        "x-faravan-mcp": "signin_wait",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan signin wait",
+        "x-sparekin-mcp": "signin_wait",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -10763,13 +10763,13 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan signin submit-code",
-        "x-faravan-mcp": "signin_submit_code",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan signin submit-code",
+        "x-sparekin-mcp": "signin_submit_code",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -10918,10 +10918,10 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan signin submit-code",
-        "x-faravan-mcp": "signin_submit_code",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan signin submit-code",
+        "x-sparekin-mcp": "signin_submit_code",
         "parameters": [
           {
             "name": "flowId",
@@ -11055,13 +11055,13 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan signin cancel",
-        "x-faravan-mcp": "signin_cancel",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan signin cancel",
+        "x-sparekin-mcp": "signin_cancel",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -11204,10 +11204,10 @@
         "tags": [
           "signin"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan signin cancel",
-        "x-faravan-mcp": "signin_cancel",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan signin cancel",
+        "x-sparekin-mcp": "signin_cancel",
         "parameters": [
           {
             "name": "flowId",
@@ -11333,13 +11333,13 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending decisions",
-        "x-faravan-mcp": "lending_decisions",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending decisions",
+        "x-sparekin-mcp": "lending_decisions",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -11412,10 +11412,10 @@
         "tags": [
           "lending"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan lending decisions",
-        "x-faravan-mcp": "lending_decisions",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan lending decisions",
+        "x-sparekin-mcp": "lending_decisions",
         "parameters": [],
         "responses": {
           "200": {
@@ -11466,13 +11466,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-agent-borrowing",
-        "x-faravan-mcp": "circles_set_agent_borrowing",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-agent-borrowing",
+        "x-sparekin-mcp": "circles_set_agent_borrowing",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -11571,10 +11571,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-agent-borrowing",
-        "x-faravan-mcp": "circles_set_agent_borrowing",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-agent-borrowing",
+        "x-sparekin-mcp": "circles_set_agent_borrowing",
         "parameters": [
           {
             "name": "circle",
@@ -11655,13 +11655,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs list",
-        "x-faravan-mcp": "jobs_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs list",
+        "x-sparekin-mcp": "jobs_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -11765,10 +11765,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs list",
-        "x-faravan-mcp": "jobs_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs list",
+        "x-sparekin-mcp": "jobs_list",
         "parameters": [
           {
             "name": "circle",
@@ -11853,10 +11853,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "key",
-        "x-faravan-cli": "faravan jobs submit",
-        "x-faravan-mcp": "jobs_submit",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "key",
+        "x-sparekin-cli": "faravan jobs submit",
+        "x-sparekin-mcp": "jobs_submit",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -12237,13 +12237,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs get",
-        "x-faravan-mcp": "jobs_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs get",
+        "x-sparekin-mcp": "jobs_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -12354,10 +12354,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs get",
-        "x-faravan-mcp": "jobs_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs get",
+        "x-sparekin-mcp": "jobs_get",
         "parameters": [
           {
             "name": "digest",
@@ -12453,13 +12453,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "key",
-        "x-faravan-cli": "faravan jobs submit",
-        "x-faravan-mcp": "jobs_submit",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "key",
+        "x-sparekin-cli": "faravan jobs submit",
+        "x-sparekin-mcp": "jobs_submit",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -12860,14 +12860,14 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan jobs wait",
-        "x-faravan-mcp": "jobs_wait",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan jobs wait",
+        "x-sparekin-mcp": "jobs_wait",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -12998,15 +12998,15 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "key",
-        "x-faravan-long-running": true,
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs send-and-wait",
-        "x-faravan-mcp": "jobs_send_and_wait",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "key",
+        "x-sparekin-long-running": true,
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs send-and-wait",
+        "x-sparekin-mcp": "jobs_send_and_wait",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -13423,13 +13423,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs cancel",
-        "x-faravan-mcp": "jobs_cancel",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs cancel",
+        "x-sparekin-mcp": "jobs_cancel",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -13519,10 +13519,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs cancel",
-        "x-faravan-mcp": "jobs_cancel",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs cancel",
+        "x-sparekin-mcp": "jobs_cancel",
         "parameters": [
           {
             "name": "digest",
@@ -13596,13 +13596,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs progress",
-        "x-faravan-mcp": "jobs_progress",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs progress",
+        "x-sparekin-mcp": "jobs_progress",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -13693,10 +13693,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs progress",
-        "x-faravan-mcp": "jobs_progress",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs progress",
+        "x-sparekin-mcp": "jobs_progress",
         "parameters": [
           {
             "name": "digest",
@@ -13777,14 +13777,14 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs transcript",
-        "x-faravan-mcp": "jobs_transcript",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs transcript",
+        "x-sparekin-mcp": "jobs_transcript",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -13872,11 +13872,11 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs transcript",
-        "x-faravan-mcp": "jobs_transcript",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs transcript",
+        "x-sparekin-mcp": "jobs_transcript",
         "parameters": [
           {
             "name": "digest",
@@ -13949,14 +13949,14 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs receipt",
-        "x-faravan-mcp": "jobs_receipt",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs receipt",
+        "x-sparekin-mcp": "jobs_receipt",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -14083,11 +14083,11 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs receipt",
-        "x-faravan-mcp": "jobs_receipt",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs receipt",
+        "x-sparekin-mcp": "jobs_receipt",
         "parameters": [
           {
             "name": "digest",
@@ -14199,14 +14199,14 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs changes",
-        "x-faravan-mcp": "jobs_changes",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs changes",
+        "x-sparekin-mcp": "jobs_changes",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -14283,11 +14283,11 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs changes",
-        "x-faravan-mcp": "jobs_changes",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs changes",
+        "x-sparekin-mcp": "jobs_changes",
         "parameters": [
           {
             "name": "digest",
@@ -14348,14 +14348,14 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs result",
-        "x-faravan-mcp": "jobs_result",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs result",
+        "x-sparekin-mcp": "jobs_result",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -14468,11 +14468,11 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan jobs result",
-        "x-faravan-mcp": "jobs_result",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan jobs result",
+        "x-sparekin-mcp": "jobs_result",
         "parameters": [
           {
             "name": "digest",
@@ -14569,13 +14569,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs apply-preview",
-        "x-faravan-mcp": "jobs_apply_preview",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs apply-preview",
+        "x-sparekin-mcp": "jobs_apply_preview",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -14669,10 +14669,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs apply-preview",
-        "x-faravan-mcp": "jobs_apply_preview",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs apply-preview",
+        "x-sparekin-mcp": "jobs_apply_preview",
         "parameters": [
           {
             "name": "digest",
@@ -14755,7 +14755,7 @@
             }
           }
         },
-        "x-faravan-also": [
+        "x-sparekin-also": [
           "jobs.apply"
         ]
       }
@@ -14768,13 +14768,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs apply",
-        "x-faravan-mcp": "jobs_apply",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs apply",
+        "x-sparekin-mcp": "jobs_apply",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -14889,13 +14889,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs retention",
-        "x-faravan-mcp": "jobs_retention",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs retention",
+        "x-sparekin-mcp": "jobs_retention",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -14984,10 +14984,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs retention",
-        "x-faravan-mcp": "jobs_retention",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs retention",
+        "x-sparekin-mcp": "jobs_retention",
         "parameters": [
           {
             "name": "digest",
@@ -15061,13 +15061,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs delete",
-        "x-faravan-mcp": "jobs_delete",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs delete",
+        "x-sparekin-mcp": "jobs_delete",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -15153,10 +15153,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs delete",
-        "x-faravan-mcp": "jobs_delete",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs delete",
+        "x-sparekin-mcp": "jobs_delete",
         "parameters": [
           {
             "name": "digest",
@@ -15226,13 +15226,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs set-title",
-        "x-faravan-mcp": "jobs_set_title",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs set-title",
+        "x-sparekin-mcp": "jobs_set_title",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -15322,10 +15322,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs set-title",
-        "x-faravan-mcp": "jobs_set_title",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs set-title",
+        "x-sparekin-mcp": "jobs_set_title",
         "parameters": [
           {
             "name": "digest",
@@ -15400,13 +15400,13 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs set-outcome",
-        "x-faravan-mcp": "jobs_set_outcome",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs set-outcome",
+        "x-sparekin-mcp": "jobs_set_outcome",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -15531,10 +15531,10 @@
         "tags": [
           "jobs"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan jobs set-outcome",
-        "x-faravan-mcp": "jobs_set_outcome",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan jobs set-outcome",
+        "x-sparekin-mcp": "jobs_set_outcome",
         "parameters": [
           {
             "name": "digest",
@@ -15644,13 +15644,13 @@
         "tags": [
           "repo"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan repo resolve",
-        "x-faravan-mcp": "repo_resolve",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan repo resolve",
+        "x-sparekin-mcp": "repo_resolve",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -15723,10 +15723,10 @@
         "tags": [
           "repo"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan repo resolve",
-        "x-faravan-mcp": "repo_resolve",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan repo resolve",
+        "x-sparekin-mcp": "repo_resolve",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -15789,13 +15789,13 @@
         "tags": [
           "source"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan source preview",
-        "x-faravan-mcp": "source_preview",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan source preview",
+        "x-sparekin-mcp": "source_preview",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -15907,10 +15907,10 @@
         "tags": [
           "source"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan source preview",
-        "x-faravan-mcp": "source_preview",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan source preview",
+        "x-sparekin-mcp": "source_preview",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -16013,13 +16013,13 @@
         "tags": [
           "repo"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan repo inspect",
-        "x-faravan-mcp": "repo_inspect",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan repo inspect",
+        "x-sparekin-mcp": "repo_inspect",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -16087,10 +16087,10 @@
         "tags": [
           "repo"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan repo inspect",
-        "x-faravan-mcp": "repo_inspect",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan repo inspect",
+        "x-sparekin-mcp": "repo_inspect",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -16148,13 +16148,13 @@
         "tags": [
           "folders"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan folders suggest",
-        "x-faravan-mcp": "folders_suggest",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan folders suggest",
+        "x-sparekin-mcp": "folders_suggest",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -16223,10 +16223,10 @@
         "tags": [
           "folders"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan folders suggest",
-        "x-faravan-mcp": "folders_suggest",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan folders suggest",
+        "x-sparekin-mcp": "folders_suggest",
         "parameters": [],
         "responses": {
           "200": {
@@ -16273,13 +16273,13 @@
         "tags": [
           "folders"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan folders list",
-        "x-faravan-mcp": "folders_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan folders list",
+        "x-sparekin-mcp": "folders_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -16354,10 +16354,10 @@
         "tags": [
           "folders"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan folders list",
-        "x-faravan-mcp": "folders_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan folders list",
+        "x-sparekin-mcp": "folders_list",
         "parameters": [
           {
             "name": "path",
@@ -16415,14 +16415,14 @@
         "tags": [
           "approvals"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan approvals list",
-        "x-faravan-mcp": "approvals_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan approvals list",
+        "x-sparekin-mcp": "approvals_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -16493,11 +16493,11 @@
         "tags": [
           "approvals"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-untrusted-output": true,
-        "x-faravan-cli": "faravan approvals list",
-        "x-faravan-mcp": "approvals_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-untrusted-output": true,
+        "x-sparekin-cli": "faravan approvals list",
+        "x-sparekin-mcp": "approvals_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -16546,13 +16546,13 @@
         "tags": [
           "approvals"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan approvals accept",
-        "x-faravan-mcp": "approvals_accept",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan approvals accept",
+        "x-sparekin-mcp": "approvals_accept",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -16640,10 +16640,10 @@
         "tags": [
           "approvals"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan approvals accept",
-        "x-faravan-mcp": "approvals_accept",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan approvals accept",
+        "x-sparekin-mcp": "approvals_accept",
         "parameters": [
           {
             "name": "id",
@@ -16714,13 +16714,13 @@
         "tags": [
           "approvals"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan approvals decline",
-        "x-faravan-mcp": "approvals_decline",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan approvals decline",
+        "x-sparekin-mcp": "approvals_decline",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -16808,10 +16808,10 @@
         "tags": [
           "approvals"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan approvals decline",
-        "x-faravan-mcp": "approvals_decline",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan approvals decline",
+        "x-sparekin-mcp": "approvals_decline",
         "parameters": [
           {
             "name": "id",
@@ -16882,13 +16882,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles list",
-        "x-faravan-mcp": "circles_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles list",
+        "x-sparekin-mcp": "circles_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -17110,10 +17110,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles list",
-        "x-faravan-mcp": "circles_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles list",
+        "x-sparekin-mcp": "circles_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -17311,10 +17311,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan circles create",
-        "x-faravan-mcp": "circles_create",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan circles create",
+        "x-sparekin-mcp": "circles_create",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -17540,13 +17540,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan circles create",
-        "x-faravan-mcp": "circles_create",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan circles create",
+        "x-sparekin-mcp": "circles_create",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -17792,13 +17792,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-profile",
-        "x-faravan-mcp": "circles_set_profile",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-profile",
+        "x-sparekin-mcp": "circles_set_profile",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -17913,10 +17913,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-profile",
-        "x-faravan-mcp": "circles_set_profile",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-profile",
+        "x-sparekin-mcp": "circles_set_profile",
         "parameters": [
           {
             "name": "circle",
@@ -18015,13 +18015,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan circles invite",
-        "x-faravan-mcp": "circles_invite",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan circles invite",
+        "x-sparekin-mcp": "circles_invite",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -18113,10 +18113,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan circles invite",
-        "x-faravan-mcp": "circles_invite",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan circles invite",
+        "x-sparekin-mcp": "circles_invite",
         "parameters": [
           {
             "name": "circle",
@@ -18192,13 +18192,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles invitations",
-        "x-faravan-mcp": "circles_invitations",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles invitations",
+        "x-sparekin-mcp": "circles_invitations",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -18270,10 +18270,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles invitations",
-        "x-faravan-mcp": "circles_invitations",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles invitations",
+        "x-sparekin-mcp": "circles_invitations",
         "parameters": [
           {
             "name": "circle",
@@ -18325,13 +18325,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles revoke-invitation",
-        "x-faravan-mcp": "circles_revoke_invitation",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles revoke-invitation",
+        "x-sparekin-mcp": "circles_revoke_invitation",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -18420,10 +18420,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles revoke-invitation",
-        "x-faravan-mcp": "circles_revoke_invitation",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles revoke-invitation",
+        "x-sparekin-mcp": "circles_revoke_invitation",
         "parameters": [
           {
             "name": "circle",
@@ -18497,13 +18497,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles preview-join",
-        "x-faravan-mcp": "circles_preview_join",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles preview-join",
+        "x-sparekin-mcp": "circles_preview_join",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -18605,10 +18605,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles preview-join",
-        "x-faravan-mcp": "circles_preview_join",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles preview-join",
+        "x-sparekin-mcp": "circles_preview_join",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -18700,13 +18700,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles join",
-        "x-faravan-mcp": "circles_join",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles join",
+        "x-sparekin-mcp": "circles_join",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -18947,10 +18947,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles join",
-        "x-faravan-mcp": "circles_join",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles join",
+        "x-sparekin-mcp": "circles_join",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -19171,13 +19171,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles check",
-        "x-faravan-mcp": "circles_check",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles check",
+        "x-sparekin-mcp": "circles_check",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -19359,10 +19359,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles check",
-        "x-faravan-mcp": "circles_check",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles check",
+        "x-sparekin-mcp": "circles_check",
         "parameters": [
           {
             "name": "circle",
@@ -19537,13 +19537,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles leave",
-        "x-faravan-mcp": "circles_leave",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles leave",
+        "x-sparekin-mcp": "circles_leave",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -19622,10 +19622,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles leave",
-        "x-faravan-mcp": "circles_leave",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles leave",
+        "x-sparekin-mcp": "circles_leave",
         "parameters": [
           {
             "name": "circle",
@@ -19687,13 +19687,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles enrollments",
-        "x-faravan-mcp": "circles_enrollments",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles enrollments",
+        "x-sparekin-mcp": "circles_enrollments",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -19765,10 +19765,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles enrollments",
-        "x-faravan-mcp": "circles_enrollments",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles enrollments",
+        "x-sparekin-mcp": "circles_enrollments",
         "parameters": [
           {
             "name": "circle",
@@ -19820,13 +19820,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles approve-device",
-        "x-faravan-mcp": "circles_approve_device",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles approve-device",
+        "x-sparekin-mcp": "circles_approve_device",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -19910,10 +19910,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles approve-device",
-        "x-faravan-mcp": "circles_approve_device",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles approve-device",
+        "x-sparekin-mcp": "circles_approve_device",
         "parameters": [
           {
             "name": "circle",
@@ -19981,13 +19981,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles reject-device",
-        "x-faravan-mcp": "circles_reject_device",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles reject-device",
+        "x-sparekin-mcp": "circles_reject_device",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -20072,10 +20072,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles reject-device",
-        "x-faravan-mcp": "circles_reject_device",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles reject-device",
+        "x-sparekin-mcp": "circles_reject_device",
         "parameters": [
           {
             "name": "circle",
@@ -20145,13 +20145,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles remove-member",
-        "x-faravan-mcp": "circles_remove_member",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles remove-member",
+        "x-sparekin-mcp": "circles_remove_member",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -20238,10 +20238,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles remove-member",
-        "x-faravan-mcp": "circles_remove_member",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles remove-member",
+        "x-sparekin-mcp": "circles_remove_member",
         "parameters": [
           {
             "name": "circle",
@@ -20313,13 +20313,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-approval-mode",
-        "x-faravan-mcp": "circles_set_approval_mode",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-approval-mode",
+        "x-sparekin-mcp": "circles_set_approval_mode",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -20402,10 +20402,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-approval-mode",
-        "x-faravan-mcp": "circles_set_approval_mode",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-approval-mode",
+        "x-sparekin-mcp": "circles_set_approval_mode",
         "parameters": [
           {
             "name": "circle",
@@ -20473,13 +20473,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles presence",
-        "x-faravan-mcp": "circles_presence",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles presence",
+        "x-sparekin-mcp": "circles_presence",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -20548,10 +20548,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles presence",
-        "x-faravan-mcp": "circles_presence",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles presence",
+        "x-sparekin-mcp": "circles_presence",
         "parameters": [
           {
             "name": "circle",
@@ -20600,13 +20600,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles compose",
-        "x-faravan-mcp": "circles_compose",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles compose",
+        "x-sparekin-mcp": "circles_compose",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -20675,10 +20675,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles compose",
-        "x-faravan-mcp": "circles_compose",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles compose",
+        "x-sparekin-mcp": "circles_compose",
         "parameters": [
           {
             "name": "circle",
@@ -20727,13 +20727,13 @@
         "tags": [
           "members"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan members names",
-        "x-faravan-mcp": "members_names",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan members names",
+        "x-sparekin-mcp": "members_names",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -20812,10 +20812,10 @@
         "tags": [
           "members"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan members names",
-        "x-faravan-mcp": "members_names",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan members names",
+        "x-sparekin-mcp": "members_names",
         "parameters": [
           {
             "name": "circle",
@@ -20872,10 +20872,10 @@
         "tags": [
           "members"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan members set-name",
-        "x-faravan-mcp": "members_set_name",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan members set-name",
+        "x-sparekin-mcp": "members_set_name",
         "parameters": [
           {
             "name": "circle",
@@ -20953,13 +20953,13 @@
         "tags": [
           "members"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan members set-name",
-        "x-faravan-mcp": "members_set_name",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan members set-name",
+        "x-sparekin-mcp": "members_set_name",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21052,13 +21052,13 @@
         "tags": [
           "members"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan members forget-name",
-        "x-faravan-mcp": "members_forget_name",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan members forget-name",
+        "x-sparekin-mcp": "members_forget_name",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21149,10 +21149,10 @@
         "tags": [
           "members"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan members forget-name",
-        "x-faravan-mcp": "members_forget_name",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan members forget-name",
+        "x-sparekin-mcp": "members_forget_name",
         "parameters": [
           {
             "name": "circle",
@@ -21228,13 +21228,13 @@
         "tags": [
           "device"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan device get",
-        "x-faravan-mcp": "device_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan device get",
+        "x-sparekin-mcp": "device_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21311,10 +21311,10 @@
         "tags": [
           "device"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan device get",
-        "x-faravan-mcp": "device_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan device get",
+        "x-sparekin-mcp": "device_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -21367,10 +21367,10 @@
         "tags": [
           "device"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan device rename",
-        "x-faravan-mcp": "device_rename",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan device rename",
+        "x-sparekin-mcp": "device_rename",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -21441,13 +21441,13 @@
         "tags": [
           "device"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan device rename",
-        "x-faravan-mcp": "device_rename",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan device rename",
+        "x-sparekin-mcp": "device_rename",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21537,13 +21537,13 @@
         "tags": [
           "contributions"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan contributions get",
-        "x-faravan-mcp": "contributions_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan contributions get",
+        "x-sparekin-mcp": "contributions_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21611,10 +21611,10 @@
         "tags": [
           "contributions"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan contributions get",
-        "x-faravan-mcp": "contributions_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan contributions get",
+        "x-sparekin-mcp": "contributions_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -21660,13 +21660,13 @@
         "tags": [
           "hosting"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan hosting get",
-        "x-faravan-mcp": "hosting_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan hosting get",
+        "x-sparekin-mcp": "hosting_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21725,10 +21725,10 @@
         "tags": [
           "hosting"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan hosting get",
-        "x-faravan-mcp": "hosting_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan hosting get",
+        "x-sparekin-mcp": "hosting_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -21765,13 +21765,13 @@
         "tags": [
           "hosting"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan hosting set-keep-awake",
-        "x-faravan-mcp": "hosting_set_keep_awake",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan hosting set-keep-awake",
+        "x-sparekin-mcp": "hosting_set_keep_awake",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -21847,10 +21847,10 @@
         "tags": [
           "hosting"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan hosting set-keep-awake",
-        "x-faravan-mcp": "hosting_set_keep_awake",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan hosting set-keep-awake",
+        "x-sparekin-mcp": "hosting_set_keep_awake",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -21906,14 +21906,14 @@
         "tags": [
           "hosting"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-long-running": true,
-        "x-faravan-cli": "faravan hosting start",
-        "x-faravan-mcp": "hosting_start",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-long-running": true,
+        "x-sparekin-cli": "faravan hosting start",
+        "x-sparekin-mcp": "hosting_start",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -22017,13 +22017,13 @@
         "tags": [
           "hosting"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan hosting stop",
-        "x-faravan-mcp": "hosting_stop",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan hosting stop",
+        "x-sparekin-mcp": "hosting_stop",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -22098,13 +22098,13 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people list",
-        "x-faravan-mcp": "people_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people list",
+        "x-sparekin-mcp": "people_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -22173,10 +22173,10 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people list",
-        "x-faravan-mcp": "people_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people list",
+        "x-sparekin-mcp": "people_list",
         "parameters": [
           {
             "name": "circle",
@@ -22225,13 +22225,13 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people link-proof",
-        "x-faravan-mcp": "people_link_proof",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people link-proof",
+        "x-sparekin-mcp": "people_link_proof",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -22325,10 +22325,10 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people link-proof",
-        "x-faravan-mcp": "people_link_proof",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people link-proof",
+        "x-sparekin-mcp": "people_link_proof",
         "parameters": [
           {
             "name": "circle",
@@ -22407,13 +22407,13 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people link",
-        "x-faravan-mcp": "people_link",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people link",
+        "x-sparekin-mcp": "people_link",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -22516,10 +22516,10 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people link",
-        "x-faravan-mcp": "people_link",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people link",
+        "x-sparekin-mcp": "people_link",
         "parameters": [
           {
             "name": "circle",
@@ -22607,13 +22607,13 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people set-role",
-        "x-faravan-mcp": "people_set_role",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people set-role",
+        "x-sparekin-mcp": "people_set_role",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -22710,10 +22710,10 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people set-role",
-        "x-faravan-mcp": "people_set_role",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people set-role",
+        "x-sparekin-mcp": "people_set_role",
         "parameters": [
           {
             "name": "circle",
@@ -22795,13 +22795,13 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people set-block",
-        "x-faravan-mcp": "people_set_block",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people set-block",
+        "x-sparekin-mcp": "people_set_block",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -22892,10 +22892,10 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people set-block",
-        "x-faravan-mcp": "people_set_block",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people set-block",
+        "x-sparekin-mcp": "people_set_block",
         "parameters": [
           {
             "name": "circle",
@@ -22971,13 +22971,13 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people remove",
-        "x-faravan-mcp": "people_remove",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people remove",
+        "x-sparekin-mcp": "people_remove",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -23064,10 +23064,10 @@
         "tags": [
           "people"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan people remove",
-        "x-faravan-mcp": "people_remove",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan people remove",
+        "x-sparekin-mcp": "people_remove",
         "parameters": [
           {
             "name": "circle",
@@ -23139,13 +23139,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-lifecycle",
-        "x-faravan-mcp": "circles_set_lifecycle",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-lifecycle",
+        "x-sparekin-mcp": "circles_set_lifecycle",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -23233,10 +23233,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-lifecycle",
-        "x-faravan-mcp": "circles_set_lifecycle",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-lifecycle",
+        "x-sparekin-mcp": "circles_set_lifecycle",
         "parameters": [
           {
             "name": "circle",
@@ -23309,13 +23309,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-steward",
-        "x-faravan-mcp": "circles_set_steward",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-steward",
+        "x-sparekin-mcp": "circles_set_steward",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -23409,10 +23409,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles set-steward",
-        "x-faravan-mcp": "circles_set_steward",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles set-steward",
+        "x-sparekin-mcp": "circles_set_steward",
         "parameters": [
           {
             "name": "circle",
@@ -23491,13 +23491,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "key",
-        "x-faravan-cli": "faravan circles propose-transfer",
-        "x-faravan-mcp": "circles_propose_transfer",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "key",
+        "x-sparekin-cli": "faravan circles propose-transfer",
+        "x-sparekin-mcp": "circles_propose_transfer",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -23594,10 +23594,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "key",
-        "x-faravan-cli": "faravan circles propose-transfer",
-        "x-faravan-mcp": "circles_propose_transfer",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "key",
+        "x-sparekin-cli": "faravan circles propose-transfer",
+        "x-sparekin-mcp": "circles_propose_transfer",
         "parameters": [
           {
             "name": "circle",
@@ -23679,13 +23679,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles accept-transfer",
-        "x-faravan-mcp": "circles_accept_transfer",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles accept-transfer",
+        "x-sparekin-mcp": "circles_accept_transfer",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -23768,10 +23768,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles accept-transfer",
-        "x-faravan-mcp": "circles_accept_transfer",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles accept-transfer",
+        "x-sparekin-mcp": "circles_accept_transfer",
         "parameters": [
           {
             "name": "circle",
@@ -23839,13 +23839,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles cancel-transfer",
-        "x-faravan-mcp": "circles_cancel_transfer",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles cancel-transfer",
+        "x-sparekin-mcp": "circles_cancel_transfer",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -23924,10 +23924,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles cancel-transfer",
-        "x-faravan-mcp": "circles_cancel_transfer",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles cancel-transfer",
+        "x-sparekin-mcp": "circles_cancel_transfer",
         "parameters": [
           {
             "name": "circle",
@@ -23989,13 +23989,13 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles delete-local",
-        "x-faravan-mcp": "circles_delete_local",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles delete-local",
+        "x-sparekin-mcp": "circles_delete_local",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -24074,10 +24074,10 @@
         "tags": [
           "circles"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan circles delete-local",
-        "x-faravan-mcp": "circles_delete_local",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan circles delete-local",
+        "x-sparekin-mcp": "circles_delete_local",
         "parameters": [
           {
             "name": "circle",
@@ -24139,13 +24139,13 @@
         "tags": [
           "diagnostics"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan diagnostics preview",
-        "x-faravan-mcp": "diagnostics_preview",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan diagnostics preview",
+        "x-sparekin-mcp": "diagnostics_preview",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -24255,13 +24255,13 @@
         "tags": [
           "app"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan app info",
-        "x-faravan-mcp": "app_info",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan app info",
+        "x-sparekin-mcp": "app_info",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -24347,13 +24347,13 @@
         "tags": [
           "app"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan app start",
-        "x-faravan-mcp": "app_start",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan app start",
+        "x-sparekin-mcp": "app_start",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -24438,13 +24438,13 @@
         "tags": [
           "notifications"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan notifications list",
-        "x-faravan-mcp": "notifications_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan notifications list",
+        "x-sparekin-mcp": "notifications_list",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -24753,10 +24753,10 @@
         "tags": [
           "notifications"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan notifications list",
-        "x-faravan-mcp": "notifications_list",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan notifications list",
+        "x-sparekin-mcp": "notifications_list",
         "parameters": [
           {
             "name": "after",
@@ -25048,13 +25048,13 @@
         "tags": [
           "update_settings"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update-settings get",
-        "x-faravan-mcp": "update_settings_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update-settings get",
+        "x-sparekin-mcp": "update_settings_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -25123,10 +25123,10 @@
         "tags": [
           "update_settings"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update-settings get",
-        "x-faravan-mcp": "update_settings_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update-settings get",
+        "x-sparekin-mcp": "update_settings_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -25171,10 +25171,10 @@
         "tags": [
           "update_settings"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update-settings set",
-        "x-faravan-mcp": "update_settings_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update-settings set",
+        "x-sparekin-mcp": "update_settings_set",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -25236,13 +25236,13 @@
         "tags": [
           "update_settings"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan update-settings set",
-        "x-faravan-mcp": "update_settings_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan update-settings set",
+        "x-sparekin-mcp": "update_settings_set",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -25324,13 +25324,13 @@
         "tags": [
           "notification_settings"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan notification-settings get",
-        "x-faravan-mcp": "notification_settings_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan notification-settings get",
+        "x-sparekin-mcp": "notification_settings_get",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -25493,10 +25493,10 @@
         "tags": [
           "notification_settings"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan notification-settings get",
-        "x-faravan-mcp": "notification_settings_get",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan notification-settings get",
+        "x-sparekin-mcp": "notification_settings_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -25635,10 +25635,10 @@
         "tags": [
           "notification_settings"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan notification-settings set",
-        "x-faravan-mcp": "notification_settings_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan notification-settings set",
+        "x-sparekin-mcp": "notification_settings_set",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -25865,13 +25865,13 @@
         "tags": [
           "notification_settings"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan notification-settings set",
-        "x-faravan-mcp": "notification_settings_set",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan notification-settings set",
+        "x-sparekin-mcp": "notification_settings_set",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -26117,13 +26117,13 @@
         "tags": [
           "app"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan app open-link",
-        "x-faravan-mcp": "app_open_link",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan app open-link",
+        "x-sparekin-mcp": "app_open_link",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -26204,10 +26204,10 @@
         "tags": [
           "app"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan app open-link",
-        "x-faravan-mcp": "app_open_link",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan app open-link",
+        "x-sparekin-mcp": "app_open_link",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -26269,13 +26269,13 @@
         "tags": [
           "app"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan app quit",
-        "x-faravan-mcp": "app_quit",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan app quit",
+        "x-sparekin-mcp": "app_quit",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": true,
             "schema": {
@@ -26354,10 +26354,10 @@
         "tags": [
           "app"
         ],
-        "x-faravan-safety": "consequential",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan app quit",
-        "x-faravan-mcp": "app_quit",
+        "x-sparekin-safety": "consequential",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan app quit",
+        "x-sparekin-mcp": "app_quit",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -26417,13 +26417,13 @@
         "tags": [
           "uninstall"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan uninstall plan",
-        "x-faravan-mcp": "uninstall_plan",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan uninstall plan",
+        "x-sparekin-mcp": "uninstall_plan",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -26507,13 +26507,13 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry status",
-        "x-faravan-mcp": "telemetry_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry status",
+        "x-sparekin-mcp": "telemetry_status",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -26671,10 +26671,10 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry status",
-        "x-faravan-mcp": "telemetry_status",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry status",
+        "x-sparekin-mcp": "telemetry_status",
         "parameters": [],
         "responses": {
           "200": {
@@ -26810,13 +26810,13 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry off",
-        "x-faravan-mcp": "telemetry_off",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry off",
+        "x-sparekin-mcp": "telemetry_off",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -26984,10 +26984,10 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry off",
-        "x-faravan-mcp": "telemetry_off",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry off",
+        "x-sparekin-mcp": "telemetry_off",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -27136,13 +27136,13 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry notice-shown",
-        "x-faravan-mcp": "telemetry_notice_shown",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry notice-shown",
+        "x-sparekin-mcp": "telemetry_notice_shown",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -27310,10 +27310,10 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry notice-shown",
-        "x-faravan-mcp": "telemetry_notice_shown",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry notice-shown",
+        "x-sparekin-mcp": "telemetry_notice_shown",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -27462,13 +27462,13 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry preview",
-        "x-faravan-mcp": "telemetry_preview",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry preview",
+        "x-sparekin-mcp": "telemetry_preview",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -27684,10 +27684,10 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "read",
-        "x-faravan-idempotency": "safe",
-        "x-faravan-cli": "faravan telemetry preview",
-        "x-faravan-mcp": "telemetry_preview",
+        "x-sparekin-safety": "read",
+        "x-sparekin-idempotency": "safe",
+        "x-sparekin-cli": "faravan telemetry preview",
+        "x-sparekin-mcp": "telemetry_preview",
         "parameters": [],
         "responses": {
           "200": {
@@ -27881,13 +27881,13 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan telemetry reset-id",
-        "x-faravan-mcp": "telemetry_reset_id",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan telemetry reset-id",
+        "x-sparekin-mcp": "telemetry_reset_id",
         "parameters": [
           {
-            "name": "Faravan-Confirm",
+            "name": "Sparekin-Confirm",
             "in": "header",
             "required": false,
             "schema": {
@@ -28055,10 +28055,10 @@
         "tags": [
           "telemetry"
         ],
-        "x-faravan-safety": "write",
-        "x-faravan-idempotency": "none",
-        "x-faravan-cli": "faravan telemetry reset-id",
-        "x-faravan-mcp": "telemetry_reset_id",
+        "x-sparekin-safety": "write",
+        "x-sparekin-idempotency": "none",
+        "x-sparekin-cli": "faravan telemetry reset-id",
+        "x-sparekin-mcp": "telemetry_reset_id",
         "parameters": [],
         "requestBody": {
           "required": true,

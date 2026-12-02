@@ -4,7 +4,7 @@
   "info": {
     "title": "Faravan coordinator proposed v1 protocol",
     "version": "1.0.0",
-    "description": "Design specification, not an implementation claim. JSON syntax is valid YAML 1.2. Normative cross-field, cryptographic, freshness and concurrency invariants are in v1.md. Every protocol operation requires Faravan-Proof, except three public reads that return only public material: the static landing pages GET /join and GET /i/{code}, and GET /v1/invites/{code}. Bootstrap enrollment is narrowly restricted to a root-signed invite/new device, not current membership. All writes other than bootstrap require current device membership. Standalone component schemas mirror the five adjacent JSON Schema files. All JSON POSTs require Idempotency-Key. Explicit error responses conservatively cover the shared transport problem mapping; not every problem is reachable for every operation. Operation-specific conditions remain normative in v1.md."
+    "description": "Design specification, not an implementation claim. JSON syntax is valid YAML 1.2. Normative cross-field, cryptographic, freshness and concurrency invariants are in v1.md. Every protocol operation requires Sparekin-Proof, except three public reads that return only public material: the static landing pages GET /join and GET /i/{code}, and GET /v1/invites/{code}. Bootstrap enrollment is narrowly restricted to a root-signed invite/new device, not current membership. All writes other than bootstrap require current device membership. Standalone component schemas mirror the five adjacent JSON Schema files. All JSON POSTs require Idempotency-Key. Explicit error responses conservatively cover the shared transport problem mapping; not every problem is reachable for every operation. Operation-specific conditions remain normative in v1.md."
   },
   "servers": [
     {
@@ -879,7 +879,7 @@
         "summary": "List stable cursor-ordered job views",
         "parameters": [
           {
-            "name": "Faravan-Client-Capabilities",
+            "name": "Sparekin-Client-Capabilities",
             "in": "header",
             "required": false,
             "description": "Comma-separated job capabilities the client can validate. Include results_v1 to list message/files and source-none jobs. Include parent_link_v1 for signed parents, source_manifest_v1, working_directory_v1 and filtered_git_v1 for those source fields, budget_v1 for signed budgets, and auto_run_v1 for an automatic model and effort choice. Jobs the client cannot validate are filtered before pagination.",
@@ -1118,7 +1118,7 @@
             }
           },
           {
-            "name": "Faravan-Client-Capabilities",
+            "name": "Sparekin-Client-Capabilities",
             "in": "header",
             "required": false,
             "description": "Include decline_count_v1 to request an anonymous decline count.",
@@ -2250,7 +2250,7 @@
       "get": {
         "operationId": "getLiveTranscript",
         "summary": "Read the current attempt transcript snapshot",
-        "description": "Authenticated by the normal Faravan-Proof using current membership and the exact current accepted roster epoch; the signed proof binds that epoch, method, target, body digest and nonce. Only the job author and current attempt holder can read; circle ownership or administration alone grants no access. No query parameters are accepted. Returns the latest retained snapshot for the current attempt, or an empty snapshot: seq is 0, at is null, text is empty, and truncated is false. attempt is the current attempt UUID or null if there is no current attempt. Without a retained snapshot, available is true only when the current holder has a recent heartbeat advertising transcript_relay_v1; with no current attempt it is false. A retained snapshot, including an empty uploaded snapshot, remains readable after its attempt ends until it expires 24 hours after upload. The JSON response must fit the host response limit, which can be lower than 262,144 bytes.",
+        "description": "Authenticated by the normal Sparekin-Proof using current membership and the exact current accepted roster epoch; the signed proof binds that epoch, method, target, body digest and nonce. Only the job author and current attempt holder can read; circle ownership or administration alone grants no access. No query parameters are accepted. Returns the latest retained snapshot for the current attempt, or an empty snapshot: seq is 0, at is null, text is empty, and truncated is false. attempt is the current attempt UUID or null if there is no current attempt. Without a retained snapshot, available is true only when the current holder has a recent heartbeat advertising transcript_relay_v1; with no current attempt it is false. A retained snapshot, including an empty uploaded snapshot, remains readable after its attempt ends until it expires 24 hours after upload. The JSON response must fit the host response limit, which can be lower than 262,144 bytes.",
         "parameters": [
           {
             "name": "circle_id",
@@ -2324,7 +2324,7 @@
       "post": {
         "operationId": "postLiveTranscript",
         "summary": "Upload the current attempt transcript snapshot",
-        "description": "Authenticated by the normal Faravan-Proof using current membership and the exact current accepted roster epoch; the signed proof binds that epoch, method, target, body digest and nonce. Only the current attempt holder can upload, and the attempt must be current, started, active, and have an unexpired lease on a nonterminal job. The body is canonical JSON; text is an already-redacted opaque NDJSON snapshot of at most 65,536 UTF-8 bytes. The canonical request body is at most 262,144 bytes (a host may configure a smaller JSON body limit). Accepted sequences increase strictly; gaps are allowed. Uploads are at least two host-clock seconds apart and each attempt accepts at most 2,048 uploads. The accepted snapshot and its available:true response must also fit the host JSON response limit. Normal POST idempotency applies.",
+        "description": "Authenticated by the normal Sparekin-Proof using current membership and the exact current accepted roster epoch; the signed proof binds that epoch, method, target, body digest and nonce. Only the current attempt holder can upload, and the attempt must be current, started, active, and have an unexpired lease on a nonterminal job. The body is canonical JSON; text is an already-redacted opaque NDJSON snapshot of at most 65,536 UTF-8 bytes. The canonical request body is at most 262,144 bytes (a host may configure a smaller JSON body limit). Accepted sequences increase strictly; gaps are allowed. Uploads are at least two host-clock seconds apart and each attempt accepts at most 2,048 uploads. The accepted snapshot and its available:true response must also fit the host JSON response limit. Normal POST idempotency applies.",
         "parameters": [
           {
             "name": "circle_id",
@@ -2762,7 +2762,7 @@
             }
           },
           {
-            "name": "Faravan-Media-Type",
+            "name": "Sparekin-Media-Type",
             "in": "header",
             "required": true,
             "schema": {
@@ -2941,7 +2941,7 @@
                   "minimum": 0
                 }
               },
-              "Faravan-Media-Type": {
+              "Sparekin-Media-Type": {
                 "schema": {
                   "type": "string"
                 }
@@ -4048,8 +4048,8 @@
       "DeviceProof": {
         "type": "apiKey",
         "in": "header",
-        "name": "Faravan-Proof",
-        "description": "Unpadded base64url JCS RequestProof; Ed25519 domain faravan/request/v1 followed by NUL and raw SHA-256 payload digest. Binds absolute target including query, method, circle, body digest and length, content type, idempotency key, nonce, key and roster epoch. See v1.md."
+        "name": "Sparekin-Proof",
+        "description": "Unpadded base64url JCS RequestProof; Ed25519 domain federation/request/v1 followed by NUL and raw SHA-256 payload digest. Binds absolute target including query, method, circle, body digest and length, content type, idempotency key, nonce, key and roster epoch. See v1.md."
       }
     },
     "schemas": {
@@ -4063,7 +4063,7 @@
             "additionalProperties": false,
             "properties": {
               "schema": {
-                "const": "faravan.job.v1"
+                "const": "sparekin.job.v1"
               },
               "circle": {
                 "type": "string",
@@ -4459,7 +4459,7 @@
             "additionalProperties": false,
             "properties": {
               "schema": {
-                "const": "faravan.result.v1"
+                "const": "sparekin.result.v1"
               },
               "circle": {
                 "type": "string",
@@ -4734,7 +4734,7 @@
             ]
           },
           "schema": {
-            "const": "faravan.receipt.v1"
+            "const": "sparekin.receipt.v1"
           },
           "self_reported": {
             "const": true
@@ -4928,7 +4928,7 @@
             "additionalProperties": false,
             "properties": {
               "schema": {
-                "const": "faravan.roster.v1"
+                "const": "sparekin.roster.v1"
               },
               "coordinator": {
                 "type": "string",
@@ -5034,7 +5034,7 @@
             "additionalProperties": false,
             "properties": {
               "schema": {
-                "const": "faravan.invite.v1"
+                "const": "sparekin.invite.v1"
               },
               "circle": {
                 "type": "string",
@@ -5113,12 +5113,12 @@
           "payload",
           "signature"
         ],
-        "description": "Root-signed public invitation; enrollment proof binds circle, invite_id and device_public_key in faravan/enrollment/v1. See v1.md section 5."
+        "description": "Root-signed public invitation; enrollment proof binds circle, invite_id and device_public_key in sparekin/enrollment/v1. See v1.md section 5."
       },
       "InviteBinding": {
         "title": "Faravan v1 invite binding",
         "$ref": "#/components/schemas/Job/$defs/signature",
-        "description": "Signature by the one-time invite private key over the exact root-signed Invite envelope, in domain faravan/invite-binding/v1: UTF-8 'faravan/invite-binding/v1', one NUL byte, then the raw SHA-256 of JCS(the whole envelope, signature included). key_id is the fingerprint of invite_public_key. The coordinator never holds the invite private key, so it cannot create one."
+        "description": "Signature by the one-time invite private key over the exact root-signed Invite envelope, in domain sparekin/invite-binding/v1: UTF-8 'sparekin/invite-binding/v1', one NUL byte, then the raw SHA-256 of JCS(the whole envelope, signature included). key_id is the fingerprint of invite_public_key. The coordinator never holds the invite private key, so it cannot create one."
       },
       "InvitePublication": {
         "title": "Faravan v1 invite publication",
@@ -5172,7 +5172,7 @@
             "additionalProperties": false,
             "properties": {
               "schema": {
-                "const": "faravan.request.v1"
+                "const": "sparekin.request.v1"
               },
               "lan_mode": {
                 "const": true,
@@ -5678,7 +5678,7 @@
             ],
             "additionalProperties": false,
             "properties": {
-              "faravan": {
+              "sparekin": {
                 "type": [
                   "string",
                   "null"
@@ -6206,7 +6206,7 @@
             ],
             "properties": {
               "schema": {
-                "const": "faravan.leave.v1"
+                "const": "sparekin.leave.v1"
               },
               "circle": {
                 "type": "string",
@@ -6345,7 +6345,7 @@
             ],
             "properties": {
               "schema": {
-                "const": "faravan.member-origin.v1"
+                "const": "sparekin.member-origin.v1"
               },
               "state": {
                 "const": "proposed"
@@ -6379,7 +6379,7 @@
             ],
             "properties": {
               "schema": {
-                "const": "faravan.member-origin.v1"
+                "const": "sparekin.member-origin.v1"
               },
               "state": {
                 "const": "withdrawn"
@@ -6495,7 +6495,7 @@
             "additionalProperties": false,
             "properties": {
               "schema": {
-                "const": "faravan.cancellation.v1"
+                "const": "sparekin.cancellation.v1"
               },
               "circle": {
                 "type": "string",
@@ -6780,7 +6780,7 @@
             "type": "boolean",
             "description": "When true, authenticated artifact HEAD is supported."
           },
-          "faravan": {
+          "sparekin": {
             "type": [
               "string",
               "null"
@@ -6870,7 +6870,7 @@
           "payload",
           "signature"
         ],
-        "description": "Signature by registered invite key over faravan/enrollment/v1 + NUL + SHA256(JCS(payload)); independent of the new-device request proof."
+        "description": "Signature by registered invite key over sparekin/enrollment/v1 + NUL + SHA256(JCS(payload)); independent of the new-device request proof."
       },
       "EnrollmentPage": {
         "type": "object",
@@ -7103,7 +7103,7 @@
         "required": [
           "capabilities"
         ],
-        "description": "Capability-only heartbeats preserve lending state and online status. Once membership is approved, member_profile_v1 hosts also accept a person-name profile. They retain the exact body and Faravan-Proof and return them as member_profile on the member presence row. Readers independently verify the member signature, body digest, circle, key and heartbeat target before displaying or caching the name. Enrollment proofs and rosters keep their legacy wire form.",
+        "description": "Capability-only heartbeats preserve lending state and online status. Once membership is approved, member_profile_v1 hosts also accept a person-name profile. They retain the exact body and Sparekin-Proof and return them as member_profile on the member presence row. Readers independently verify the member signature, body digest, circle, key and heartbeat target before displaying or caching the name. Enrollment proofs and rosters keep their legacy wire form.",
         "properties": {
           "capabilities": {
             "type": "array",

@@ -2,7 +2,7 @@
 Type=Application
 Name=Faravan
 Comment=Start the Faravan tray helper
-Exec=/usr/lib/faravan/bin/faravan-tray-start
+Exec=/usr/lib/sparekin/bin/sparekin-tray-start
 Terminal=false
 Categories=Utility;Network;
 StartupNotify=false

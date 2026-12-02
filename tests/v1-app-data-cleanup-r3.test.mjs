@@ -14,7 +14,7 @@ test('R3 normal app retries scratch debt while Off without a recovery request',{
   const real=new DockerSbxBackend({sandboxDeadlines:fakeSandboxDeadlines(),cleanupDirectory:join(home,'v1','sandbox-cleanup'),runCommand:withCleanCredentialScope(async args=>({code:0,stdout:args[0]==='ls'?'[]':'{"rules":[]}'})),
     removeScratch:async dir=>{if(blocked)throw Error('busy');await rm(dir,{recursive:true,force:true});}});
   real._configureEgress=async()=>{};
-  const handle=await real.prepare({job_id:'r3-data-debt',image:'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',
+  const handle=await real.prepare({job_id:'r3-data-debt',image:'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',
     execution_scope:'owner',
     resources:{cpu:1,memory_mib:512,storage_mib:512,wall_seconds:60,output_bytes:1024,network_bytes:1024,max_processes:16},
     inputs:[],output_manifest:[],egress:'internet',provider_hosts:['**.openai.com']});

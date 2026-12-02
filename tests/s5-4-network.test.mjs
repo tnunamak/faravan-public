@@ -47,7 +47,7 @@ test('optional signed registry requirements fail closed for unsupported lenders'
 
   const key = privateKeyFromSeed(new Uint8Array(32).fill(7)), publicKey = exportPublicKey(key);
   const digest = 'sha256:' + 'a'.repeat(64);
-  const payload = { schema: 'faravan.job.v1', circle: '00000000-0000-4000-8000-000000000001',
+  const payload = { schema: 'sparekin.job.v1', circle: '00000000-0000-4000-8000-000000000001',
     author: fingerprint(publicKey), roster_epoch: 1, intent_id: '00000000-0000-4000-8000-000000000002',
     created_at: '2026-10-19T00:00:00Z', expires_at: '2026-10-20T00:00:00Z',
     source: { kind: 'archive', artifact: { digest, bytes: 0, media_type: 'application/gzip' } },
@@ -116,7 +116,7 @@ test('provider-only lent GitHub job installs clone hosts and clones the pinned s
     return { code: 0, stdout: args.includes('rev-parse') ? commit : '', stderr: '' };
   };
   f.backend.ensureGuestRuntime = async () => ({node:process.execPath});
-  f.backend.start = async handle => { assert.equal(cloned, true); if(handle._sourcePreparation)handle._lastExecStdout='FARAVAN_GIT_SOURCE_OK'; starts++; };
+  f.backend.start = async handle => { assert.equal(cloned, true); if(handle._sourcePreparation)handle._lastExecStdout='SPAREKIN_GIT_SOURCE_OK'; starts++; };
   f.backend.collectDeclaredOutputs = async () => [];
   f.backend.destroy = async () => ({ removed: true, scratch_removed: true });
   const result = await runJob({ jobSpec: original, backend: f.backend,

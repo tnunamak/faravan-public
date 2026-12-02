@@ -13,7 +13,7 @@ import { appFixture, api } from './helpers/v1-app-fixture.mjs';
 
 const GENERIC='The job failed. The exact cause is not shown here because it can contain private details.';
 async function fixture(t) {
-  const directory=await mkdtemp(join(tmpdir(),'faravan-private-log-test-'));
+  const directory=await mkdtemp(join(tmpdir(),'sparekin-private-log-test-'));
   t.after(()=>rm(directory,{recursive:true,force:true}));
   return {directory,file:join(directory,'lending-errors.jsonl')};
 }
@@ -56,7 +56,7 @@ const entry=(job,n,extra={})=>JSON.stringify({at:new Date(1700000000000+n*1000).
   message:'SYNTHETIC SECRET /home/alice token=synthetic',...extra});
 
 test('faravan lending log prints the private log, newest first, as text and as JSON, without raw error text',async t=>{
-  const home=await mkdtemp(join(tmpdir(),'faravan-lending-cli-'));t.after(()=>rm(home,{recursive:true,force:true}));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-lending-cli-'));t.after(()=>rm(home,{recursive:true,force:true}));
   const job='sha256:'+'b'.repeat(64);
   const run=async argv=>{let stdout='',stderr='';const code=await runV1Command(argv,{home,stdout:{write:s=>stdout+=s},stderr:{write:s=>stderr+=s}});return {code,stdout,stderr};};
   assert.deepEqual(await run(['lending','log']),{code:0,stdout:'No problems recorded.\n',stderr:''});
@@ -137,7 +137,7 @@ test('agent exit failures have fixed copy without private diagnostic text', () =
   for (const code of ['agent_exit_nonzero','agent_group_not_ceased','agent_run_failed']) {
     const message = messageForCode(code, 'run');
     assert.match(message, /The agent/);
-    assert.doesNotMatch(message, /verdict|receipt|attempt|settled|lease|\x73parekin/i);
+    assert.doesNotMatch(message, /verdict|receipt|attempt|settled|lease|sparekin/i);
   }
 });
 

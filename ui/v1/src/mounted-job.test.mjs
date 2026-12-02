@@ -498,9 +498,9 @@ test('Job mounted: confirmed apply stays added while its follow-up detail read f
   const accepted={...projectedJob(id,'result_accepted','2026-10-21T12:00:00.000Z'),
     local:{title:'Fix the login loop',prompt:'Fix it',agent:'claude-code-subscription',sourcePath:'/work/project'},
     applied:undefined};
-  const responses=[{repo:'/work/project',branch:'faravan/fix-login',base:'a'.repeat(40),head:'b'.repeat(40),
+  const responses=[{repo:'/work/project',branch:'sparekin/fix-login',base:'a'.repeat(40),head:'b'.repeat(40),
     current_branch:'main',files:1,files_changed:[{path:'fix.js',insertions:1,deletions:0}],job_digest:id,patch_hash:'d'.repeat(64)},
-    {status:'applied',branch:'faravan/fix-login',repo:'/work/project',commit:'c'.repeat(40),job_digest:id,base:'a'.repeat(40),patch_hash:'d'.repeat(64)}];
+    {status:'applied',branch:'sparekin/fix-login',repo:'/work/project',commit:'c'.repeat(40),job_digest:id,base:'a'.repeat(40),patch_hash:'d'.repeat(64)}];
   const table={[detail]:()=>accepted,[P(id)+'/changes']:patch,
     [P(id)+'/transcript']:{text:finalText('m1 completed'),live:false,at:'2026-10-21T12:00:01.000Z'}};
   Object.defineProperty(table,applyPath,{get:()=>responses.shift()});
@@ -1346,7 +1346,7 @@ const mainThreadRoute=id=>P(id)+'/thread?circle=c1';
 const mountedContinuation=(id,objective='Route handoff')=>({
  parentJob:id,parentResult:DIGEST('f'),sourceKind:'folder',
  base:{path:'/work/project',branch:'review/result',commit:'a'.repeat(40)},
- handoff:{schema:'faravan.continuation.v1',mode:'summary',trust:'untrusted',objective,latest_instruction:objective,changes:'Work completed',agent_claims:'Work completed',open_issues:[],next_steps:[],observed_checks:[{cmd:'npm test',exit:0,timed_out:false,observed_by:'sandbox'}],scan:{status:'passed',policy:'credential-rules-v1'}},thread:[],
+ handoff:{schema:'sparekin.continuation.v1',mode:'summary',trust:'untrusted',objective,latest_instruction:objective,changes:'Work completed',agent_claims:'Work completed',open_issues:[],next_steps:[],observed_checks:[{cmd:'npm test',exit:0,timed_out:false,observed_by:'sandbox'}],scan:{status:'passed',policy:'credential-rules-v1'}},thread:[],
 });
 const continuationFailure=()=>Object.assign(new Error('Read unavailable'),{code:'invalid_request',status:400});
 async function mountedContinuationJob(t,{id=DIGEST('a'),role='sent',result=true,routeCircle='c1'}={}) {

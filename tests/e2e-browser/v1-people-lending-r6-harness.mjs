@@ -18,10 +18,10 @@ if(role==='coordinator'){
  // post-membership profiles in presence just as that host contract requires.
  const profiles=new Map(),heartbeats=new Map(),previous=f.override;
  f.override=async ctx=>{
-  const key=ctx.req.headers['faravan-proof']?JSON.parse(Buffer.from(ctx.req.headers['faravan-proof'],'base64url')).payload.key_id:null;
+  const key=ctx.req.headers['sparekin-proof']?JSON.parse(Buffer.from(ctx.req.headers['sparekin-proof'],'base64url')).payload.key_id:null;
   if(ctx.route==='/heartbeat'){
    const id=ctx.circleId+':'+key;
-   if(ctx.body.profile)profiles.set(id,{body:ctx.body,proof:ctx.req.headers['faravan-proof']});
+   if(ctx.body.profile)profiles.set(id,{body:ctx.body,proof:ctx.req.headers['sparekin-proof']});
    heartbeats.set(id,ctx.body);
   }
   if(ctx.route==='/presence'){
@@ -47,11 +47,11 @@ if(role==='coordinator'){
  process.on('message',async m=>{if(m==='release'){holdOptions.hold=false;backend.release();}if(m==='stop'){await app.close();process.exit(0);}});
 }else{
  const children=[];
- const isolation=await mkdtemp(join(tmpdir(),'faravan-r6-processes-'));
+ const isolation=await mkdtemp(join(tmpdir(),'sparekin-r6-processes-'));
  async function launch(args){
   const root=join(isolation,String(children.length));
-  const env={...process.env,HOME:join(root,'home'),FARAVAN_HOME:args[0]==='app'?args[1]:join(root,'faravan'),CODEX_HOME:join(root,'codex'),CLAUDE_CONFIG_DIR:join(root,'claude'),FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''};
-  await Promise.all(['HOME','FARAVAN_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR'].map(key=>mkdir(env[key],{recursive:true})));
+  const env={...process.env,HOME:join(root,'home'),SPAREKIN_HOME:args[0]==='app'?args[1]:join(root,'faravan'),CODEX_HOME:join(root,'codex'),CLAUDE_CONFIG_DIR:join(root,'claude'),SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:''};
+  await Promise.all(['HOME','SPAREKIN_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR'].map(key=>mkdir(env[key],{recursive:true})));
   const child=fork(new URL(import.meta.url),args,{stdio:['ignore','ignore','inherit','ipc'],env});children.push(child);return {child,info:await Promise.race([once(child,'message').then(([m])=>m),once(child,'exit').then(([code])=>{throw Error('fixture exited '+code);})])};
  }
  const coordinator=await launch(['coordinator']),c=coordinator.info;

@@ -28,9 +28,9 @@ test('signed manifest includes both Linux downloads and verifies exact bytes and
   const linux=Buffer.from('portable'),deb=Buffer.from('debian'),mac=Buffer.from('mac');
   const url='https://github.com/tnunamak/faravan-updates/releases/download/v'+version+'/linux.tar.gz';
   const signed=buildSignedManifest({tarball:linux,version,sourceSha:commit,tarballUrl:url,privateKeyPem:privateKey.export({type:'pkcs8',format:'pem'}),
-    assets:[{archive:linux,platform:'linux',arch:'x64',kind:'tarball',channel:'faravan',url},
-      {archive:mac,platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'faravan',bundleId:'com.faravan.app',url:'https://example.test/mac.zip'}],
-    deb:{archive:deb,arch:'x64',channel:'faravan',file:'faravan.deb'}});
+    assets:[{archive:linux,platform:'linux',arch:'x64',kind:'tarball',channel:'preview-20261028',url},
+      {archive:mac,platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'preview-20261028',bundleId:'com.sparekin.preview.20261028',url:'https://example.test/mac.zip'}],
+    deb:{archive:deb,arch:'x64',channel:'preview-20261028',file:'faravan.deb'}});
   const artifacts=[{file:'linux.tar.gz',sha256:hash(linux),size:linux.length},{file:'faravan.deb',sha256:hash(deb),size:deb.length},{file:'mac.zip',sha256:hash(mac),size:mac.length}];
   const input={...signed,publicKey:publicKey.export({type:"spki",format:"pem"}),version,commit,artifacts};
   assert.equal(verifyCandidate(input).version,version);
@@ -122,7 +122,7 @@ test('release Mac verification refuses incomplete and development bundles',async
   const {makeApp}=await import('./helpers/macos-app.mjs');
   const root=await mkdtemp(join(tmpdir(),'release-mac-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const app=await makeApp(root,{arch:'universal',version});
-  const res=join(app,'Contents/Resources/faravan');
+  const res=join(app,'Contents/Resources/sparekin');
   await writeFile(join(res,'installed-source.json'),JSON.stringify({schemaVersion:1,version,sourceSha:commit}));
   await assert.rejects(verifyMacApp(app,{version,commit}),/missing|ENOENT/);
   const {MAC_UPDATE_REQUIRED_FILES}=await import('../lib/v1/macos-update-helper.mjs');

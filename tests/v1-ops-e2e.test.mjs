@@ -1,7 +1,7 @@
 import './helpers/no-browser.mjs';
 // End to end through the agent surfaces only: two real app instances (temporary homes, the synthetic sandbox backend,
-// a real loopback coordinator). The lender is driven through `faravan mcp` (stdio JSON-RPC), the borrower through
-// the `faravan` binary. No REST call in this file drives the journey; the fixture only connects the two computers.
+// a real loopback coordinator). The lender is driven through `sparekin mcp` (stdio JSON-RPC), the borrower through
+// the `sparekin` binary. No REST call in this file drives the journey; the fixture only connects the two computers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -10,9 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { appFixture, api, waitFor } from './helpers/v1-app-fixture.mjs';
 import { createSyntheticPace50Source } from './helpers/pace50-synthetic-source.mjs';
 
-process.env.FARAVAN_OPS_STRICT = '1'; // every operation result is checked against its output schema
-const BIN = fileURLToPath(new URL('../bin/faravan', import.meta.url));
-const env = home => ({...process.env, FARAVAN_HOME:home, FARAVAN_NO_AUTOSTART:'1', FARAVAN_OPS_STRICT:'1', FARAVAN_NO_BROWSER:'1'});
+process.env.SPAREKIN_OPS_STRICT = '1'; // every operation result is checked against its output schema
+const BIN = fileURLToPath(new URL('../bin/sparekin', import.meta.url));
+const env = home => ({...process.env, SPAREKIN_HOME:home, SPAREKIN_NO_AUTOSTART:'1', SPAREKIN_OPS_STRICT:'1', SPAREKIN_NO_BROWSER:'1'});
 
 async function cli(home, args) {
   const child = spawn(process.execPath, [BIN, ...args], {env:env(home), stdio:['ignore','pipe','pipe']});
@@ -84,7 +84,7 @@ test('a lender driven by MCP and a borrower driven by the CLI complete a job wit
   const clear = await peer.tool('status_blockers');
   assert.deepEqual(clear.value.blockers, [], JSON.stringify(clear.value.next_steps));
   assert.equal(clear.value.can_lend, true); assert.equal(clear.value.lending_on, true);
-  const resource = await peer.request('resources/read', {uri:'faravan://lending'});
+  const resource = await peer.request('resources/read', {uri:'sparekin://lending'});
   assert.equal(JSON.parse(resource.result.contents[0].text).enabled, true);
 
   // The borrower sends a job with the CLI; a retry with the same idempotency key is the same job.
@@ -132,7 +132,7 @@ test('a lender driven by MCP and a borrower driven by the CLI complete a job wit
   const statusMcp = await peer.tool('status_get');
   assert.deepEqual(statusCli.json.lendingPolicy, statusApi.lendingPolicy);
   assert.deepEqual(statusMcp.value.lendingPolicy, statusApi.lendingPolicy);
-  const lendingResource = await peer.request('resources/read', {uri:'faravan://lending'});
+  const lendingResource = await peer.request('resources/read', {uri:'sparekin://lending'});
   assert.deepEqual(JSON.parse(lendingResource.result.contents[0].text).objective, viaApi.objective);
   // Exit codes: needs --yes (6); not found (3); invalid input (2).
   assert.equal((await cli(owner.home, ['lending', 'on', '--json'])).code, 6);

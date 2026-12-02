@@ -324,10 +324,10 @@ test('the confirmed ops path reads fixtures and writes only mapped scores throug
       score:6, censored:false, source:'meter', coverage_ratio:1};
     let persisted;
     const output = await runOp('lending.history.import', {}, {
-      confirmed:true, home:join(home, 'faravan-state'), sessionHomeDir:home,
+      confirmed:true, home:join(home, 'sparekin-state'), sessionHomeDir:home,
       kappaForUsage:fixtureKappa(1),
       historyAdapter:async ({homeDir, sessionHomeDir}) => {
-        assert.equal(homeDir, join(home, 'faravan-state'));
+        assert.equal(homeDir, join(home, 'sparekin-state'));
         assert.equal(sessionHomeDir, home);
         return {meterPeriods:[
           {account:'claude', resource:'claude:seven_day', account_week_id:iso('2026-10-27T15:00:00Z'),
@@ -358,7 +358,7 @@ test('confirmed ops write imported censor rows through the persisted history API
     const logAt = new Date(anchor + week / 2).toISOString();
     writeFileSync(join(claude, 'session.jsonl'), JSON.stringify({type:'assistant', timestamp:logAt,
       message:{id:'fixture-message', model:'claude-haiku-4-5-20251001', usage:{input_tokens:1000, output_tokens:50}}}));
-    const stateHome = join(home, 'faravan-state');
+    const stateHome = join(home, 'sparekin-state');
     const initial = createLendingHistory({home:stateHome, account:'claude', ledger:{entries:() => []}});
     initial.record({window_id:'seven_day', window_minutes:10080, used_pct:5, resets_at:anchor,
       observed_at:anchor - 60 * 60 * 1000, account_week_epoch:anchor, state:'open',
@@ -422,7 +422,7 @@ test('complete meter weeks keep imported samples through write and reopen', asyn
     const sessionHome = join(home, 'session-home');
     const claude = join(sessionHome, '.claude', 'projects', 'fixture-project');
     mkdirSync(claude, {recursive:true});
-    const stateHome = join(home, 'faravan-state');
+    const stateHome = join(home, 'sparekin-state');
     const now = iso('2026-10-20T12:00:00Z');
     const day = 24 * 60 * 60 * 1000, week = 7 * day, hour = 60 * 60 * 1000;
     const epoch = iso('2026-10-19T12:00:00Z'), start = epoch - week;

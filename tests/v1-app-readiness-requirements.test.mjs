@@ -24,7 +24,7 @@ test('fresh readiness failures block lending', {timeout:90000}, async t => {
     }
     return report;
   };
-  const {owner,lender,circle}=await f.connect({backend,syntheticAccounts:'codex',faravanVersion:'0.12.0'});
+  const {owner,lender,circle}=await f.connect({backend,syntheticAccounts:'codex',sparekinVersion:'0.12.0'});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
 
@@ -42,7 +42,7 @@ test('fresh readiness failures block lending', {timeout:90000}, async t => {
   assert.doesNotMatch(JSON.stringify(readiness),/sbx policy|--fix-policy/);
   assert.ok(rows.every(item=>item.status==='blocked'&&item.observedAt===observedAt));
   assert.equal(home.lending_blockers.canLend,false);
-  await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
+  await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',
     commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
   await new Promise(resolve=>setTimeout(resolve,250));
   assert.equal(backend.calls.filter(([kind])=>kind==='run').length,0,'a blocked readiness projection prevents launch');
@@ -69,7 +69,7 @@ test('runtime readiness holds admission and reaches lending readiness and status
     if(broken){report.sandbox_ready=false;report.satisfied=false;}
     return report;
   };
-  const {lender,circle}=await f.connect({backend,syntheticAccounts:'codex',faravanVersion:'0.12.0'});
+  const {lender,circle}=await f.connect({backend,syntheticAccounts:'codex',sparekinVersion:'0.12.0'});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   broken=true;

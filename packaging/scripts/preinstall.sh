@@ -1,17 +1,17 @@
 #!/bin/sh
 set -eu
-# dpkg has no previous-version argument when faravan first replaces faravan.
+# dpkg has no previous-version argument when faravan first replaces sparekin.
 # The payload VERSION is not evidence: it may already belong to the new package.
 action=${1:-}
 case "$action" in install|upgrade) ;; *) exit 0 ;; esac
 state=/var/lib/faravan
 mkdir -p "$state"
-if [ "${DPKG_MAINTSCRIPT_PACKAGE:-}" = faravan ]; then
+if [ "${DPKG_MAINTSCRIPT_PACKAGE:-}" = sparekin ]; then
   if [ "$action" = upgrade ] && [ -n "${2:-}" ]; then
     printf '%s\n' "$2" > "$state/previous-package-version"
   fi
 elif [ "$action" = install ]; then
-  legacy=$(dpkg-query -W -f='${Version}\n${Depends}\n${Status}\n' faravan 2>/dev/null || true)
+  legacy=$(dpkg-query -W -f='${Version}\n${Depends}\n${Status}\n' sparekin 2>/dev/null || true)
   legacy_version=$(printf '%s\n' "$legacy" | sed -n '1p')
   legacy_depends=$(printf '%s\n' "$legacy" | sed -n '2p')
   legacy_status=$(printf '%s\n' "$legacy" | sed -n '3p')

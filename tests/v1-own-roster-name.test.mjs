@@ -10,7 +10,7 @@ import * as p from '../lib/protocol/index.mjs';
 import { appFixture, api } from './helpers/v1-app-fixture.mjs';
 
 async function deviceFixture(t) {
-  const home=await mkdtemp(join(tmpdir(),'faravan-own-roster-'));
+  const home=await mkdtemp(join(tmpdir(),'sparekin-own-roster-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   return openDevice({home,ensureDefault:false});
 }

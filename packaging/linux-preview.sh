@@ -3,24 +3,24 @@
 #   packaging/linux-preview.sh LABEL        for example: packaging/linux-preview.sh 20261026-2
 #
 # Run packaging/build.sh first. It stages usr/ under packaging/stage, and that includes the Linux tray
-# (usr/lib/faravan/faravan-tray). This script writes, under packaging/dist:
+# (usr/lib/sparekin/sparekin-tray). This script writes, under packaging/dist:
 #   faravan-preview-LABEL/usr                  the tree, with usr/bin/faravan-preview-LABEL-launch
 #   faravan-preview-LABEL_linux_amd64.tar.gz   usr/ and MIGRATION.md. It has no etc/ or autostart entry.
 # It installs nothing. Unpack the tarball anywhere; the launcher finds its own tree.
 #
 # Environment, all optional:
-#   FARAVAN_PREVIEW_ROOT         isolated state root, baked into the launcher; its parent must exist
+#   SPAREKIN_PREVIEW_ROOT         isolated state root, baked into the launcher; its parent must exist
 #                                 (default: the launching user's $HOME/.faravan-preview-LABEL, resolved at launch)
-#   FARAVAN_PREVIEW_SYSTEMCTL    systemctl, baked into the launcher (default: /usr/bin/systemctl)
-#   FARAVAN_PREVIEW_SYSTEMD_RUN  systemd-run, baked into the launcher (default: /usr/bin/systemd-run)
-#   FARAVAN_PREVIEW_STAGE        staged tree to read (default: packaging/stage)
-#   FARAVAN_PREVIEW_DIST         output directory (default: packaging/dist)
+#   SPAREKIN_PREVIEW_SYSTEMCTL    systemctl, baked into the launcher (default: /usr/bin/systemctl)
+#   SPAREKIN_PREVIEW_SYSTEMD_RUN  systemd-run, baked into the launcher (default: /usr/bin/systemd-run)
+#   SPAREKIN_PREVIEW_STAGE        staged tree to read (default: packaging/stage)
+#   SPAREKIN_PREVIEW_DIST         output directory (default: packaging/dist)
 # The launcher is generated text, so each of those paths must be plain: letters, digits and ._+/- only.
 set -euo pipefail
 
 package_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 label="${1:?usage: linux-preview.sh LABEL, for example 20261026-2}"
-[[ "$label" =~ ^[0-9A-Za-z][0-9A-Za-z.-]*$ && "$label" != *..* && "$label" != *. ]] || {
+[[ "$label" =~ ^[0-9A-Za-z][0-9A-Za-z.-]*$ ]] || {
   echo "LABEL must start with a letter or digit and hold only letters, digits, dots and hyphens, got: $label" >&2
   exit 1
 }
@@ -29,19 +29,19 @@ if [[ "$label" == *-tray || ${#label} -gt 80 ]]; then
   echo "LABEL must be at most 80 characters and must not end in -tray" >&2
   exit 1
 fi
-stage="${FARAVAN_PREVIEW_STAGE:-$package_dir/stage}"
-dist="${FARAVAN_PREVIEW_DIST:-$package_dir/dist}"
+stage="${SPAREKIN_PREVIEW_STAGE:-$package_dir/stage}"
+dist="${SPAREKIN_PREVIEW_DIST:-$package_dir/dist}"
 # With no explicit root, the launcher finds the root in the HOME of the person who runs it: a release built on one
 # computer must not point every other computer at the builder's home folder.
-if [ -n "${FARAVAN_PREVIEW_ROOT:-}" ]; then
-  preview_root=$FARAVAN_PREVIEW_ROOT
+if [ -n "${SPAREKIN_PREVIEW_ROOT:-}" ]; then
+  preview_root=$SPAREKIN_PREVIEW_ROOT
   root_expr="'$preview_root'"
 else
-  preview_root=/runtime-home/.local/share/faravan
-  root_expr='"${HOME:?HOME must name an established directory}/.local/share/faravan"'
+  preview_root=/runtime-home/.faravan-preview-$label
+  root_expr='"${HOME:?HOME must name an established directory}/.faravan-preview-@LABEL@"'
 fi
-systemctl_bin="${FARAVAN_PREVIEW_SYSTEMCTL:-/usr/bin/systemctl}"
-systemd_run_bin="${FARAVAN_PREVIEW_SYSTEMD_RUN:-/usr/bin/systemd-run}"
+systemctl_bin="${SPAREKIN_PREVIEW_SYSTEMCTL:-/usr/bin/systemctl}"
+systemd_run_bin="${SPAREKIN_PREVIEW_SYSTEMD_RUN:-/usr/bin/systemd-run}"
 
 plain_path() {
   [[ "$2" =~ ^/[A-Za-z0-9._+/-]+$ ]] || {
@@ -49,25 +49,25 @@ plain_path() {
     exit 1
   }
 }
-plain_path FARAVAN_PREVIEW_ROOT "$preview_root"
-plain_path FARAVAN_PREVIEW_SYSTEMCTL "$systemctl_bin"
-plain_path FARAVAN_PREVIEW_SYSTEMD_RUN "$systemd_run_bin"
+plain_path SPAREKIN_PREVIEW_ROOT "$preview_root"
+plain_path SPAREKIN_PREVIEW_SYSTEMCTL "$systemctl_bin"
+plain_path SPAREKIN_PREVIEW_SYSTEMD_RUN "$systemd_run_bin"
 
 # A preview without its tray is the gap this script exists to prevent, so check the tree before writing anything.
-for required in usr/bin/faravan usr/lib/faravan/faravan-tray; do
+for required in usr/bin/faravan usr/bin/sparekin usr/lib/sparekin/sparekin-tray; do
   [ -x "$stage/$required" ] || {
     echo "no executable $required under $stage. Run packaging/build.sh first: it builds the Linux tray." >&2
     exit 1
   }
 done
-[ -f "$stage/usr/lib/faravan/lib/session-environment.sh" ] || {
-  echo "missing usr/lib/faravan/lib/session-environment.sh under $stage. Run packaging/build.sh first." >&2
+[ -f "$stage/usr/lib/sparekin/lib/session-environment.sh" ] || {
+  echo "missing usr/lib/sparekin/lib/session-environment.sh under $stage. Run packaging/build.sh first." >&2
   exit 1
 }
 
 # The runtime and both native consumers use this schema. Reject a label before
 # replacing any previous package output if its generated identity is invalid.
-channel_json=$(printf '{"id":"faravan","name":"Faravan","dataFolder":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify","launchAgentLabel":"com.faravan.agent","linuxPrefix":"faravan"}\n' \
+channel_json=$(printf '{"id":"preview-%s","name":"Faravan Preview %s","dataFolder":"Faravan Preview %s","bundleId":"com.sparekin.preview.%s","helperBundleId":"com.sparekin.preview.%s.notify","launchAgentLabel":"com.sparekin.preview.%s.agent","linuxPrefix":"faravan-preview-%s"}\n' \
   "$label" "$label" "$label" "$label" "$label" "$label" "$label")
 CHANNEL_JSON="$channel_json" CHANNEL_IDENTITY_MODULE="$package_dir/../lib/channel-identity.mjs" node --input-type=module -e '
 import {pathToFileURL} from "node:url";
@@ -81,8 +81,8 @@ out="$dist/$name"
 rm -rf "$out"
 mkdir -p "$out"
 cp -a "$stage/usr" "$out/usr"
-cat >"$out/usr/lib/faravan/channel.json" <<CHANNEL
-{"id":"faravan","name":"Faravan","dataFolder":"Faravan","bundleId":"com.faravan.app","helperBundleId":"com.faravan.app.notify","launchAgentLabel":"com.faravan.agent","linuxPrefix":"faravan"}
+cat >"$out/usr/lib/sparekin/channel.json" <<CHANNEL
+{"id":"preview-$label","name":"Faravan Preview $label","dataFolder":"Faravan Preview $label","bundleId":"com.sparekin.preview.$label","helperBundleId":"com.sparekin.preview.$label.notify","launchAgentLabel":"com.sparekin.preview.$label.agent","linuxPrefix":"faravan-preview-$label"}
 CHANNEL
 
 # Hash the copied tree before adding the generated launcher. Include paths, modes,
@@ -125,23 +125,22 @@ set -eu
 self=$(readlink -f "$0")
 bundle=$(cd "$(dirname "$self")/../.." && pwd)
 root=@ROOT_EXPR@
-root_base="${root%/*}"
-case "$root" in "${HOME:-}/.local/share/faravan") root_base=$HOME ;; esac
 systemctl='@SYSTEMCTL@'
 systemd_run='@SYSTEMD_RUN@'
 # Refuse unsupported system mv before creating roots, locks, or migration stages.
-"$bundle/usr/lib/faravan/runtime/bin/node" "$bundle/usr/lib/faravan/lib/preview-migration.mjs" --mkdir "$root" "$root_base"
+"$bundle/usr/lib/sparekin/runtime/bin/node" "$bundle/usr/lib/sparekin/lib/preview-migration.mjs" --check-mv
+"$bundle/usr/lib/sparekin/runtime/bin/node" "$bundle/usr/lib/sparekin/lib/preview-migration.mjs" --mkdir "$root" "${root%/*}"
 root=$(cd "$root" && pwd -P)
-. "$bundle/usr/lib/faravan/lib/session-environment.sh"
-unit_path="$bundle/usr/bin:$bundle/usr/lib/faravan/runtime/bin:/usr/local/bin:/usr/bin:/bin"
+. "$bundle/usr/lib/sparekin/lib/session-environment.sh"
+unit_path="$bundle/usr/bin:$bundle/usr/lib/sparekin/runtime/bin:/usr/local/bin:/usr/bin:/bin"
 data_home=${XDG_DATA_HOME:-}
 case "$data_home" in
   /*) data_base=$data_home ;; # An explicit XDG root must already exist.
   *) data_base=${HOME:?HOME must name an established directory}; data_home=$data_base/.local/share ;;
 esac
-"$bundle/usr/lib/faravan/runtime/bin/node" "$bundle/usr/lib/faravan/lib/preview-migration.mjs" --mkdir "$data_home" "$data_base"
+"$bundle/usr/lib/sparekin/runtime/bin/node" "$bundle/usr/lib/sparekin/lib/preview-migration.mjs" --mkdir "$data_home" "$data_base"
 data_home=$(cd "$data_home" && pwd -P)
-channel_data="$data_home/Faravan"
+channel_data="$data_home/Faravan Preview @LABEL@"
 build_identity='@BUILD_IDENTITY@'
 identity=$(printf '%s\n%s\n%s\n' "$root" "$bundle" "$build_identity" | sha256sum)
 identity=${identity%% *}
@@ -190,20 +189,22 @@ set -- \
   "FARAVAN_DATA_HOME=$channel_data" \
   "CODEX_HOME=$root/codex-home" \
   "CLAUDE_CONFIG_DIR=$root/claude-config" \
-  "FARAVAN_NO_AUTOSTART=1" \
-  "FARAVAN_NO_UPDATE=1" \
-  "FARAVAN_NO_BROWSER=1"
+  "FARAVAN_COORDINATOR_HOME=$root/state/coordinator" \
+  "SPAREKIN_COORDINATOR_HOME=$root/state/coordinator" \
+  "SPAREKIN_NO_AUTOSTART=1" \
+  "SPAREKIN_NO_UPDATE=1" \
+  "SPAREKIN_NO_BROWSER=1"
 
 # The bundled helper owns the complete profile transaction. Any uncertainty
 # stops here, before either service or foreground CLI can initialize data.
-"$bundle/usr/lib/faravan/runtime/bin/node" \
-  "$bundle/usr/lib/faravan/lib/product-home-move.mjs" "$channel_data"
+"$bundle/usr/lib/sparekin/runtime/bin/node" \
+  "$bundle/usr/lib/sparekin/lib/preview-migration.mjs" "$root/state" "$channel_data" "$data_home"
 # The app unit starts asynchronously. Note its discovery record now, so the final exec can wait for the unit's app.
 app_record="$channel_data/v1/app.json"
 app_record_before=$(stat -c '%i %y' "$app_record" 2>/dev/null || echo none)
 app_was_active=no
 if "$systemctl" --user is-active --quiet "$app_unit"; then app_was_active=yes; fi
-app_diagnostics="$data_home/.Faravan.diagnostics/preview-app-stderr.log"
+app_diagnostics="$data_home/.Faravan Preview @LABEL@.diagnostics/preview-app-stderr.log"
 app_failure() {
   echo "Preview app diagnostics (private, redacted, at most 64 KiB): $app_diagnostics" >&2
 }
@@ -214,9 +215,9 @@ start_unit "$app_unit" \
   --property=KillMode=control-group --property=StandardOutput=null --property=StandardError=null \
   -- /usr/bin/env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY -u WAYLAND_DISPLAY \
   -u XDG_CURRENT_DESKTOP -u KDE_SESSION_VERSION -u XDG_SESSION_TYPE \
-  -u XDG_RUNTIME_DIR -u XAUTHORITY -u FARAVAN_HOME -u FARAVAN_HOME \
-  "PATH=$unit_path" "$@" "$bundle/usr/lib/faravan/runtime/bin/node" \
-  "$bundle/usr/lib/faravan/lib/preview-migration.mjs" --app "$channel_data" "$bundle/usr/bin/faravan" app --json || {
+  -u XDG_RUNTIME_DIR -u XAUTHORITY -u FARAVAN_HOME -u SPAREKIN_HOME \
+  "PATH=$unit_path" "$@" "$bundle/usr/lib/sparekin/runtime/bin/node" \
+  "$bundle/usr/lib/sparekin/lib/preview-migration.mjs" --app "$channel_data" "$bundle/usr/bin/faravan" app --json || {
     app_failure
     echo "Unable to start preview app unit $app_unit" >&2
     exit 1
@@ -251,12 +252,12 @@ launch_cli() {
   exec 9>&-
   exec /usr/bin/env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY -u WAYLAND_DISPLAY \
     -u XDG_CURRENT_DESKTOP -u KDE_SESSION_VERSION -u XDG_SESSION_TYPE \
-    -u XDG_RUNTIME_DIR -u XAUTHORITY -u FARAVAN_HOME -u FARAVAN_HOME \
+    -u XDG_RUNTIME_DIR -u XAUTHORITY -u FARAVAN_HOME -u SPAREKIN_HOME \
     "PATH=$unit_path" "$@" "$bundle/usr/bin/faravan" app
 }
 launch_tray() {
   # Clear manager values first; append only variables actually set in this caller.
-  for key in $FARAVAN_SESSION_VARIABLES; do
+  for key in $SPAREKIN_SESSION_VARIABLES; do
     eval 'present=${'"$key"'+x}'
     if [ "$present" = x ]; then
       eval 'value=${'"$key"'}'
@@ -267,8 +268,8 @@ launch_tray() {
     --property=KillMode=control-group --property=StandardOutput=null --property=StandardError=journal \
     -- /usr/bin/env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY -u WAYLAND_DISPLAY \
     -u XDG_CURRENT_DESKTOP -u KDE_SESSION_VERSION -u XDG_SESSION_TYPE \
-    -u XDG_RUNTIME_DIR -u XAUTHORITY -u FARAVAN_HOME -u FARAVAN_HOME \
-    "PATH=$unit_path" "$@" "$bundle/usr/lib/faravan/faravan-tray" ||
+    -u XDG_RUNTIME_DIR -u XAUTHORITY -u FARAVAN_HOME -u SPAREKIN_HOME \
+    "PATH=$unit_path" "$@" "$bundle/usr/lib/sparekin/sparekin-tray" ||
       echo "Unable to start preview tray unit $tray_unit; app remains available" >&2
 }
 launch_tray "$@"

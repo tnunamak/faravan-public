@@ -144,7 +144,7 @@ test('the named lender automatically claims and returns one result while the own
     const borrowerReceipt = await api(owner.app,jobRoute+'/receipt'+circleQuery);
     assert.deepEqual(borrowerReceipt.receipt.selection,result.receipt.selection);
     const branch = 'designated-result';
-    const apply = body => api(owner.app,jobRoute+'/apply',{method:'POST',headers:{'faravan-confirm':'yes'},
+    const apply = body => api(owner.app,jobRoute+'/apply',{method:'POST',headers:{'sparekin-confirm':'yes'},
       body:{circle:circle.id,repo:repo.dir,branch,...body}});
     const preview = await apply({dry_run:true});
     assert.equal(preview.status,'dry_run');
@@ -156,7 +156,7 @@ test('the named lender automatically claims and returns one result while the own
     assert.equal(git(repo.dir,'rev-parse','HEAD'),repo.commit);
     assert.equal(await readFile(join(repo.dir,'README.md'),'utf8'),'Before.\n');
     assert.equal(git(repo.dir,'status','--porcelain'),'');
-    const applyWorkingTree = body => api(owner.app,jobRoute+'/working-tree',{method:'POST',headers:{'faravan-confirm':'yes'},
+    const applyWorkingTree = body => api(owner.app,jobRoute+'/working-tree',{method:'POST',headers:{'sparekin-confirm':'yes'},
       body:{circle:circle.id,repo:workingTree,...body}});
     const treeHead = await readFile(join(workingTree,'.git','HEAD'));
     const treeIndex = await readFile(join(workingTree,'.git','index'));

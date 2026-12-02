@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Runs the S5.2 credential-proxy probe inside a real Faravan job sandbox, once per adapter.
+// Runs the S5.2 credential-proxy probe inside a real Sparekin job sandbox, once per adapter.
 // Usage: node scripts/credential-proxy-check.mjs [--adapter ID]... [--label internal|independent] [--canary] [--without-egress-plan]
-//          [--host-credential-file PATH]... [--faravan-version X] [--evidence-out FILE] [--report-out FILE]
+//          [--host-credential-file PATH]... [--sparekin-version X] [--evidence-out FILE] [--report-out FILE]
 // How to read the result: docs/security/credential-proxy-test.md.
 //
 // The sandbox is started by the same backend code a real job uses (DockerSbxBackend.prepare/start, the
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { DockerSbxBackend, parseSbxListing } from '../lib/docker-backend.mjs';
 import { buildValidatedJobSpec } from '../lib/executor.mjs';
 import { getHarnessAdapter, resolveHarness } from '../lib/harnesses/index.mjs';
-import { buildEvidenceRecord, extractReport, hostCredentialHashes, normalizeSbxVersion, readFaravanVersion, validateProbeReport } from '../lib/v1/credential-probe.mjs';
+import { buildEvidenceRecord, extractReport, hostCredentialHashes, normalizeSbxVersion, readSparekinVersion, validateProbeReport } from '../lib/v1/credential-probe.mjs';
 
 const PROBE_FILE = fileURLToPath(new URL('../lib/v1/credential-probe-guest.mjs', import.meta.url));
 const DEFAULT_ADAPTERS = ['claude-code-subscription', 'codex'];
@@ -30,7 +30,7 @@ function args() {
     else if (flag === '--label') out.label = argv[++i];
     else if (flag === '--canary') out.canary = true;
     else if (flag === '--without-egress-plan') out.withoutEgressPlan = true;
-    else if (flag === '--faravan-version') out.faravanVersion = argv[++i];
+    else if (flag === '--sparekin-version') out.sparekinVersion = argv[++i];
     else if (flag === '--evidence-out') out.evidenceOut = argv[++i];
     else if (flag === '--report-out') out.reportOut = argv[++i];
     else { console.error('unknown argument: ' + flag); process.exit(2); }
@@ -39,9 +39,9 @@ function args() {
   return out;
 }
 
-function faravanVersion(explicit) {
+function sparekinVersion(explicit) {
   if (explicit) return explicit;
-  const installed = readFaravanVersion();
+  const installed = readSparekinVersion();
   if (installed) return installed;
   // A source checkout has no VERSION. Name it for what it is; no release will ever match this string.
   let commit = 'unknown';
@@ -85,7 +85,7 @@ async function runOne(backend, adapterId, options, context) {
       }
     }
     outcome.sandbox = handle.sandbox_id;
-    guestPath = path.join(handle.scratch_dir, '.faravan-credential-probe.mjs');
+    guestPath = path.join(handle.scratch_dir, '.sparekin-credential-probe.mjs');
     await writeFile(guestPath, probeText, { mode: 0o644 });
     handle._entrypoint = entrypoint();
     if (options.canary) {
@@ -122,7 +122,7 @@ async function runOne(backend, adapterId, options, context) {
     const checked = validateProbeReport(outcome.report);
     if (!checked.ok) { outcome.error = 'probe report refused: ' + checked.reason; outcome.report = null; }
     else {
-      outcome.record = buildEvidenceRecord({ report: outcome.report, adapter, faravanVersion: context.faravanVersion,
+      outcome.record = buildEvidenceRecord({ report: outcome.report, adapter, sparekinVersion: context.sparekinVersion,
         sbxVersion: context.sbxVersion, testedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), label: options.label, probeDigest });
     }
   }
@@ -139,10 +139,10 @@ if (options.withoutEgressPlan) {
   options.canary = options.canary ?? false;
 }
 const versionResult = await backend.runSbx(['version']);
-const context = { sbxVersion: normalizeSbxVersion(versionResult.stdout), faravanVersion: faravanVersion(options.faravanVersion) };
+const context = { sbxVersion: normalizeSbxVersion(versionResult.stdout), sparekinVersion: sparekinVersion(options.sparekinVersion) };
 const results = [];
 for (const adapterId of options.adapter) results.push(await runOne(backend, adapterId, options, context));
-const summary = { faravan_version: context.faravanVersion, sbx_version: context.sbxVersion, host_secrets: await hostSecretStates(backend), results };
+const summary = { sparekin_version: context.sparekinVersion, sbx_version: context.sbxVersion, host_secrets: await hostSecretStates(backend), results };
 if (options.reportOut) await writeFile(options.reportOut, JSON.stringify(summary, null, 2) + '\n');
 if (options.evidenceOut) {
   const existing = await readFile(options.evidenceOut, 'utf8').then(JSON.parse).catch(() => []);

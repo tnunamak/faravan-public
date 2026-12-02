@@ -150,8 +150,8 @@ test('telemetry that cannot be set up leaves the app with a facade that does not
 });
 
 test('every way of asking to be left out reaches the inner call as the one header it understands', () => {
-  assert.deepEqual(forwardedHeaders({'sec-gpc': '1'}), {'faravan-telemetry': 'off'});
-  assert.deepEqual(forwardedHeaders({'faravan-telemetry': 'off', 'faravan-surface': 'mcp'}), {'faravan-surface': 'mcp', 'faravan-telemetry': 'off'});
+  assert.deepEqual(forwardedHeaders({'sec-gpc': '1'}), {'sparekin-telemetry': 'off'});
+  assert.deepEqual(forwardedHeaders({'sparekin-telemetry': 'off', 'faravan-surface': 'mcp'}), {'faravan-surface': 'mcp', 'sparekin-telemetry': 'off'});
   assert.deepEqual(forwardedHeaders({'sec-gpc': '0'}), {});
   assert.deepEqual(forwardedHeaders({'faravan-surface': 'cli'}), {'faravan-surface': 'cli'});
 });
@@ -308,9 +308,9 @@ test('a call-local MCP opt-out reaches every request the call makes, including t
   await client.call('events.list', {}, {telemetryOff: true}).catch(() => {});
   await client.call('status.blockers', {}, {telemetryOff: true}).catch(() => {});
   assert.ok(seen.length >= 2);
-  for (const request of seen) assert.equal(request.headers['faravan-telemetry'], 'off', request.path);
+  for (const request of seen) assert.equal(request.headers['sparekin-telemetry'], 'off', request.path);
   await client.call('events.list', {}).catch(() => {});
-  assert.equal(seen.at(-1).headers['faravan-telemetry'], undefined, 'the opt-out belongs to its call');
+  assert.equal(seen.at(-1).headers['sparekin-telemetry'], undefined, 'the opt-out belongs to its call');
   rmSync(home, {recursive: true, force: true});
 });
 

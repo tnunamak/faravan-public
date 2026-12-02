@@ -4,7 +4,7 @@
   "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
   "job": {
     "payload": {
-      "schema": "faravan.job.v1",
+      "schema": "sparekin.job.v1",
       "circle": "11111111-1111-4111-8111-111111111111",
       "author": "sha256:34750f98bd59fcfc946da45aaabe933be154a4b5094e1c4abf42866505f3c97e",
       "roster_epoch": 7,

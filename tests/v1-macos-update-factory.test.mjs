@@ -12,10 +12,10 @@ import {AppLifetime} from '../lib/v1/app-lifetime.mjs';
 
 function zip(bad=false, content='fixture') {
   const names=bad?['Faravan.app/../escape']:[
-    'Faravan.app/Contents/Info.plist','Faravan.app/Contents/MacOS/faravan-launch',
-    'Faravan.app/Contents/MacOS/faravan-tray','Faravan.app/Contents/MacOS/faravan-process-identity',
-    'Faravan.app/Contents/Helpers/FaravanNotify.app/Contents/Info.plist',
-    'Faravan.app/Contents/Resources/faravan/runtime/bin/node','Faravan.app/Contents/Resources/faravan/VERSION'];
+    'Faravan.app/Contents/Info.plist','Faravan.app/Contents/MacOS/sparekin-launch',
+    'Faravan.app/Contents/MacOS/sparekin-tray','Faravan.app/Contents/MacOS/sparekin-process-identity',
+    'Faravan.app/Contents/Helpers/SparekinNotify.app/Contents/Info.plist',
+    'Faravan.app/Contents/Resources/sparekin/runtime/bin/node','Faravan.app/Contents/Resources/sparekin/VERSION'];
   const locals=[],centrals=[];let offset=0;
   for(const name of names){const data=Buffer.from(content),file=Buffer.from(name);let crc=0xffffffff;
     for(const byte of data){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
@@ -28,26 +28,26 @@ function zip(bad=false, content='fixture') {
 }
 async function fakeBundle(path,version,tag){
   await mkdir(path,{recursive:true,mode:0o755});
-  const files={'Contents/Info.plist':tag,'Contents/MacOS/launcher':tag,'Contents/MacOS/faravan-tray':tag,
-    'Contents/MacOS/faravan-process-identity':tag,'Contents/Helpers/FaravanNotify.app/Contents/Info.plist':tag,
-    'Contents/Resources/faravan/runtime/bin/node':tag,'Contents/Resources/faravan/VERSION':version};
+  const files={'Contents/Info.plist':tag,'Contents/MacOS/launcher':tag,'Contents/MacOS/sparekin-tray':tag,
+    'Contents/MacOS/sparekin-process-identity':tag,'Contents/Helpers/SparekinNotify.app/Contents/Info.plist':tag,
+    'Contents/Resources/sparekin/runtime/bin/node':tag,'Contents/Resources/sparekin/VERSION':version};
   for(const [name,contents] of Object.entries(files)){const file=join(path,name);await mkdir(join(file,'..'),{recursive:true});await writeFile(file,contents);}
 }
 async function fixture(t,{badSignature=false,badHash=false,badTarget=false,badZip=false,invalidBundle=false,managed=true}={}) {
   const root=await mkdtemp(join(tmpdir(),'mac-factory-'));t.after(()=>rm(root,{recursive:true,force:true}));
-  const appPath=join(root,'Faravan.app'),installDir=join(appPath,'Contents/Resources/faravan'),home=join(root,'home');
+  const appPath=join(root,'Faravan.app'),installDir=join(appPath,'Contents/Resources/sparekin'),home=join(root,'home');
   await fakeBundle(appPath,'0.1.0-preview.20261029.20','A');await mkdir(join(home,'v1'),{recursive:true,mode:0o700});
-  await writeFile(join(installDir,'channel.json'),JSON.stringify({id:'faravan',bundleId:'com.faravan.app'}));
+  await writeFile(join(installDir,'channel.json'),JSON.stringify({id:'preview-20261029',bundleId:'com.sparekin.preview.20261029'}));
 
   const {publicKey,privateKey}=generateKeyPairSync('ed25519'),pub=publicKey.export({type:'spki',format:'pem'}),priv=privateKey.export({type:'pkcs8',format:'pem'});
   const archive=zip(badZip);
-  const asset={platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:badTarget?'other-product':'faravan',bundleId:'com.faravan.app',url:'https://example.test/app.zip',archive};
+  const asset={platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:badTarget?'stable':'preview-20261029',bundleId:'com.sparekin.preview.20261029',url:'https://example.test/app.zip',archive};
   const signed=buildSignedManifest({tarball:Buffer.from('legacy'),version:'0.1.0-preview.20261029.21',tarballUrl:'https://example.test/linux.tar.gz',privateKeyPem:priv,assets:[asset]});
   const files=new Map([['https://example.test/update.json',signed.bytes],['https://example.test/update.json.sig',Buffer.from(badSignature?'bad':signed.signature)],['https://example.test/app.zip',badHash?Buffer.from('wrong'):archive]]);
   let extracted=0,prepared=0,releaseCount=0,context=managed?{snapshot:async()=>[{role:'app'}],signal:new AbortController().signal,markHandoff:()=>true}:null;
   const fetch=async url=>files.has(url)?new Response(files.get(url)) :new Response('',{status:404});
   const extract=async(file,out)=>{extracted++;assert.deepEqual(await readFile(file),archive);await fakeBundle(join(out,'Faravan.app'),'0.1.0-preview.20261029.21','B');};
-  const verifyBundle=async(path,version)=>!invalidBundle&&(await readFile(join(path,'Contents/Resources/faravan/VERSION'),'utf8').catch(()=>''))===version;
+  const verifyBundle=async(path,version)=>!invalidBundle&&(await readFile(join(path,'Contents/Resources/sparekin/VERSION'),'utf8').catch(()=>''))===version;
   const prepare=async options=>{prepared++;const release=await options.exclusive();return {ready:true,cancel:async()=>{releaseCount++;await release();},spec:options.spec};};
   const make=(extra={})=>updaterForInstall({home,installDir,platform:'darwin',arch:'arm64',publicKey:pub,manifestUrl:'https://example.test/update.json',fetch,extract,verifyBundle,prepare,managedContext:()=>context,...extra});
   const updater=await make();
@@ -72,8 +72,8 @@ test('packaged factory stages signed preview and scheduler hands off after exclu
     onHandoff:async value=>{ticket=value;events.push('close');},onApplied:assert.fail,setTimer:()=>({unref(){}}),clearTimer:()=>{}});
   await schedule.step();assert.deepEqual(events,['exclusive','close']);assert.equal(f.counts().extracted,2);assert.equal(f.counts().prepared,1);
   assert.equal(await readFile(join(f.appPath,'Contents/MacOS/launcher'),'utf8'),'A');assert.equal(await readFile(join(f.appPath+'.next','Contents/MacOS/launcher'),'utf8'),'B');
-  assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/faravan/runtime/bin/node'),'utf8'),'B');
-  assert.equal(await readFile(join(f.appPath+'.next','Contents/Helpers/FaravanNotify.app/Contents/Info.plist'),'utf8'),'B');await ticket.cancel();
+  assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/sparekin/runtime/bin/node'),'utf8'),'B');
+  assert.equal(await readFile(join(f.appPath+'.next','Contents/Helpers/SparekinNotify.app/Contents/Info.plist'),'utf8'),'B');await ticket.cancel();
 });
 
 test('bad signature, hash, target, archive and bundle refuse before handoff',async t=>{
@@ -94,7 +94,7 @@ test('busy and unmanaged handoff preserve the staged bundle and old app',async t
 
 test('signed receipt is revalidated and pending or failed journal prevents installation',async t=>{
   const f=await fixture(t);assert.equal(await f.updater.tick({idle:false}),'staged');
-  const journal={schema:1,id:'11111111-1111-1111-1111-111111111111',appPath:f.appPath,home:f.home,channel:'faravan',bundleId:'com.faravan.app',version:'0.1.0-preview.20261029.21',previousVersion:'0.1.0-preview.20261029.20',phase:'starting'};
+  const journal={schema:1,id:'11111111-1111-1111-1111-111111111111',appPath:f.appPath,home:f.home,channel:'preview-20261029',bundleId:'com.sparekin.preview.20261029',version:'0.1.0-preview.20261029.21',previousVersion:'0.1.0-preview.20261029.20',phase:'starting'};
   await writeFile(f.appPath+'.update-journal.json',JSON.stringify(journal),{mode:0o600});assert.equal(await f.updater.tick({idle:true}),'failed');
   await writeFile(f.appPath+'.update-journal.json',JSON.stringify({...journal,phase:'rolled-back'}),{mode:0o600});assert.equal(await f.updater.tick({idle:true}),'skipped-failed-version');
   await rm(f.appPath+'.update-journal.json');const receipt=join(f.home,'v1','macos-update-stage.json'),saved=JSON.parse(await readFile(receipt,'utf8'));saved.signature='bad';await writeFile(receipt,JSON.stringify(saved),{mode:0o600});
@@ -109,7 +109,7 @@ test('a version the helper refused after stopping the app is not handed off agai
   const prepared=f.counts().prepared;assert.equal(await f.updater.tick({idle:true}),'failed');assert.equal(f.counts().prepared,prepared);
   const restarted=await f.make(),status=await restarted.status();
   assert.deepEqual(status.refused,{version:'0.1.0-preview.20261029.21',code:'invalid_layout',at:'2026-11-06T00:00:00.000Z'});
-  const service=createUpdateService({updater:restarted,currentVersion:'0.1.0-preview.20261029.20',owner:'faravan'});await service.restore();
+  const service=createUpdateService({updater:restarted,currentVersion:'0.1.0-preview.20261029.20',owner:'sparekin'});await service.restore();
   assert.equal(service.status().state,'failed');assert.equal(service.status().candidate,'0.1.0-preview.20261029.21');assert.match(service.status().error,/could not be installed/);
   // A note about another version, or about a version the install has reached, does not block anything.
   await note('0.1.0-preview.20261029.19');assert.equal((await (await f.make()).status()).refused,undefined);
@@ -126,12 +126,12 @@ test('publisher CLI signs bytes from an explicit local asset map',async t=>{
   const {spawn}=await import('node:child_process');const root=await mkdtemp(join(tmpdir(),'mac-sign-'));t.after(()=>rm(root,{recursive:true,force:true}));
   const {publicKey,privateKey}=generateKeyPairSync('ed25519'),pub=publicKey.export({type:'spki',format:'pem'}),priv=privateKey.export({type:'pkcs8',format:'pem'});
   await writeFile(join(root,'key.pem'),priv,{mode:0o600});await writeFile(join(root,'linux.tar.gz'),'linux');const archive=zip();await writeFile(join(root,'mac.zip'),archive);
-  await writeFile(join(root,'map.json'),JSON.stringify([{file:'mac.zip',platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'faravan',bundleId:'com.faravan.app',url:'https://example.test/mac.zip'}]));
+  await writeFile(join(root,'map.json'),JSON.stringify([{file:'mac.zip',platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'preview-20261029',bundleId:'com.sparekin.preview.20261029',url:'https://example.test/mac.zip'}]));
   const script=new URL('../packaging/sign-update.mjs',import.meta.url).pathname,out=join(root,'out');
-  const child=spawn(process.execPath,[script,'--tarball',join(root,'linux.tar.gz'),'--tarball-url','https://example.test/linux.tar.gz','--linux-channel','faravan','--version','0.1.0-preview.20261029.21','--key',join(root,'key.pem'),'--out',out,'--asset-map',join(root,'map.json')],{stdio:'ignore'});
+  const child=spawn(process.execPath,[script,'--tarball',join(root,'linux.tar.gz'),'--tarball-url','https://example.test/linux.tar.gz','--linux-channel','preview-20261026','--version','0.1.0-preview.20261029.21','--key',join(root,'key.pem'),'--out',out,'--asset-map',join(root,'map.json')],{stdio:'ignore'});
   assert.equal(await new Promise(r=>child.once('exit',r)),0);
   const {verifyMacManifest}=await import('../lib/v1/self-update.mjs');
-  const manifest=verifyMacManifest(await readFile(join(out,'update.json')),await readFile(join(out,'update.json.sig'),'utf8'),pub,'faravan');
+  const manifest=verifyMacManifest(await readFile(join(out,'update.json')),await readFile(join(out,'update.json.sig'),'utf8'),pub,'preview-20261029');
   assert.equal(manifest.assets[0].size,archive.length);assert.equal(manifest.assets[0].url,'https://example.test/mac.zip');
 });
 
@@ -232,7 +232,7 @@ test('a packaged Mac install path selects the Mac updater with or without a trai
     assert.equal(updater?.kind,'packaged-mac',spelling);assert.equal(updater.installDir,f.installDir);
   }
   const root=await mkdtemp(join(tmpdir(),'tarball-factory-'));t.after(()=>rm(root,{recursive:true,force:true}));
-  const tree=join(root,'lib','faravan');await mkdir(tree,{recursive:true});await writeFile(join(tree,'.installed-via'),'tarball');
+  const tree=join(root,'lib','sparekin');await mkdir(tree,{recursive:true});await writeFile(join(tree,'.installed-via'),'tarball');
   const updater=await updaterForInstall({home:join(root,'home'),env:{},installDir:tree+'/',platform:'linux'});
   assert.equal(updater.installDir,tree);
 });
@@ -245,7 +245,7 @@ async function supersessionFixture(t,extra={}) {
   function feed(value) {
     version=value;
     const archive=zip(),signed=buildSignedManifest({tarball:Buffer.from('legacy'),version,tarballUrl:'https://example.test/linux.tar.gz',privateKeyPem:f.priv,
-      assets:[{platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'faravan',bundleId:'com.faravan.app',url:'https://example.test/app.zip',archive}]});
+      assets:[{platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'preview-20261029',bundleId:'com.sparekin.preview.20261029',url:'https://example.test/app.zip',archive}]});
     f.files.set('https://example.test/update.json',signed.bytes);
     f.files.set('https://example.test/update.json.sig',Buffer.from(signed.signature));
   }
@@ -253,7 +253,7 @@ async function supersessionFixture(t,extra={}) {
   const make=(options={})=>createMacUpdaterForInstall({home:f.home,installDir:f.installDir,arch:'arm64',publicKey:f.pub,
     manifestUrl:'https://example.test/update.json',fetch:async url=>new Response(f.files.get(url)),
     extract:async(_file,out)=>fakeBundle(join(out,'Faravan.app'),version,version),
-    verifyBundle:async(path,expected)=>(await readFile(join(path,'Contents/Resources/faravan/VERSION'),'utf8'))===expected,
+    verifyBundle:async(path,expected)=>(await readFile(join(path,'Contents/Resources/sparekin/VERSION'),'utf8'))===expected,
     managedContext:()=>f.context,prepare:async options=>({ready:true,spec:options.spec,cancel:await options.exclusive()}),...extra,...options});
   return {...f,feed,make,updater:await make()};
 }
@@ -266,11 +266,11 @@ test('busy .44 stages .45 then the next idle tick hands off .46',async t=>{
   const ticket=await f.updater.prepareHandoff({exclusive:async()=>()=>{}});
   assert.equal(ticket.spec.version,'0.1.0-preview.20261029.46');
   assert.equal(ticket.spec.previousVersion,'0.1.0-preview.20261029.44');
-  assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/faravan/VERSION'),'utf8'),ticket.spec.version);
+  assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/sparekin/VERSION'),'utf8'),ticket.spec.version);
   await ticket.cancel();
   const {createMacBundleTransaction}=await import('../lib/v1/macos-update-transaction.mjs');
   const transaction=createMacBundleTransaction({...ticket.spec,
-    verifyBundle:async(path,expected)=>(await readFile(join(path,'Contents/Resources/faravan/VERSION'),'utf8'))===expected,
+    verifyBundle:async(path,expected)=>(await readFile(join(path,'Contents/Resources/sparekin/VERSION'),'utf8'))===expected,
     quiescent:async()=>true,launch:async()=>({}),waitReady:async(_handle,identity)=>({...identity,authenticated:true}),
     stopOwnedLaunch:async()=>true,isNewer:(a,b)=>a>b,
     exchange:async(a,b)=>{const temp=a+'.exchange';await rename(a,temp);await rename(b,a);await rename(temp,b);}});
@@ -313,7 +313,7 @@ test('supersession refuses a substituted saved archive or receipt',async t=>{
     }
     f.feed('0.1.0-preview.20261029.47');assert.equal(await f.updater.tick({idle:true}),'failed');
     assert.equal((await lstat(f.appPath+'.next')).ino,before.ino);
-    assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/faravan/VERSION'),'utf8'),'0.1.0-preview.20261029.46');
+    assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/sparekin/VERSION'),'utf8'),'0.1.0-preview.20261029.46');
   }
 });
 
@@ -325,7 +325,7 @@ test('an interrupted removal of the old stage is finished by the next tick',asyn
   assert.equal(await f.updater.tick({idle:false}),'failed');
   await chmod(sub,0o755);
   assert.equal(await f.updater.tick({idle:false}),'staged');
-  assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/faravan/VERSION'),'utf8'),'0.1.0-preview.20261029.46');
+  assert.equal(await readFile(join(f.appPath+'.next','Contents/Resources/sparekin/VERSION'),'utf8'),'0.1.0-preview.20261029.46');
   f.feed('0.1.0-preview.20261029.47');assert.equal(await f.updater.tick({idle:false}),'staged');
   assert.ok(!(await readdir(join(f.home,'v1'))).some(name=>name.endsWith('.pending')),'no stage intent is left behind');
 });
@@ -340,7 +340,7 @@ test('the Mac release mark refuses future-dated and older releases, and is kept 
   const f=await fixture(t);
   const markPath=join(f.home,'v1','update.json');
   const release=(version,released)=>{
-    const asset={platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'faravan',bundleId:'com.faravan.app',url:'https://example.test/app.zip',archive:zip()};
+    const asset={platform:'darwin',arch:'universal',kind:'macos-app-zip',channel:'preview-20261029',bundleId:'com.sparekin.preview.20261029',url:'https://example.test/app.zip',archive:zip()};
     const signed=buildSignedManifest({tarball:Buffer.from('legacy'),version,releasedAt:new Date(released),tarballUrl:'https://example.test/linux.tar.gz',privateKeyPem:f.priv,assets:[asset]});
     f.files.set('https://example.test/update.json',signed.bytes);f.files.set('https://example.test/update.json.sig',Buffer.from(signed.signature));
   };
@@ -351,7 +351,7 @@ test('the Mac release mark refuses future-dated and older releases, and is kept 
   release('0.1.0-preview.20261029.21','2026-10-19T09:00:00.000Z');
   assert.equal((await f.updater.check()).manifest.version,'0.1.0-preview.20261029.21');
   assert.equal((await mark()).version,'0.1.0-preview.20261029.21');
-  assert.equal((await mark()).channel,'faravan');
+  assert.equal((await mark()).channel,'preview-20261029');
   release('0.1.0-preview.20261029.21','2026-10-18T09:00:00.000Z');
   await assert.rejects(f.updater.check(),{code:'metadata_rollback'});
   release('0.1.0-preview.20261029.20','2026-10-20T09:00:00.000Z');
@@ -370,13 +370,13 @@ test('a Mac check is not blocked while a stage or handoff holds the install lock
 test('a Mac release mark from another channel is ignored, so this channel still updates',async t=>{
   const f=await fixture(t);
   await mkdir(join(f.home,'v1'),{recursive:true});
-  await writeFile(join(f.home,'v1','update.json'),JSON.stringify({accepted:{version:'0.5.0',released:'2026-10-01T00:00:00.000Z',channel:'faravan',parts:3}}));
+  await writeFile(join(f.home,'v1','update.json'),JSON.stringify({accepted:{version:'0.5.0',released:'2026-10-01T00:00:00.000Z',channel:'stable',parts:3}}));
   assert.equal((await f.updater.check()).manifest.version,'0.1.0-preview.20261029.21');
 });
 
 for(const phase of ['committed','rolled-back'])test(`stale ${phase} journal does not report a failed update check`,async t=>{
   const f=await fixture(t);
-  const journal={schema:1,id:'11111111-1111-1111-1111-111111111111',appPath:f.appPath,home:f.home,channel:'faravan',bundleId:'com.faravan.app',version:'0.1.0-preview.20261029.19',previousVersion:'0.1.0-preview.20261029.18',phase};
+  const journal={schema:1,id:'11111111-1111-1111-1111-111111111111',appPath:f.appPath,home:f.home,channel:'preview-20261029',bundleId:'com.sparekin.preview.20261029',version:'0.1.0-preview.20261029.19',previousVersion:'0.1.0-preview.20261029.18',phase};
   await writeFile(f.appPath+'.update-journal.json',JSON.stringify(journal),{mode:0o600});
   const service=createUpdateService({updater:f.updater});
   await service.tick({idle:false});

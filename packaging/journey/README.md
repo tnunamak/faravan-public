@@ -10,7 +10,7 @@ The v15 harness builds version `0.1.0`, installs its Linux tarball for separate 
 one summary to `~/.tmp/faravan-journey/run-<stamp>/summary.json`. Logs and disposable files stay in that run directory.
 The installer writes a desktop entry and a `channel` file at the install root. The journey opens the desktop entry's
 `Exec` command and checks that the installed app writes its state under the data home recorded in that channel file.
-The app processes run with normal HOME-based resolution and no `FARAVAN_HOME` or `FARAVAN_HOME` override.
+The app processes run with normal HOME-based resolution and no `SPAREKIN_HOME` or `FARAVAN_HOME` override.
 
 Headless Playwright drives Setup, invitation and approval, lending settings, the first send, friend result retrieval,
 Stop and restart. The ops API reads back settings, ledger and meter state. It sets admission mode because the product

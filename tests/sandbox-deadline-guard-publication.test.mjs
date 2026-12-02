@@ -6,7 +6,7 @@ test('recovery reuses the durable guard after SIGKILL before the journal update'
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'deadline-publication-')),marker=path.join(root,'ready'),program=path.join(root,'parent.mjs'),directory=path.join(root,'profile/v1/sandbox-cleanup');
  const managerModule=new URL('../lib/sandbox-deadline.mjs',import.meta.url).href,fixtureModule=new URL('./helpers/sandbox-receipt-fixture.mjs',import.meta.url).href;
  fs.writeFileSync(program,`import fs from 'node:fs';import path from 'node:path';import {fileSbx,receiptBackend,receiptJob} from ${JSON.stringify(fixtureModule)};import {createSandboxDeadlineManager} from ${JSON.stringify(managerModule)};
- const root=${JSON.stringify(root)};process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT);
+ const root=${JSON.stringify(root)};process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT);
  const backend=receiptBackend(root,fileSbx(root),{sandboxDeadlines:createSandboxDeadlineManager({binary:'/fake/sbx',platform:'darwin',directory:${JSON.stringify(directory)}})}),mark=backend.cleanupJournal.mark;
  backend.cleanupJournal.mark=(handle,facts)=>{if(facts.deadline_enforcer){fs.writeFileSync(${JSON.stringify(marker)},handle._cleanupId);Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0);}return mark(handle,facts);};
  backend.prepare(receiptJob()).catch(()=>{});setInterval(()=>{},1000);`);

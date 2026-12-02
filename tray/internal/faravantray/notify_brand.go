@@ -10,7 +10,7 @@ import (
 )
 
 // Branding names what a desktop notification is tied to: the app name, the launcher entry the shell
-// takes its name from, and the icon it shows. A zero Branding is the .deb's: the system-wide faravan
+// takes its name from, and the icon it shows. A zero Branding is the .deb's: the system-wide sparekin
 // launcher and its themed icon.
 type Branding struct {
 	AppName string // app_name; empty means defaultAppName
@@ -21,7 +21,7 @@ type Branding struct {
 
 const (
 	defaultAppName = "Faravan"
-	debDesktopEntry = "faravan"
+	debDesktopEntry = "sparekin"
 )
 
 func (b Branding) name() string { if b.AppName != "" { return b.AppName }; return defaultAppName }
@@ -32,8 +32,8 @@ func (b Branding) icon() string { if b.Icon != "" { return b.Icon }; return debD
 func ShippedIcon(goos, exe string) string {
 	dir := filepath.Dir(exe)
 	switch goos {
-	case "linux": return filepath.Join(dir, "public", "v1", "icon-512.png") // usr/lib/faravan/{faravan-tray,public}
-	case "windows": return filepath.Join(dir, "app", "public", "v1", "icon-512.png") // <layout>\{faravan-tray.exe,app\public}
+	case "linux": return filepath.Join(dir, "public", "v1", "icon-512.png") // usr/lib/sparekin/{sparekin-tray,public}
+	case "windows": return filepath.Join(dir, "app", "public", "v1", "icon-512.png") // <layout>\{sparekin-tray.exe,app\public}
 	}
 	return ""
 }
@@ -42,7 +42,7 @@ func ShippedIcon(goos, exe string) string {
 func devIcon(exe string) string { return filepath.Join(filepath.Dir(exe), "..", "public", "v1", "icon-512.png") }
 
 // ResolveBranding picks the launcher id and icon for the install that holds exe.
-// The stable channel's launcher is faravan.desktop (the .deb and the tarball installer both write it); another
+// The stable channel's launcher is sparekin.desktop (the .deb and the tarball installer both write it); another
 // channel's is <linuxPrefix>.desktop. The install's own icon wins. Without one, the icon is the themed name,
 // which the stable .deb's icon theme provides.
 func ResolveBranding(exe, channelID, linuxPrefix string, usable func(string) bool) Branding {

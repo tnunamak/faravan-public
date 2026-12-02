@@ -196,7 +196,7 @@ test('with a job running and its cleanup not yet proven, a state build still ask
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:3,dailyMinutes:60,maxWallSeconds:1200,idleOnly:false,lendingPolicy:{providerConsent:{claude:true,codex:true}}}});
   await api(lender.app,'/api/agents/codex',{method:'POST',body:{useForLending:true}});
   await api(lender.app,'/api/lending/mode',{method:'POST',body:{circle:circle.id,mode:'ask'}});
-  await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
+  await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Synthetic task.',harness:'codex'}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'review card');
   await api(lender.app,'/api/approvals/'+card.id+'/accept',{method:'POST',body:{}});

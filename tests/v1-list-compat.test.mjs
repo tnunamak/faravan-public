@@ -96,14 +96,29 @@ async function fixture(t) {
     if(shape==='parent'){payload.parent={job_digest:'sha256:'+'a'.repeat(64),result_digest:'sha256:'+'b'.repeat(64)};payload.requirements.capabilities.push('parent_link_v1');}
     // Historical bytes are loaded from disk, never admitted through the new-submission API.
     const signed={payload,signature:{algorithm:'Ed25519',key_id:ids[0],value:sign(null,
-      Buffer.concat([Buffer.from('faravan/job/v1\0'),createHash('sha256').update(canonicalize(payload)).digest()]),keys[0]).toString('base64url')}};
+      Buffer.concat([Buffer.from('sparekin/job/v1\0'),createHash('sha256').update(canonicalize(payload)).digest()]),keys[0]).toString('base64url')}};
     return retainHistorical(signed);
   }
   return { publish, retainHistorical, owner, clientWith, dbPath:join(dir,'store.sqlite') };
 }
 const collect = async (client, options) => { const found = []; for await (const view of client.listJobs(options)) found.push(view.job_digest); return found; };
 
+test('a client from before results_v1 lists every legacy job when the circle also holds typed and source-none jobs', async t => {
+  const f = await fixture(t), old = f.clientWith((await legacyClientModule(t)).createClient, 1);
+  const a = await f.publish("legacy"), b = await f.publish('message'), c = await f.publish('files'), d = await f.publish('legacy');
+  void b; void c;
+  const found=[];for await(const view of old.listJobs())found.push(view);
+  assert.deepEqual(found.map(view=>view.job_digest),[a,d]);
+  assert.deepEqual(found.map(view=>view.job),await Promise.all([a,d].map(async id=>(await f.owner.getJob(id)).job)), 'every legacy signed job is intact');
+});
 
+test('a pre-results_v1 client pages through legacy jobs without stopping early or losing any', async t => {
+  const f = await fixture(t), old = f.clientWith((await legacyClientModule(t)).createClient, 1);
+  const shapes = ['message', 'legacy', 'files', 'message', 'legacy', 'legacy', 'files', 'legacy'];
+  const digests = []; for (const shape of shapes) digests.push([shape, await f.publish(shape)]);
+  const legacy = digests.filter(([shape]) => shape === 'legacy').map(([, d]) => d);
+  for (const limit of [1, 2, 3, 100]) assert.deepEqual(await collect(old, { limit }), legacy, 'limit ' + limit);
+});
 
 test('a results_v1 client lists every job, typed and legacy, across pages', async t => {
   const f = await fixture(t), modern = f.clientWith(createClient, 1);
@@ -111,8 +126,37 @@ test('a results_v1 client lists every job, typed and legacy, across pages', asyn
   for (const limit of [1, 2, 100]) assert.deepEqual(await collect(modern, { limit }), all, 'limit ' + limit);
 });
 
+test('legacy cursors issued before list negotiation survive a coordinator upgrade',async t=>{
+  const f=await fixture(t);
+  const a=await f.publish('legacy');await f.publish('message');const b=await f.publish('legacy');
+  const db=new DatabaseSync(f.dbPath);t.after(()=>db.close());
+  let cursor;
+  const transport=async(...args)=>{
+    const response=await fetch(...args);
+    if(String(args[0]).includes('/jobs?')){
+      const page=await response.clone().json();
+      if(page.next_cursor){cursor=page.next_cursor;db.prepare("UPDATE cursors SET data=json_remove(data,'$.typed','$.sourceCapabilities') WHERE id=?").run(cursor);}
+    }
+    return response;
+  };
+  const old=f.clientWith((await legacyClientModule(t)).createClient,1,{fetch:transport});
+  assert.deepEqual(await collect(old,{limit:1}),[a,b]);assert.ok(cursor);
+});
 
+test('the frozen old validator refuses a typed job if negotiation is bypassed',async t=>{
+  const f=await fixture(t);await f.publish('legacy');await f.publish('message');
+  const old=f.clientWith((await legacyClientModule(t)).createClient,1,{
+    fetch:(url,options)=>fetch(url,{...options,headers:{...options.headers,'Sparekin-Client-Capabilities':'results_v1'}}),
+  });
+  await assert.rejects(collect(old),{code:'unsupported_version'});
+});
 
+test('parent-linked jobs are invisible to clients that cannot read parent_link_v1, without breaking pagination',async t=>{
+ const f=await fixture(t),old=f.clientWith((await legacyClientModule(t)).createClient,1);
+ const before=await f.publish('legacy'),parent=await f.publish('parent'),after=await f.publish('legacy');
+ assert.deepEqual(await collect(old,{limit:1}),[before,after]);
+ assert.deepEqual(await collect(f.owner,{limit:1}),[before,parent,after]);
+});
 
 async function preSourceClientModule(t) {
  const frozen=JSON.parse(gunzipSync(readFileSync(join(root,'tests/fixtures/pre-source-client.json.gz'))));
@@ -122,13 +166,42 @@ async function preSourceClientModule(t) {
  return import(pathToFileURL(join(dir,'lib/v1/client.mjs')).href+'?'+randomUUID());
 }
 const offers=async(client,limit)=>{const found=[];for await(const view of client.listOffers({limit,waitSeconds:0}))found.push(view.job_digest);return found;};
+test('the actual cycle1 client lists compatible jobs and offers across all new source generations',async t=>{
+ const f=await fixture(t),old=f.clientWith((await preSourceClientModule(t)).createClient,1),modern=f.clientWith(createClient,1);
+ const rows=[];
+ for(const shape of ['legacy','source_manifest_v1','message','budget_v1','working_directory_v1','legacy','filtered_git_v1','files','legacy'])rows.push([shape,await f.publish(shape)]);
+ const supported=rows.filter(([shape])=>['legacy','message','files'].includes(shape)).map(([,id])=>id),all=rows.map(([,id])=>id);
+ for(const limit of [1,2,100]) {
+  assert.deepEqual(await collect(old,{limit}),supported,'old jobs limit '+limit);
+  assert.deepEqual(await offers(old,limit),supported,'old offers limit '+limit);
+  assert.deepEqual(await collect(modern,{limit}),all,'new jobs limit '+limit);
+  assert.deepEqual(await offers(modern,limit),all,'new offers limit '+limit);
+ }
+});
 
+test('cycle1 cursors without source capability bindings survive upgrade but cannot change views',async t=>{
+ const f=await fixture(t),db=new DatabaseSync(f.dbPath);t.after(()=>db.close());
+ const expected=[];for(const shape of ['legacy','message','legacy'])expected.push(await f.publish(shape));
+ let cursor;
+ const transport=async(...args)=>{
+  const response=await fetch(...args);
+  if(String(args[0]).includes('/jobs?')) {
+   const page=await response.clone().json();
+   if(page.next_cursor){cursor??=page.next_cursor;db.prepare("UPDATE cursors SET data=json_remove(data,'$.sourceCapabilities') WHERE id=?").run(page.next_cursor);}
+  }
+  return response;
+ };
+ const old=f.clientWith((await preSourceClientModule(t)).createClient,1,{fetch:transport});
+ assert.deepEqual(await collect(old,{limit:1}),expected);
+ assert.ok(cursor);
+ await assert.rejects(collect(f.clientWith(createClient,1),{limit:1,cursor}),{code:'cursor_invalid'});
+});
 
 test('budget visibility participates in the cursor view without changing source capability bindings',async t=>{
  const f=await fixture(t);let cursor;
  const transport=async(url,options)=>{
   const headers={...options.headers};
-  const name=Object.keys(headers).find(key=>key.toLowerCase()==='faravan-client-capabilities');
+  const name=Object.keys(headers).find(key=>key.toLowerCase()==='sparekin-client-capabilities');
   if(name)headers[name]=headers[name].split(',').filter(cap=>cap!=='budget_v1').join(',');
   const response=await fetch(url,{...options,headers});
   if(String(url).includes('/jobs?'))cursor??=(await response.clone().json()).next_cursor;

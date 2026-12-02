@@ -31,7 +31,7 @@ for(const platform of ['linux','win32'])test('R3 '+platform+' unknown host ident
 });
 
 test('R3 Windows coordinator stop verifies executable, exact config and stable creation identity',()=>{
-  const executable=new URL('../bin/faravan-coordinator',import.meta.url).pathname,config='/disposable/host.json';
+  const executable=new URL('../bin/sparekin-coordinator',import.meta.url).pathname,config='/disposable/host.json';
   const command='"'+process.execPath+'" "'+executable+'" --host-config "'+config+'"';
   for(const bad of [false,true]){
     const signals=[];
@@ -59,14 +59,14 @@ test('R3 hosting refuses phantom-ready reuse of a live unrelated PID and an occu
 
 test('R3 macOS coordinator ownership distinguishes births one microsecond apart',()=>{
   let births=0;
-  const config='/disposable/host.json',command=process.execPath+' '+new URL('../bin/faravan-coordinator',import.meta.url).pathname+' --host-config '+config;
+  const config='/disposable/host.json',command=process.execPath+' '+new URL('../bin/sparekin-coordinator',import.meta.url).pathname+' --host-config '+config;
   assert.throws(()=>stopOwnedCoordinatorProcess(12345,config,{platform:'darwin',signal(){assert.fail('must not signal a replacement');},execFile:(file,args)=>
-    file.endsWith('faravan-process-identity')?JSON.stringify({boot:'darwin:test',start:String(1000000+births++),state:'live'}):args.includes('lstart=')?'Wed Oct 28 12:00:00 2026 '+command:command}),/cannot verify/);
+    file.endsWith('sparekin-process-identity')?JSON.stringify({boot:'darwin:test',start:String(1000000+births++),state:'live'}):args.includes('lstart=')?'Wed Oct 28 12:00:00 2026 '+command:command}),/cannot verify/);
   assert.equal(births,2);
 });
 
 test('R3 reuse and stop postconditions compare the recorded Windows incarnation and preserve unknowns',()=>{
-  const config='/disposable/host.json',entry=new URL('../bin/faravan-coordinator',import.meta.url).pathname;
+  const config='/disposable/host.json',entry=new URL('../bin/sparekin-coordinator',import.meta.url).pathname;
   let start='638972640000000001',unknown=false;
   const io={platform:'win32',probe(){},execFile(){if(unknown)throw Error('policy disabled');return JSON.stringify({Boot:'638970000000000000',CreationDate:start,ExecutablePath:process.execPath,CommandLine:'"'+process.execPath+'" "'+entry+'" --host-config "'+config+'"'});}};
   const owner=assertOwnedCoordinatorProcess(12345,config,io),status={protocol_version:1,status:'listening',pid:12345,owner};
@@ -83,7 +83,7 @@ test('R3 foreign or legacy ownership never becomes absence from a local PID prob
 });
 
 test('R3 prior local boot is stale while unavailable boot identity stays unknown',()=>{
-  const config='/disposable/host.json',entry=new URL('../bin/faravan-coordinator',import.meta.url).pathname;
+  const config='/disposable/host.json',entry=new URL('../bin/sparekin-coordinator',import.meta.url).pathname;
   let boot='638970000000000000',unavailable=false,probes=0;
   const io={platform:'win32',execFile(){if(unavailable)throw Error('CIM unavailable');return JSON.stringify({Boot:boot,CreationDate:'638972640000000001',ExecutablePath:process.execPath,
     CommandLine:'"'+process.execPath+'" "'+entry+'" --host-config "'+config+'"'});},probe(){probes++;throw Object.assign(Error('not found'),{code:'ESRCH'});}};

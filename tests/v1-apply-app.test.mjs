@@ -15,7 +15,7 @@ import { check } from '../lib/v1/ops/schema.mjs';
 // U22: the web app's Add as a branch. Preview first, then the same inputs; a repository that changed writes nothing.
 const digest = 'sha256:' + 'a'.repeat(64);
 async function patchFrom(repo, edit) {
-  const copy = await mkdtemp(join(tmpdir(), 'faravan-patch-'));
+  const copy = await mkdtemp(join(tmpdir(), 'sparekin-patch-'));
   try {
     execFileSync('git', ['clone', '-q', repo.dir, copy]);
     await edit(copy); git(copy, 'add', '-A');
@@ -60,7 +60,7 @@ async function waitForFile(path, timeoutMs = 30000) {
 }
 
 async function installGitBarrier(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-git-barrier-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-git-barrier-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const entered = join(dir, 'entered'), release = join(dir, 'release'), finished = join(dir, 'finished');
   const wrapper = join(dir, 'git');
@@ -179,7 +179,7 @@ test('a symbolic HEAD to a remote ref is checked without inventing a heads ref',
 
 test('a linked worktree cannot move a symbolic remote HEAD during the result transaction', { skip: process.platform === 'win32' }, async t => {
   const { repo, device } = await scenario(t);
-  const other = join(await mkdtemp(join(tmpdir(), 'faravan-linked-remote-')), 'other');
+  const other = join(await mkdtemp(join(tmpdir(), 'sparekin-linked-remote-')), 'other');
   t.after(() => rm(dirname(other), { recursive: true, force: true }));
   git(repo.dir, 'worktree', 'add', '-q', '--detach', other, repo.commit);
   await writeFile(join(other, 'later.txt'), 'later\n');
@@ -204,7 +204,7 @@ test('a linked worktree cannot move a symbolic remote HEAD during the result tra
 test('a local reftable setting is refused even when HEAD is detached', async t => {
   const { repo, device } = await scenario(t);
   git(repo.dir, 'switch', '-q', '--detach', repo.commit);
-  const wrapperDir = await mkdtemp(join(tmpdir(), 'faravan-fake-git-config-'));
+  const wrapperDir = await mkdtemp(join(tmpdir(), 'sparekin-fake-git-config-'));
   const wrapper = join(wrapperDir, 'git');
   const realGit = execFileSync(process.platform === 'win32' ? 'where.exe' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
   await writeFile(wrapper, `#!/usr/bin/env node
@@ -231,7 +231,7 @@ process.exit(result.status ?? 1);
 
 test('a global reftable setting does not refuse a files repository', async t => {
   const { repo, device } = await scenario(t);
-  const globalConfig = join(await mkdtemp(join(tmpdir(), 'faravan-global-config-')), 'config');
+  const globalConfig = join(await mkdtemp(join(tmpdir(), 'sparekin-global-config-')), 'config');
   t.after(() => rm(dirname(globalConfig), { recursive: true, force: true }));
   await writeFile(globalConfig, '[extensions]\n\trefStorage = reftable\n');
   const oldGlobal = process.env.GIT_CONFIG_GLOBAL;
@@ -416,7 +416,7 @@ test('a failed ref lock release is reported separately and still releases HEAD.l
   const expected = { version: 1, repo: repo.dir, head: preview.head, current_branch: preview.current_branch,
     current_ref: preview.current_ref, branch: preview.branch, job_digest: digest, circle: 'circle', base: preview.base,
     patch_hash: preview.patch_hash };
-  const wrapperDir = await mkdtemp(join(tmpdir(), 'faravan-failing-git-release-'));
+  const wrapperDir = await mkdtemp(join(tmpdir(), 'sparekin-failing-git-release-'));
   const wrapper = join(wrapperDir, 'git');
   const realGit = execFileSync(process.platform === 'win32' ? 'where.exe' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
   const refLock = join(repo.dir, '.git', 'refs', 'heads', 'main.lock');
@@ -458,7 +458,7 @@ test('a detached HEAD stays detached while the preview result branch is created'
 
 test('the final preview check holds the shared current ref against another worktree', { skip: process.platform === 'win32' }, async t => {
   const { repo, device } = await scenario(t);
-  const other = join(await mkdtemp(join(tmpdir(), 'faravan-linked-worktree-parent-')), 'other');
+  const other = join(await mkdtemp(join(tmpdir(), 'sparekin-linked-worktree-parent-')), 'other');
   t.after(() => rm(dirname(other), { recursive: true, force: true }));
   git(repo.dir, 'worktree', 'add', '-q', '--detach', other, repo.commit);
   await writeFile(join(other, 'later.txt'), 'other worktree\n');
@@ -531,7 +531,7 @@ test('a preview token is required and cannot be moved to another repository', as
   await assert.rejects(applyForApp({ digest, circle: 'circle', repo: repo.dir, dryRun: false, device }), { code: 'preview_required' });
   assert.equal((await applyForApp({ digest, circle: 'circle', repo: repo.dir, branch: 'different-name', dryRun: false,
     expect: { preview_token: preview.preview_token }, device })).status, 'changed');
-  const other = { dir: await mkdtemp(join(tmpdir(), 'faravan-destination-')) };
+  const other = { dir: await mkdtemp(join(tmpdir(), 'sparekin-destination-')) };
   t.after(() => rm(other.dir, { recursive: true, force: true }));
   execFileSync('git', ['clone', '-q', repo.dir, other.dir]);
   const otherBefore = refs(other.dir);
@@ -613,7 +613,7 @@ test('each refusal is its own state: repo missing, base missing, branch exists, 
   // the folder moved, is not a folder, is relative, or is not a repository
   assert.deepEqual(await refused(() => applyForApp({ digest, circle: 'circle', repo: join(repo.dir, 'gone'), dryRun: true, device })), ['repo_missing', 'job.apply-repo-missing']);
   assert.deepEqual(await refused(() => applyForApp({ digest, circle: 'circle', repo: 'relative/dir', dryRun: true, device })), ['repo_missing', 'job.apply-repo-missing']);
-  const plain = await mkdtemp(join(tmpdir(), 'faravan-plain-')); t.after(() => rm(plain, { recursive: true, force: true }));
+  const plain = await mkdtemp(join(tmpdir(), 'sparekin-plain-')); t.after(() => rm(plain, { recursive: true, force: true }));
   assert.deepEqual(await refused(() => applyForApp({ digest, circle: 'circle', repo: plain, dryRun: true, device })), ['not_a_repository', 'job.apply-repo-missing']);
   // the version the job started from is not in this repository
   const other = deviceFor(await patchFrom(repo, greeting), 'b'.repeat(40));
@@ -651,11 +651,11 @@ async function worktreeProcess(t, { mode, repo, patch, root }) {
     '#!' + process.execPath,
     "const fs = require('node:fs'), {spawnSync} = require('node:child_process');",
     'const args = process.argv.slice(2);',
-    "if (process.env.WORKTREE_MODE === 'switch' && args.includes('restore') && (!process.env.GIT_WORK_TREE === process.env.WORKTREE_REPO)) {",
+    "if (process.env.WORKTREE_MODE === 'switch' && args.includes('restore') && (!process.env.GIT_WORK_TREE || process.env.GIT_WORK_TREE === process.env.WORKTREE_REPO)) {",
     '  const switched = spawnSync(' + JSON.stringify(realGit) + ", ['switch','-q','-c','other'], {stdio:'inherit'});",
     '  if (switched.status !== 0) process.exit(switched.status ?? 1);',
     '}',
-    "if (process.env.WORKTREE_MODE === 'crash' && args.includes('restore') && (!process.env.GIT_WORK_TREE === process.env.WORKTREE_REPO)) {",
+    "if (process.env.WORKTREE_MODE === 'crash' && args.includes('restore') && (!process.env.GIT_WORK_TREE || process.env.GIT_WORK_TREE === process.env.WORKTREE_REPO)) {",
     "  const cut = args.findIndex(arg => arg === '--pathspec-from-file=-');",
     "  const first = args.slice(0, cut).concat('--', 'src/a.txt'); fs.readFileSync(0);",
     '  const result = spawnSync(' + JSON.stringify(realGit) + ", first, {stdio:'inherit'});",

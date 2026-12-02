@@ -33,7 +33,7 @@ function roster(circle) {
     members: (circle===activeA?activeAKeys:[1]).map(index=>({key_id:ids[index],public_key:pubs[index],joined_epoch:1})) }, keys[2]);
 }
 async function twoCircles(t, quotasB, options = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-circles-')), port = await freePort(), origin = 'http://127.0.0.1:' + port;
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-circles-')), port = await freePort(), origin = 'http://127.0.0.1:' + port;
   const A = randomUUID(), B = randomUUID(), circlesDir = join(dir, 'circles'); activeA=A;activeAKeys=options.membersA??[0];
   for (const [id, quotas] of [[A, undefined], [B, quotasB]]) {
     mkdirSync(join(circlesDir, id), { recursive: true });
@@ -58,7 +58,7 @@ async function twoCircles(t, quotasB, options = {}) {
   const signed=(circle,index,method,route,body,epoch=1)=>{
     const bytes=body===undefined?Buffer.alloc(0):Buffer.from(p.canonicalize(body));
     const contentType=method==='GET'?'':'application/json',key=method==='POST'?randomUUID():'';
-    const headers={'Faravan-Proof':p.buildRequestProof({circle,roster_epoch:epoch,method,
+    const headers={'Sparekin-Proof':p.buildRequestProof({circle,roster_epoch:epoch,method,
       target:origin+'/v1/circles/'+circle+route,body:bytes,content_type:contentType,artifact_media_type:'',idempotency_key:key,
       created:Math.floor(Date.now()/1000),nonce:randomBytes(24).toString('base64url')},keys[index])};
     if(contentType){headers['Content-Type']=contentType;headers['Content-Length']=String(bytes.length);}

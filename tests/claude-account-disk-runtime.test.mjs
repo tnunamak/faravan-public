@@ -23,7 +23,7 @@ test(`create ${outcome} settlement ${mutation==='none'?'inventories with the qua
  const first=join(f.home,'first'),second=join(f.home,'second');await mkdir(first);await mkdir(second);
  const binary=join(first,'sbx'),replacement=join(second,'sbx');
  await writeFile(binary,'qualified executable',{mode:0o700});await writeFile(replacement,'other executable',{mode:0o700});
- process.env.FARAVAN_SBX_BIN=mutation==='PATH'?'sbx':binary;
+ process.env.SPAREKIN_SBX_BIN=mutation==='PATH'?'sbx':binary;
  process.env.PATH=first+':'+oldPath;process.env[REMOVE_ARTIFACTS_ENV]='1';
  t.after(()=>{process.env.PATH=oldPath;if(oldRemoval===undefined)delete process.env[REMOVE_ARTIFACTS_ENV];else process.env[REMOVE_ARTIFACTS_ENV]=oldRemoval;fs.readFileSync=readSync;syncBuiltinESMExports();});
  const ledger=createDiskLedger({file:join(f.home,'disk-ledger.json')});f.backend.diskLedger=ledger;
@@ -32,7 +32,7 @@ test(`create ${outcome} settlement ${mutation==='none'?'inventories with the qua
  let invalidated=false,kitChanged=false;const inventory=[],inputs=[],bindings=[],run=f.backend.runSbx;
  fs.readFileSync=(file,...rest)=>kitChanged&&String(file).endsWith('/kits/wf-claude-account/spec.yaml')?Buffer.from('changed kit'):readSync(file,...rest);syncBuiltinESMExports();
  const functions=runInNewContext(transportPrelude(source)+helper+'\n({runSbx})',{...transportGlobals,
-  needsSbxDaemon:()=>true,ensureSbxDaemon:async()=>{},sbxBin:()=>process.env.FARAVAN_SBX_BIN,sbxChildEnv,recordDaemonLaunch(){},SbxDaemonVerificationError:class extends Error{},
+  needsSbxDaemon:()=>true,ensureSbxDaemon:async()=>{},sbxBin:()=>process.env.SPAREKIN_SBX_BIN,sbxChildEnv,recordDaemonLaunch(){},SbxDaemonVerificationError:class extends Error{},
   execFile(executable,args){
    if(args[0]==='template')inventory.push(executable);
    let resolve,reject;const result=new Promise((a,b)=>{resolve=a;reject=b;});
@@ -53,7 +53,7 @@ test(`create ${outcome} settlement ${mutation==='none'?'inventories with the qua
  assert.equal(ledger.activeLeases().filter(row=>row.item.startsWith('sandbox:')).length,1);
  inventory.length=0;bindings.length=0;
  if(mutation==='binary')await writeFile(binary,'changed contents at the same path');
- if(mutation==='path')process.env.FARAVAN_SBX_BIN=replacement;
+ if(mutation==='path')process.env.SPAREKIN_SBX_BIN=replacement;
  if(mutation==='PATH')process.env.PATH=second+':'+oldPath;
  if(mutation==='kit')kitChanged=true;
  if(mutation==='disabled')f.registry.setEnabled(account.record.accountId,false);
@@ -75,7 +75,7 @@ test(`create ${outcome} settlement ${mutation==='none'?'inventories with the qua
 for(const drift of [false,true])test(`disk adapter inherits the job runtime${drift?' and refuses drift before inventory':''}`,async t=>{
  const f=await accountBackend(t,{tokens:[token()]}),[account]=f.accounts;
  const binary=join(f.home,'context-sbx');await writeFile(binary,'qualified executable',{mode:0o700});
- process.env.FARAVAN_SBX_BIN=binary;await f.ready(account.record);
+ process.env.SPAREKIN_SBX_BIN=binary;await f.ready(account.record);
  const handle=await f.backend.prepare(f.job,{accountKey:account.key}),original=f.backend.runSbx,adapters=f.backend.diskSweepAdapters(),inventory=[];
  f.backend.runSbx=async(args,options)=>{
   if(args.at(-1)==='disk-context'){

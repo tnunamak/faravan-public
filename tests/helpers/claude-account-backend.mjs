@@ -13,10 +13,10 @@ export async function accountBackend(t,{tokens=[]}={}){
  const {createAccountRegistry}=await import('../../lib/v1/lending-accounts.mjs');
  const {createSbxPolicy,sbxRunner}=await import('./sbx-policy-model.mjs');
  const {seedSandboxOwner}=await import('./sandbox-owner.mjs');
- const home=await fixture(t),oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.FARAVAN_SCRATCH_ROOT,oldBin=process.env.FARAVAN_SBX_BIN;
- process.env.FARAVAN_SBX_BIN=process.execPath;
- process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;seedSandboxOwner();
- t.after(()=>{if(oldBin===undefined)delete process.env.FARAVAN_SBX_BIN;else process.env.FARAVAN_SBX_BIN=oldBin;if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=oldRoot;});
+ const home=await fixture(t),oldHome=process.env.FARAVAN_SBX_HOME,oldRoot=process.env.SPAREKIN_SCRATCH_ROOT,oldBin=process.env.SPAREKIN_SBX_BIN;
+ process.env.SPAREKIN_SBX_BIN=process.execPath;
+ process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;seedSandboxOwner();
+ t.after(()=>{if(oldBin===undefined)delete process.env.SPAREKIN_SBX_BIN;else process.env.SPAREKIN_SBX_BIN=oldBin;if(oldHome===undefined)delete process.env.FARAVAN_SBX_HOME;else process.env.FARAVAN_SBX_HOME=oldHome;if(oldRoot===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=oldRoot;});
  const registry=createAccountRegistry({file:join(home,'v1','lending-accounts.json')}),accounts=[];
  for(const token of tokens){
    const a=registry.setEnabled(registry.add({provider:'claude',label:'Example',origin:{kind:'subscription-token'}}).id,true),record=await publishClaudeAccount(home,a.id,{kind:'subscription-token',token});

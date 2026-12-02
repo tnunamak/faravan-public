@@ -193,7 +193,7 @@ test('runner emits a failed receipt with no native passes when invoked on Linux'
   const broken = spawnSync(shell, args, {encoding:'utf8', timeout:20000});
   assert.equal(broken.status, 1, broken.stderr + broken.stdout);
   assert.match(broken.stderr, /JSON|ConvertFrom-Json/);
-  writeFileSync(candidate, JSON.stringify({packageName:'Faravan.Faravan', build, upgrade:{...build, version:'0.1.1.0'}}));
+  writeFileSync(candidate, JSON.stringify({packageName:'Sparekin.Sparekin', build, upgrade:{...build, version:'0.1.1.0'}}));
   const result = spawnSync(shell, args, {encoding:'utf8', timeout:20000});
   assert.equal(result.status, 1, result.stderr + result.stdout);
   assert.doesNotMatch(result.stderr, /Cannot open exclusive receipt lock/);

@@ -2,8 +2,8 @@
 Type=Application
 Name=Faravan
 Comment=Open Faravan
-Exec=faravan
-Icon=faravan
+Exec=sparekin
+Icon=sparekin
 Terminal=false
 Categories=Utility;Network;
-StartupWMClass=faravan
+StartupWMClass=sparekin

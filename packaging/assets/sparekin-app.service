@@ -5,11 +5,11 @@ After=network-online.target
 
 [Service]
 Type=simple
-Environment=PATH=/usr/lib/faravan/bin:/usr/lib/faravan/runtime/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=/usr/lib/sparekin/bin:/usr/lib/sparekin/runtime/bin:/usr/local/bin:/usr/bin:/bin
 UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS
-Environment=FARAVAN_NO_BROWSER=1
-Environment=FARAVAN_RESIDENT_AUTOSTART=1
-ExecStart=/usr/bin/faravan app
+Environment=SPAREKIN_NO_BROWSER=1
+Environment=SPAREKIN_RESIDENT_AUTOSTART=1
+ExecStart=/usr/bin/sparekin app
 Restart=on-failure
 RestartSec=3
 

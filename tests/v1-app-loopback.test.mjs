@@ -24,7 +24,7 @@ test('every owner response refuses framing: shell, static asset and API answers'
   const f = await appFixture(t);
   const {app} = await f.start('framing');
   for (const path of ['/', '/app.mjs', '/api/status']) {
-    const response = await boundedFetch(app.origin + path, {headers: {'x-faravan-session-token': app.token}});
+    const response = await boundedFetch(app.origin + path, {headers: {'x-sparekin-session-token': app.token}});
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get('x-frame-options'), 'DENY', path);
     const csp = response.headers.get('content-security-policy') ?? '';
@@ -47,7 +47,7 @@ test('app.url issues a fresh single-use handoff each time it is read, and the ha
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), '/');
   assert.equal(response.headers.get('location').includes('#'), false, 'no fragment, so the browser keeps the caller hash');
-  assert.match(response.headers.get('set-cookie') ?? '', /^faravan_local_session_[0-9a-f]+=/);
+  assert.match(response.headers.get('set-cookie') ?? '', /^sparekin_local_session_[0-9a-f]+=/);
   await response.text();
   const replay = await boundedFetch(first, {redirect: 'manual'});
   assert.equal(replay.status, 401, 'a handoff code works once');
@@ -91,7 +91,7 @@ test('two parallel redeems of one handoff code: exactly one 302 and one 401, and
 test('handoff expiry uses a monotonic clock, so a wall-clock jump forward does not expire a live code', async t => {
   const {createLocalHandoff} = await import('../lib/v1/loopback-security.mjs');
   const {openSessionStore} = await import('../lib/v1/browser-sessions.mjs');
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-monotonic-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-monotonic-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const sessions = await openSessionStore(join(dir, 'sessions.json'));
   const realNow = Date.now();

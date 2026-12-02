@@ -169,9 +169,9 @@ test('H: the journal counts the rows that still need a guard',T,async t=>{
 test('H2: retained row count never closes unrelated admission',T,async t=>{
   const {fileSbx,receiptBackend,receiptJob}=await import('./helpers/sandbox-receipt-fixture.mjs');
   const {GUARD_CAP,cleanupBacklogHold}=await import('../lib/sandbox-remediation.mjs');
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wf-guard-cap-')),previous=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT);
-  t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previous;fs.rmSync(root,{recursive:true,force:true});});
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wf-guard-cap-')),previous=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT);
+  t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previous;fs.rmSync(root,{recursive:true,force:true});});
   const armed=new Set(),deadlines={register:async row=>{armed.add(row._cleanupId);return {kind:'guard',pid:12345,start:'boot:100',binary:'/fake/sbx'};},
     active:async row=>armed.has(row._cleanupId),activeSync:row=>armed.has(row._cleanupId)};
   const backend=receiptBackend(root,fileSbx(root),{sandboxDeadlines:deadlines});
@@ -188,9 +188,9 @@ test('H2: retained row count never closes unrelated admission',T,async t=>{
 
 test('G3: after the app removes the name, the guard that reads the real record keeps its duty without a proof and signals no one',T,async t=>{
   const {fileSbx,receiptBackend,receiptJob}=await import('./helpers/sandbox-receipt-fixture.mjs');
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wf-guard-end-')),previous=process.env.FARAVAN_SCRATCH_ROOT;
-  process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT);
-  t.after(()=>{if(previous===undefined)delete process.env.FARAVAN_SCRATCH_ROOT;else process.env.FARAVAN_SCRATCH_ROOT=previous;fs.rmSync(root,{recursive:true,force:true});});
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wf-guard-end-')),previous=process.env.SPAREKIN_SCRATCH_ROOT;
+  process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT);
+  t.after(()=>{if(previous===undefined)delete process.env.SPAREKIN_SCRATCH_ROOT;else process.env.SPAREKIN_SCRATCH_ROOT=previous;fs.rmSync(root,{recursive:true,force:true});});
   const armed=new Set(),deadlines={register:async row=>{armed.add(row._cleanupId);return {kind:'guard',pid:12345,start:'boot:100',binary:'/fake/sbx'};},
     active:async row=>armed.has(row._cleanupId),activeSync:row=>armed.has(row._cleanupId)};
   const backend=receiptBackend(root,fileSbx(root),{sandboxDeadlines:deadlines});

@@ -73,7 +73,7 @@ for(const state of ['pending','refused'])test('saved cancellation renews only af
  await writeFile(join(home,'v1/state.json'),JSON.stringify({version:1,activeCircle:circle,circles:[{id:circle,origin:f.origin,pinnedRootFingerprint:vectors.keys[2].fingerprint,name:'Test',rosterMembershipVerified:true}]}));
  await writeFile(join(home,'v1/circles',circle,'roster.json'),JSON.stringify({current:roster,history:[],highestAcceptedEpoch:roster.payload.epoch,highestAcceptedDigest:p.digest(roster.payload)}));
  const device=await openDevice({home,origin:null,ensureDefault:false,clock:()=>Math.floor(f.clock.now()/1000)}),store=device.intentStore(circle);
- const payload={schema:'faravan.cancellation.v1',circle,author:device.keyId,job_digest:f.jobDigest,roster_epoch:roster.payload.epoch,created_at:new Date(f.clock.now()).toISOString().replace('.000Z','Z'),reason:'cancelled'};
+ const payload={schema:'sparekin.cancellation.v1',circle,author:device.keyId,job_digest:f.jobDigest,roster_epoch:roster.payload.epoch,created_at:new Date(f.clock.now()).toISOString().replace('.000Z','Z'),reason:'cancelled'};
  await store.set('cancel:'+f.jobDigest,{kind:'cancel',state,lastError:state==='refused'?'roster_stale':undefined,payload,operationKey:'old-cancel-key'});
  const next=p.signEnvelope('roster',{...roster.payload,epoch:roster.payload.epoch+1},p.privateKeyFromSeed(Buffer.from(vectors.keys[2].seed_hex,'hex')));
  await f.owner.publishRoster(next);

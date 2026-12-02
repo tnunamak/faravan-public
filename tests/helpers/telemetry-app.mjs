@@ -16,7 +16,7 @@ export async function telemetryApp(t, {level = 'on', region = 'US', fixture = {}
   const f = await appFixture(t, fixture);
   const transport = captureTransport();
   const clock = offsetClock();
-  const {app} = await f.start('owner', {version: RELEASE, env: {...process.env, FARAVAN_NO_TELEMETRY: '0', DO_NOT_TRACK: '0'}, telemetryTransport: transport, clock: {now: clock.now},
+  const {app} = await f.start('owner', {version: RELEASE, env: {...process.env, FARAVAN_NO_TELEMETRY: '0', SPAREKIN_NO_TELEMETRY: '0', DO_NOT_TRACK: '0'}, telemetryTransport: transport, clock: {now: clock.now},
     telemetryOptions: {remoteFactory:catalogRemoteFactory,tripwire: async () => null, random: () => 0}, ...extra});
   if (level) app.telemetry.choose({level,region});
   const tel = app.telemetry;

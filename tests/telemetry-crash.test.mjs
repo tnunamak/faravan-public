@@ -51,9 +51,9 @@ test('the crash file names the kind, the error class and shipped frames only: no
 });
 
 test('frames map to shipped files and keep a line number; everything else is dropped', () => {
-  const error = {stack: ['Error: x with /home/alice/secret', '    at run (file:///usr/lib/faravan/lib/v1/app.mjs:1203:9)', '    at /home/alice/work/x.js:4:1', '    at async Object.<anonymous> (/opt/faravan/bin/faravan:88:3)',
+  const error = {stack: ['Error: x with /home/alice/secret', '    at run (file:///usr/lib/sparekin/lib/v1/app.mjs:1203:9)', '    at /home/alice/work/x.js:4:1', '    at async Object.<anonymous> (/opt/sparekin/bin/sparekin:88:3)',
     '    at node:internal/process:1:1'].join('\n')};
-  assert.deepEqual(framesOf(error), [{file: 'lib/v1/app.mjs', line: 1203}, {file: 'bin/faravan', line: 88}]);
+  assert.deepEqual(framesOf(error), [{file: 'lib/v1/app.mjs', line: 1203}, {file: 'bin/sparekin', line: 88}]);
   assert.deepEqual(framesOf({stack: undefined}), []);
   assert.equal(framesOf({stack: Array.from({length: 40}, () => '    at f (/x/lib/v1/app.mjs:1:1)').join('\n')}).length, 16);
 });
@@ -61,7 +61,7 @@ test('frames map to shipped files and keep a line number; everything else is dro
 test('no file is written when telemetry is off, a switch is set, the policy is corrupt, or the inbox is full', () => {
   const dir = scratch();
   const crash = options => writeCrashFile({dir, env: {}, kind: 'panic', error: new Error('x'), ...options});
-  assert.equal(crash({env: {FARAVAN_NO_TELEMETRY: '1'}}), false);
+  assert.equal(crash({env: {SPAREKIN_NO_TELEMETRY: '1'}}), false);
   assert.equal(crash({env: {DO_NOT_TRACK: '1'}}), false);
   writeFileSync(join(dir, 'policy.json'), JSON.stringify({version: 1, level: 'off', region: null, noticeShownAt: 1, decidedAt: 1, generation: 4}));
   assert.equal(crash(), false, 'level off');

@@ -15,7 +15,7 @@ const GIT_ENV = {...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSY
   GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t'};
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], {env: GIT_ENV, encoding: 'utf8'});
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const scratch = async t => { const d = await mkdtemp(join(tmpdir(), 'faravan-source-test-')); t.after(() => rm(d, {recursive: true, force: true})); return d; };
+const scratch = async t => { const d = await mkdtemp(join(tmpdir(), 'sparekin-source-test-')); t.after(() => rm(d, {recursive: true, force: true})); return d; };
 const home = async t => { const d = await scratch(t); await mkdir(join(d, 'v1'), {mode: 0o700}); return d; };
 const leftovers = async h => (await readdir(join(h, 'v1'))).filter(n => n.startsWith('chatgpt-source'));
 
@@ -40,7 +40,7 @@ async function makeRepo(t, files = {'README.md': 'hello\n', 'src/a.js': 'export 
 // What the executor would package: the canonical filtered source archive.
 async function executionTree(repoPath) {
   const tar = execFileSync('git', ['-C', repoPath, 'archive', '--format=tar', 'HEAD'], {env: GIT_ENV, maxBuffer: 64 * 1024 * 1024});
-  const out = await mkdtemp(join(tmpdir(), 'faravan-exec-'));
+  const out = await mkdtemp(join(tmpdir(), 'sparekin-exec-'));
   await extractArchive(filterSourceArchive(tar).buffer, out, {preserveExecutable: true, allowGit: false});
   const tree = {};
   const walk = async (rel) => {

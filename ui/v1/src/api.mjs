@@ -23,7 +23,7 @@ const retryAfterMs=value=>{
 };
 export function createApi(token, fetcher = fetch, {readTimeout=30000,readRetryDelay=300,rateRetryBase=500} = {}) {
   // A missing token sends no session header at all; the cookie carries the session.
-  const headers={...(token?{'x-faravan-session-token':token}:{}),'faravan-surface':'ui'};
+  const headers={...(token?{'x-faravan-session-token':token,'x-sparekin-session-token':token}:{}),'faravan-surface':'ui'};
   const typedFailure=error=>{
     if(error?.name==='AbortError'||error?.problem)return error;
     const problem=normalizeProblem(error);

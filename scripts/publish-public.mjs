@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {EXCLUDED, exportPublicTree} from './public-tree.mjs';
+import {assertPublicWire} from './check-public-wire.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], {maxBuffer:256 * 1024 * 1024});
@@ -177,7 +178,7 @@ function stageExport(publicClone, output, audit, files, scan) {
 }
 
 export function publishPublic({commit, publicClone, dest, author, scanner, denyFile, sourceRepo = ROOT, push = false,
-  scratchRoot = join(homedir(), 'code/faravan/.worktrees')}) {
+  scratchRoot = join(homedir(), 'code/federation/.worktrees')}) {
   if (!/^[a-f0-9]{40}$/.test(commit ?? '')) throw new Error('source must be a full trunk commit SHA');
   sourceRepo = resolve(sourceRepo); publicClone = resolve(publicClone);
   if (gitText(publicClone, 'rev-parse', '--show-toplevel') !== publicClone) throw new Error('public clone must be a repository root');
@@ -208,12 +209,6 @@ export function publishPublic({commit, publicClone, dest, author, scanner, denyF
       trailers.filter(line=>line.startsWith('Public-Tree:')).join('') === 'Public-Tree: '+heldTree;
     if (!retry) throw new Error('reset the clone to the destination main tip');
   }
-  const commitArgs = ['-c', `user.name=${name}`, '-c', `user.email=${email}`, '-c', 'commit.gpgsign=false',
-    'commit', '--no-verify', '--allow-empty', `--author=${name} <${email}>`, '-m'];
-  const makeCommit = (root, message) => execFileSync('git', ['-C', root, ...commitArgs, message], {
-    env:{...process.env, GIT_AUTHOR_NAME:name, GIT_AUTHOR_EMAIL:email, GIT_COMMITTER_NAME:name, GIT_COMMITTER_EMAIL:email},
-    maxBuffer:256 * 1024 * 1024,
-  });
   mkdirSync(scratchRoot, {recursive:true});
   const scratch = mkdtempSync(join(scratchRoot, 'publish-public-'));
   const audit = mkdtempSync(join(dirname(publicClone), 'public-export-'));
@@ -221,29 +216,18 @@ export function publishPublic({commit, publicClone, dest, author, scanner, denyF
   let added = false;
   try {
     git(sourceRepo, 'worktree', 'add', '--detach', scratch, commit); added = true;
-    // The codemod imports the project's parser and regenerates signed test fixtures.
-    if (existsSync(join(scratch, 'package-lock.json'))) {
-      const install = spawnSync('npm', ['ci'], {cwd:scratch, encoding:'utf8', maxBuffer:256 * 1024 * 1024});
-      writeFileSync(join(audit, 'npm-ci.log'), `${install.stdout ?? ''}${install.stderr ?? ''}`);
-      if (install.error || install.status !== 0) throw new Error(`source npm ci failed; see ${audit}/npm-ci.log`, {cause:install.error});
-    }
-    for (const flag of ['--apply', '--check']) {
-      const result = spawnSync(process.execPath, ['scripts/rename/faravan-codemod.mjs', flag],
-        {cwd:scratch, encoding:'utf8', maxBuffer:256 * 1024 * 1024});
-      writeFileSync(join(audit, `rename-${flag.slice(2)}.log`), `${result.stdout ?? ''}${result.stderr ?? ''}`);
-      if (result.error || result.status !== 0) throw new Error(`rename ${flag} failed; see ${audit}/rename-${flag.slice(2)}.log`, {cause:result.error});
-    }
-    git(scratch, 'add', '-A');
-    makeCommit(scratch, `Rename source for public export ${commit.slice(0, 12)}`);
-    const {commit:renamedCommit, rows, files} = exportPublicTree(scratch, output);
+    // Export the accepted commit unchanged. A product rename is a source change, never packaging.
+    const {rows,files} = exportPublicTree(scratch,output);
+    const wireIntegrity = assertPublicWire(sourceRepo,commit,output);
     const exported = new Set(files.map(row => row.path));
-    writeFileSync(manifest, JSON.stringify({sourceCommit:commit, renamedCommit,
+    writeFileSync(manifest, JSON.stringify({sourceCommit:commit, wireIntegrity,
       excluded:rows.filter(row => !exported.has(row.path)).map(({path}) => ({path,
         reason:EXCLUDED.find(prefix => path.startsWith(prefix)) ?? 'not in ALLOWLIST'})),
       exported:files.map(({path}) => ({path,
         sha256:createHash('sha256').update(git(scratch, 'show', `HEAD:${path}`)).digest('hex')})),
     }, null, 2) + '\n');
     const {tree,scanned} = stageExport(publicClone,output,audit,files,()=>{
+      assertPublicWire(sourceRepo,commit,output);
       if (deny) denyScan({output, files, deny});
       return scanTree({scanner,scratch,output,audit,push});
     });
@@ -272,7 +256,7 @@ export function publishPublic({commit, publicClone, dest, author, scanner, denyF
         git(publicClone,'push','--no-follow-tags','--recurse-submodules=no','--',dest,publicCommit+':refs/heads/main');
       }
     }
-    return {publicCommit,sourceCommit:commit,renamedCommit,fileCount:files.length,output,manifest,audit,
+    return {publicCommit,sourceCommit:commit,wireIntegrity,fileCount:files.length,output,manifest,audit,
       tree,scanned,denyChecked:Boolean(deny),unchanged,pushed:push && (!unchanged || retry)};
   } finally {
     if (added) git(sourceRepo, 'worktree', 'remove', '--force', scratch);

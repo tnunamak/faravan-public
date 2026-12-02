@@ -16,7 +16,7 @@ test('R3: a surviving gh login writer fences preparation after its parent crashe
   const marker = join(home, 'writer-pid');
   const gh = await executable('gh', `if [ "$2" = login ]; then echo 'one-time code: TEST-1234'; echo 'https://github.com/login/device'; printf '%s' "$$" > '${marker}'; trap '' TERM; while :; do sleep 1; done; else printf synthetic; fi`);
   const parentFile = join(home, 'parent.mjs');
-  await writeFile(parentFile, `import {startGitHubAuthFlow} from ${JSON.stringify(new URL('../lib/github-auth.mjs', import.meta.url).href)};\nconst flow=await startGitHubAuthFlow({ghBin:${JSON.stringify(gh)},faravanHome:${JSON.stringify(home)}}); await flow.waitForCompletion();\n`);
+  await writeFile(parentFile, `import {startGitHubAuthFlow} from ${JSON.stringify(new URL('../lib/github-auth.mjs', import.meta.url).href)};\nconst flow=await startGitHubAuthFlow({ghBin:${JSON.stringify(gh)},federationHome:${JSON.stringify(home)}}); await flow.waitForCompletion();\n`);
   const parent = spawn(process.execPath, [parentFile], {stdio:'ignore'});
   let writerPid;
   t.after(() => { try { parent.kill('SIGKILL'); } catch {} if(writerPid) try { process.kill(writerPid,'SIGKILL'); } catch {} });
@@ -38,21 +38,21 @@ echo 'First copy your one-time code: TEST-1234'
 echo 'https://github.com/login/device'
 else printf synthetic; fi`);
   const sbx = await executable('sbx', `printf ran > '${ran}'`);
-  const previous = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = sbx;
+  const previous = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = sbx;
   try {
-    const flow = await startGitHubAuthFlow({ghBin:gh,faravanHome:home});
+    const flow = await startGitHubAuthFlow({ghBin:gh,federationHome:home});
     assert.deepEqual(await flow.waitForCompletion(), { status: 'complete', detail: 'GitHub task access is ready.' });
     assert.ok(await currentGitHubGeneration(home), 'the generation is published');
     // The gh login receipt is isolated to its own source, so a generation-aware preparation is not fenced by it.
     await withCredentialPreparation(home,async()=>{},{isolatedSources:true});
     const other = await mkdtemp(join(tmpdir(), 'wf-github-auth-cancel-'));
-    const cancelled = await startGitHubAuthFlow({ghBin:gh,faravanHome:other});
+    const cancelled = await startGitHubAuthFlow({ghBin:gh,federationHome:other});
     cancelled.cancel();
     assert.equal((await cancelled.waitForCompletion()).status, 'failed');
     assert.equal(await currentGitHubGeneration(other), null, 'a cancelled sign-in publishes nothing');
     assert.equal(await access(ran).then(()=>true,()=>false), false, 'sign-in never runs sbx');
-  } finally { if (previous === undefined) delete process.env.FARAVAN_SBX_BIN; else process.env.FARAVAN_SBX_BIN = previous; }
+  } finally { if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN; else process.env.SPAREKIN_SBX_BIN = previous; }
 });
 
 async function executable(name, body) {
@@ -65,7 +65,7 @@ async function executable(name, body) {
 
 test('GitHub device flow exposes the real UI shape and keeps its token in a private generation, not the sbx store', async () => {
   const record = join(await mkdtemp(join(tmpdir(), 'wf-github-auth-record-')), 'store-input');
-  const faravanHome = await mkdtemp(join(tmpdir(), 'wf-github-auth-home-'));
+  const federationHome = await mkdtemp(join(tmpdir(), 'wf-github-auth-home-'));
   const gh = await executable('gh', `
 if [ "$1" = auth ] && [ "$2" = login ]; then
   echo 'First copy your one-time code: TEST-1234'
@@ -76,23 +76,23 @@ if [ "$1" = auth ] && [ "$2" = token ]; then printf 'secret-token'; exit 0; fi
 exit 1
 `);
   const sbx = await executable('sbx', `printf '%s' "$HOME" > '${record}.home'\ncat > '${record}'`);
-  const previous = process.env.FARAVAN_SBX_BIN;
-  process.env.FARAVAN_SBX_BIN = sbx;
+  const previous = process.env.SPAREKIN_SBX_BIN;
+  process.env.SPAREKIN_SBX_BIN = sbx;
   try {
-    const flow = await startGitHubAuthFlow({ ghBin: gh, env: { PATH: process.env.PATH, HOME: '/personal-gh-must-not-be-used' }, faravanHome });
+    const flow = await startGitHubAuthFlow({ ghBin: gh, env: { PATH: process.env.PATH, HOME: '/personal-gh-must-not-be-used' }, federationHome });
     assert.equal(flow.url, 'https://github.com/login/device');
     assert.equal(flow.code, 'TEST-1234');
     assert.deepEqual(await flow.waitForCompletion(), { status: 'complete', detail: 'GitHub task access is ready.' });
-  } finally { if (previous === undefined) delete process.env.FARAVAN_SBX_BIN; else process.env.FARAVAN_SBX_BIN = previous; }
+  } finally { if (previous === undefined) delete process.env.SPAREKIN_SBX_BIN; else process.env.SPAREKIN_SBX_BIN = previous; }
   assert.equal(await access(record).then(()=>true,()=>false), false, 'no global sbx secret is written at sign-in');
-  const generation = await currentGitHubGeneration(faravanHome);
+  const generation = await currentGitHubGeneration(federationHome);
   assert.equal(generation.digest, createHash('sha256').update('secret-token').digest('hex'));
-  assert.equal(generation.directory.startsWith(faravanHome), true, 'the copy stays in the Faravan identity');
+  assert.equal(generation.directory.startsWith(federationHome), true, 'the copy stays in the Faravan identity');
 });
 
 test('cancelling GitHub device login removes its isolated insecure config', async () => {
   const record = join(await mkdtemp(join(tmpdir(), 'wf-github-auth-record-')), 'config-dir');
-  const faravanHome = await mkdtemp(join(tmpdir(), 'wf-github-auth-home-'));
+  const federationHome = await mkdtemp(join(tmpdir(), 'wf-github-auth-home-'));
   const gh = await executable('gh', `
 if [ "$1" = auth ] && [ "$2" = login ]; then
   mkdir -p "$GH_CONFIG_DIR"
@@ -105,7 +105,7 @@ if [ "$1" = auth ] && [ "$2" = login ]; then
 fi
 exit 1
 `);
-  const flow = await startGitHubAuthFlow({ ghBin: gh, env: { PATH: process.env.PATH, HOME: '/personal-gh-must-not-be-used' }, faravanHome });
+  const flow = await startGitHubAuthFlow({ ghBin: gh, env: { PATH: process.env.PATH, HOME: '/personal-gh-must-not-be-used' }, federationHome });
   const configDir = await readFile(record, 'utf8');
   await access(configDir);
   flow.cancel();
@@ -123,11 +123,11 @@ test('GitHub sign-in waits for a running sandbox lease and starts nothing while 
   const lease = join(home, 'scratch-journal', 'borrowed-sandbox.json');
   await writeFile(lease, '{}');
   t.after(() => rm(home, { recursive: true, force: true }));
-  await assert.rejects(startGitHubAuthFlow({ ghBin: gh, sbxBin: sbx, faravanHome: home, leaseWaitMs: 150 }),
+  await assert.rejects(startGitHubAuthFlow({ ghBin: gh, sbxBin: sbx, federationHome: home, leaseWaitMs: 150 }),
     { code: 'credential_scope_unenforceable', condition: 'other_sandbox_lease' });
   assert.equal(await access(started).then(() => true, () => false), false, 'gh never ran');
   // Once the sandbox ends, a waiting sign-in proceeds.
-  const waiting = startGitHubAuthFlow({ ghBin: gh, sbxBin: sbx, faravanHome: home, leaseWaitMs: 5000 });
+  const waiting = startGitHubAuthFlow({ ghBin: gh, sbxBin: sbx, federationHome: home, leaseWaitMs: 5000 });
   await new Promise(resolve => setTimeout(resolve, 100));
   assert.equal(await access(started).then(() => true, () => false), false, 'gh still waiting for the lease');
   await rm(lease);

@@ -10,13 +10,14 @@ import {join} from 'node:path';
 import {createSandboxCleanupJournal} from '../lib/sandbox-cleanup-journal.mjs';
 import {acquireProcessLockSync} from '../lib/v1/lock.mjs';
 
-test('R2 a reaper returns its journal record and scope locks once and preserves a replacement owner',()=>{
+test('R2 a reaper returns each acquired lock once and preserves a replacement owner',()=>{
   const root=mkdtempSync(join(tmpdir(),'r2-journal-release-'));
   const lock=new URL('../lib/v1/lock.mjs',import.meta.url).href;
   const journal=new URL('../lib/sandbox-cleanup-journal.mjs',import.meta.url).href;
   const source=`
     import fs from 'node:fs';
-    import {join,sep} from 'node:path';
+    import {join} from 'node:path';
+    import {legacySandboxNameFor as sandboxNameFor} from ${JSON.stringify(new URL('../lib/sandbox-name.mjs',import.meta.url).href)};
     import {registerHooks} from 'node:module';
     globalThis.releaseCalls=[];
     registerHooks({load(url,context,next){
@@ -25,7 +26,6 @@ test('R2 a reaper returns its journal record and scope locks once and preserves 
       return {...loaded,source:String(loaded.source).replace('export function acquireProcessLockSync(','function acquireProcessLockSync(')+
         '\\nexport function countedAcquire(...args){const release=acquireProcessLockSync(...args);return()=>{globalThis.releaseCalls.push(args[0]);return release();};} export {countedAcquire as acquireProcessLockSync};'};
     }});
-    const {legacySandboxNameFor:sandboxNameFor}=await import(${JSON.stringify(new URL('../lib/sandbox-name.mjs',import.meta.url).href)});
     const {createSandboxCleanupJournal}=await import(${JSON.stringify(journal)});
     const {acquireProcessLockSync}=await import(${JSON.stringify(lock)});
     const root=process.argv[1],directory=join(root,'journal'),job_id='r2-releases';
@@ -44,7 +44,7 @@ test('R2 a reaper returns its journal record and scope locks once and preserves 
     await reaper.reap();
     let protectedOwner=false;
     try{acquireProcessLockSync(join(directory,sandbox_id+'.scope'));}catch(error){protectedOwner=error.code==='lock_busy';}
-    const releases=globalThis.releaseCalls.filter(file=>file.startsWith(directory+sep)).length;
+    const releases=globalThis.releaseCalls.length;
     replacement();
     console.log(JSON.stringify({releases,protectedOwner,scratchGone:!fs.existsSync(handle.scratch_dir),state:reaper.status().state}));
   `;

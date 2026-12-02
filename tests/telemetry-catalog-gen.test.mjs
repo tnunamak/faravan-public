@@ -110,10 +110,10 @@ test('error_type is exactly the failure codes, the problem codes and unknown', (
   assert.equal(members.size, new Set([...owners.failure_code, ...owners.problem_code, 'unknown']).size);
 });
 
-test('crash frames name only shipped files: bin/faravan* and lib/**/*.mjs', () => {
+test('crash frames name only shipped files: bin/sparekin* and lib/**/*.mjs', () => {
   const files = shippedFiles();
-  assert.ok(files.includes('bin/faravan') && files.includes('lib/v1/app.mjs') && files.includes('lib/v1/telemetry/catalog.mjs'));
-  assert.ok(files.every(file => /^(bin\/faravan[\w-]*|lib\/.+\.mjs)$/.test(file)), 'only entry points and runtime modules');
+  assert.ok(files.includes('bin/sparekin') && files.includes('lib/v1/app.mjs') && files.includes('lib/v1/telemetry/catalog.mjs'));
+  assert.ok(files.every(file => /^(bin\/sparekin[\w-]*|lib\/.+\.mjs)$/.test(file)), 'only entry points and runtime modules');
   assert.ok(!files.some(file => file.startsWith('tests/') || file.includes('node_modules')));
   assert.deepEqual(CATALOG.enums.shipped_file.filter(member => member.until === undefined).map(member => member.value), files.slice().sort());
 });
@@ -121,7 +121,7 @@ test('crash frames name only shipped files: bin/faravan* and lib/**/*.mjs', () =
 test('names carry no brand and no entry is declared twice', () => {
   const names = ENTRIES.map(entry => entry.name);
   assert.equal(new Set(names).size, names.length);
-  assert.ok(!names.some(name => /faravan|faravan/i.test(name)));
+  assert.ok(!names.some(name => /sparekin|federation/i.test(name)));
 });
 
 test('every declared enum and bucket set is used by an entry', () => {

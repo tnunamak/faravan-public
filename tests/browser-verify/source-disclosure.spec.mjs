@@ -6,10 +6,10 @@ import {execFileSync} from 'node:child_process';
 import {startHarness} from './lib.mjs';
 
 let harness,project;
-const shotDir=process.env.FARAVAN_SOURCE_SHOTS || join('test-artifacts','browser-verify','source-disclosure');
+const shotDir=process.env.SPAREKIN_SOURCE_SHOTS || join('test-artifacts','browser-verify','source-disclosure');
 test.beforeAll(async()=>{
   const scratch=join(homedir(),'.tmp');await mkdir(scratch,{recursive:true});
-  project=await mkdtemp(join(scratch,'faravan-secrets-browser-'));
+  project=await mkdtemp(join(scratch,'sparekin-secrets-browser-'));
   const git=(...args)=>execFileSync('git',['-C',project,...args],{stdio:'pipe'});
   git('init','-q','-b','main');
   for(const [path,text] of [['main.js','export const fixture=1;'],['.env','DUMMY_ONLY=inert-browser-fixture'],['.env.example','DUMMY_ONLY=replace-me'],['dist/source.js','export const committed=1;']]) {

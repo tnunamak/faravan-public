@@ -74,6 +74,6 @@ test('palette: a setting is one search away and deep-links to its field', () => 
 });
 
 test('updates: the latest update event is handed to the panel', () => {
-  const text = renderedText(page('updates', {devices: {name: 'sandpiper'}, updateStatus: {owner: 'faravan', state: 'available', currentVersion: '1.0.0', candidate: '1.1.0'}}));
+  const text = renderedText(page('updates', {devices: {name: 'sandpiper'}, updateStatus: {owner: 'sparekin', state: 'available', currentVersion: '1.0.0', candidate: '1.1.0'}}));
   assert.match(text, /Faravan 1\.1\.0 is available/);
 });

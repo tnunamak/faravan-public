@@ -11,5 +11,5 @@ export const passingReport = (overrides = {}) => ({
   self_test: { canary_detected: true, sentinel_ignored: true }, known_hashes_checked: 3, node: 'v22.0.0',
   checks: passingChecks(), ...overrides,
 });
-export const passingRecord = (adapter, { faravanVersion = '0.1.0', sbxVersion = SBX_VERSION, testedAt = '2026-10-19T12:00:00Z', ...rest } = {}) =>
-  ({ ...buildEvidenceRecord({ report: passingReport(), adapter, faravanVersion, sbxVersion, testedAt, probeDigest: currentProbeDigest() }), ...rest });
+export const passingRecord = (adapter, { sparekinVersion = '0.1.0', sbxVersion = SBX_VERSION, testedAt = '2026-10-19T12:00:00Z', ...rest } = {}) =>
+  ({ ...buildEvidenceRecord({ report: passingReport(), adapter, sparekinVersion, sbxVersion, testedAt, probeDigest: currentProbeDigest() }), ...rest });

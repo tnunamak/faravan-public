@@ -10,8 +10,8 @@ test.beforeAll(async()=>{harness=await startHarness();if(shots)await mkdir(shots
 test.afterAll(async()=>{await harness?.stop();});
 async function setup(page,{followup=false}={}){
  await page.addInitScript(({circle,project,parent,result,followup})=>{
-  localStorage.setItem('faravan-compose-circle',circle.id);
-  localStorage.setItem('faravan-compose-draft:'+circle.id,JSON.stringify({id:'compose-r5-draft',prompt:followup?'Also cover quoted fields.':'Reject a checkout before the arrival date.',sourceKind:'folder',path:project.path,agent:'codex',...(followup?{followup:{parentJob:parent,parentResult:result},base:{path:project.path,branch:'main',commit:project.head,title:'Fix checkout date validation'}}:{})}));
+  localStorage.setItem('sparekin-compose-circle',circle.id);
+  localStorage.setItem('sparekin-compose-draft:'+circle.id,JSON.stringify({id:'compose-r5-draft',prompt:followup?'Also cover quoted fields.':'Reject a checkout before the arrival date.',sourceKind:'folder',path:project.path,agent:'codex',...(followup?{followup:{parentJob:parent,parentResult:result},base:{path:project.path,branch:'main',commit:project.head,title:'Fix checkout date validation'}}:{})}));
  },{circle,project,parent,result,followup});
  await page.route('**/api/folders?path=',r=>r.fulfill({json:{home:'/home/sam',path:'/home/sam',folders:[]}}));
  await page.route('**/api/circles',r=>r.fulfill({json:[circle]}));

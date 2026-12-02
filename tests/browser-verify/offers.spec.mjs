@@ -30,7 +30,7 @@ for(const [size,viewport] of Object.entries({desktop:{width:1440,height:900},pho
  await expect(page.locator('.rq')).not.toContainText('Answer within');await expect(page.locator('.rq')).not.toContainText('goes back');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expectReviewDisclosures(page);
- await page.screenshot({path:join(process.env.FARAVAN_OFFER_SHOTS??'test-artifacts/browser-verify/offers',`offers-${size}-${theme}.png`),fullPage:false});
+ await page.screenshot({path:join(process.env.SPAREKIN_OFFER_SHOTS??'test-artifacts/browser-verify/offers',`offers-${size}-${theme}.png`),fullPage:false});
  await page.route('**/api/approvals/offer-1/decline',r=>r.fulfill({json:{id:'offer-1',accepted:false}}));await page.getByRole('button',{name:'Decline',exact:true}).click();await expect(page.locator('.rq-state')).toContainText('You declined this request');expect(errors).toEqual([]);
 });
 
@@ -42,5 +42,5 @@ for(const [size,viewport] of Object.entries({desktop:{width:1440,height:900},pho
  await expect(page.getByRole('button',{name:'Run it',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Not now',exact:true})).toBeVisible();
  await expect(page.locator('.rq-clock')).toContainText(/Review window closes in \d+ (?:s|min)/);await expect(page.locator('.rq-clock')).toHaveAttribute('title','This computer’s review window');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expectReviewDisclosures(page);
- await page.screenshot({path:join(process.env.FARAVAN_OFFER_SHOTS??'test-artifacts/browser-verify/offers',`legacy-${size}-${theme}.png`),fullPage:false});
+ await page.screenshot({path:join(process.env.SPAREKIN_OFFER_SHOTS??'test-artifacts/browser-verify/offers',`legacy-${size}-${theme}.png`),fullPage:false});
 });

@@ -27,9 +27,9 @@ test('one agent command sends to a stub lender and saves a new branch without ch
   const prompt=join(f.root,'task.md');await writeFile(prompt,'Change README and report the change.');
   // A dirty working file must not enter the default committed-HEAD snapshot.
   await writeFile(join(repo.dir,'README.md'),'Owner working file\n');
-  const {stdout}=await promisify(execFile)(process.execPath,[fileURLToPath(new URL('../bin/faravan',import.meta.url)),
+  const {stdout}=await promisify(execFile)(process.execPath,[fileURLToPath(new URL('../bin/sparekin',import.meta.url)),
     'run','--source',repo.dir,'--prompt-file',prompt,'--circle',circle.id,'--harness','codex','--branch','faravan/agent-test','--timeout','90','--json'],
-    {env:{...process.env,FARAVAN_HOME:owner.home,FARAVAN_NO_AUTOSTART:'1'},timeout:120000});
+    {env:{...process.env,FARAVAN_HOME:owner.home,SPAREKIN_HOME:owner.home,FARAVAN_NO_AUTOSTART:'1'},timeout:120000});
   assert.equal(stdout.trim().split('\n').length,1);
   const result=JSON.parse(stdout);
   assert.ok(result.changed_files.includes('README.md'));

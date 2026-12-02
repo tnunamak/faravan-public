@@ -224,7 +224,7 @@ async function signedClaimTimeAdmission(t, {useSecondAccount = false} = {}) {
     return !accounts.some(row => row.accountId === account.id);
   }, 'the limited account leaves the claim advertisement', 30000);
 
-  const submitted = await api(owner.app, '/api/jobs', {headers:{'faravan-confirm':'yes'},method: 'POST', body: {
+  const submitted = await api(owner.app, '/api/jobs', {headers:{'sparekin-confirm':'yes'},method: 'POST', body: {
     circle: circle.id, prompt: 'Signed job nobody can run yet',
     git: 'https://github.com/example/synthetic.git', commit: '1'.repeat(40), harness: 'codex',
     runRequest: {schemaVersion: 1, models: [{providerId: 'codex', modelId: 'example-model'}], effortId: 'high'},

@@ -52,8 +52,8 @@ export function requestTakenVM({taker, name = ''} = {}) {
     : who ? who + '’s computer took this job.' : 'Another computer took this job.';
   return line + ' Nothing ran here.';
 }
-export function loadRequest(storage,id){try{return JSON.parse(storage?.getItem('faravan-request:'+id)??'null');}catch{return null;}}
-export function saveRequest(storage,id,record){try{storage?.setItem('faravan-request:'+id,JSON.stringify(record));}catch{/* Activity still supplies the digest in this session. */}}
+export function loadRequest(storage,id){try{return JSON.parse(storage?.getItem('sparekin-request:'+id)??'null');}catch{return null;}}
+export function saveRequest(storage,id,record){try{storage?.setItem('sparekin-request:'+id,JSON.stringify(record));}catch{/* Activity still supplies the digest in this session. */}}
 
 // Acceptance is known before execution. Only the job's recorded start and limit support a stop time.
 // Acceptance pending, accepted/preparing, failed reads and dated execution snapshots are distinct.

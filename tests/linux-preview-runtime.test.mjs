@@ -61,7 +61,7 @@ const crypto = require('node:crypto');
 fs.writeFileSync(process.env.PRIVATE_CAPTURE, JSON.stringify({argv:process.argv.slice(2), env:process.env}));
 // Like the real app, an app start publishes its discovery record under the installed channel data folder.
 if (process.argv[2] === 'app') {
-  const channelPath = path.join(path.dirname(process.argv[1]), '..', 'lib', 'faravan', 'channel.json');
+  const channelPath = path.join(path.dirname(process.argv[1]), '..', 'lib', 'sparekin', 'channel.json');
   const channel = JSON.parse(fs.readFileSync(channelPath, 'utf8'));
   const appHome = path.join(process.env.FARAVAN_DATA_HOME, 'v1');
   fs.mkdirSync(appHome, {recursive:true});
@@ -91,35 +91,34 @@ async function fixture(t) {
   const bin = join(dir, 'manager-bin');
   for (const name of ['systemctl', 'systemd-run']) await executable(join(bin, name), manager);
   const stage = join(dir, 'stage');
-  for (const name of ['usr/bin/faravan', 'usr/bin/faravan', 'usr/lib/faravan/faravan-tray']) await executable(join(stage, name), payload);
-  await mkdir(join(stage, 'usr/lib/faravan/lib'), {recursive:true});
-  await copyFile(join(repo, 'lib/preview-migration.mjs'), join(stage, 'usr/lib/faravan/lib/preview-migration.mjs'));
-  for (const migrationHelper of ['product-home-move.mjs','durable-write.mjs','durable-directory.mjs','sbx-home.mjs','channel-identity.mjs','v1/lock.mjs','v1/windows-process.mjs']) { await mkdir(join(stage, 'usr/lib/faravan/lib/', 'v1'), {recursive:true}); await copyFile(join(repo, 'lib', migrationHelper), join(stage, 'usr/lib/faravan/lib/', migrationHelper)); }
-  await copyFile(join(repo, 'packaging/assets/faravan-session-environment.sh'), join(stage, 'usr/lib/faravan/lib/session-environment.sh'));
-  await copyFile(join(repo, 'lib/durable-directory.mjs'), join(stage, 'usr/lib/faravan/lib/durable-directory.mjs'));
-  await mkdir(join(stage, 'usr/lib/faravan/lib/v1'), {recursive:true});
-  await copyFile(join(repo, 'lib/v1/lock.mjs'), join(stage, 'usr/lib/faravan/lib/v1/lock.mjs'));
-  await copyFile(join(repo, 'lib/v1/windows-process.mjs'), join(stage, 'usr/lib/faravan/lib/v1/windows-process.mjs'));
-  await copyFile(join(repo, 'lib/v1/versions.mjs'), join(stage, 'usr/lib/faravan/lib/v1/versions.mjs'));
-  await copyFile(join(repo, 'lib/v1/run-request.mjs'), join(stage, 'usr/lib/faravan/lib/v1/run-request.mjs'));
-  await cp(join(repo, 'lib/protocol'), join(stage, 'usr/lib/faravan/lib/protocol'), {recursive:true});
-  await mkdir(join(stage, 'usr/lib/faravan/docs'), {recursive:true});
-  await cp(join(repo, 'docs/protocol'), join(stage, 'usr/lib/faravan/docs/protocol'), {recursive:true});
-  await copyFile(join(repo, 'lib/working-directory.mjs'), join(stage, 'usr/lib/faravan/lib/working-directory.mjs'));
-  await mkdir(join(stage, 'usr/lib/faravan/lib/harnesses'), {recursive:true});
-  await copyFile(join(repo, 'lib/harnesses/job-framing.mjs'), join(stage, 'usr/lib/faravan/lib/harnesses/job-framing.mjs'));
-  await executable(join(stage, 'usr/lib/faravan/runtime/bin/node'), `#!/bin/sh\nexec ${process.execPath} "$@"\n`);
+  for (const name of ['usr/bin/faravan', 'usr/bin/sparekin', 'usr/lib/sparekin/sparekin-tray']) await executable(join(stage, name), payload);
+  await mkdir(join(stage, 'usr/lib/sparekin/lib'), {recursive:true});
+  await copyFile(join(repo, 'lib/preview-migration.mjs'), join(stage, 'usr/lib/sparekin/lib/preview-migration.mjs'));
+  await copyFile(join(repo, 'packaging/assets/sparekin-session-environment.sh'), join(stage, 'usr/lib/sparekin/lib/session-environment.sh'));
+  await copyFile(join(repo, 'lib/durable-directory.mjs'), join(stage, 'usr/lib/sparekin/lib/durable-directory.mjs'));
+  await mkdir(join(stage, 'usr/lib/sparekin/lib/v1'), {recursive:true});
+  await copyFile(join(repo, 'lib/v1/lock.mjs'), join(stage, 'usr/lib/sparekin/lib/v1/lock.mjs'));
+  await copyFile(join(repo, 'lib/v1/windows-process.mjs'), join(stage, 'usr/lib/sparekin/lib/v1/windows-process.mjs'));
+  await copyFile(join(repo, 'lib/v1/versions.mjs'), join(stage, 'usr/lib/sparekin/lib/v1/versions.mjs'));
+  await copyFile(join(repo, 'lib/v1/run-request.mjs'), join(stage, 'usr/lib/sparekin/lib/v1/run-request.mjs'));
+  await cp(join(repo, 'lib/protocol'), join(stage, 'usr/lib/sparekin/lib/protocol'), {recursive:true});
+  await mkdir(join(stage, 'usr/lib/sparekin/docs'), {recursive:true});
+  await cp(join(repo, 'docs/protocol'), join(stage, 'usr/lib/sparekin/docs/protocol'), {recursive:true});
+  await copyFile(join(repo, 'lib/working-directory.mjs'), join(stage, 'usr/lib/sparekin/lib/working-directory.mjs'));
+  await mkdir(join(stage, 'usr/lib/sparekin/lib/harnesses'), {recursive:true});
+  await copyFile(join(repo, 'lib/harnesses/job-framing.mjs'), join(stage, 'usr/lib/sparekin/lib/harnesses/job-framing.mjs'));
+  await executable(join(stage, 'usr/lib/sparekin/runtime/bin/node'), `#!/bin/sh\nexec ${process.execPath} "$@"\n`);
   const callerHome = join(dir, 'caller-home');
   await mkdir(callerHome);
   await mkdir(join(dir, 'caller-data'));
   const env = { PATH:process.env.PATH, HOME:callerHome, XDG_CONFIG_HOME:'/synthetic-caller-config',
     XDG_STATE_HOME:'/synthetic-caller-state', XDG_DATA_HOME:join(dir, 'caller-data'), XDG_CACHE_HOME:'/synthetic-caller-cache',
-    FARAVAN_NO_BROWSER:'1', BROWSER:'true', PRIVATE_MANAGER:join(dir, 'units') };
+    SPAREKIN_NO_BROWSER:'1', BROWSER:'true', PRIVATE_MANAGER:join(dir, 'units') };
   async function build(name) {
     const root = join(dir, name), dist = join(dir, `dist-${name}`);
     await run('bash', [generator, 'runtime'], {env:{...env,
-      FARAVAN_PREVIEW_STAGE:stage, FARAVAN_PREVIEW_DIST:dist, FARAVAN_PREVIEW_ROOT:root,
-      FARAVAN_PREVIEW_SYSTEMCTL:join(bin, 'systemctl'), FARAVAN_PREVIEW_SYSTEMD_RUN:join(bin, 'systemd-run')}, timeout:10000});
+      SPAREKIN_PREVIEW_STAGE:stage, SPAREKIN_PREVIEW_DIST:dist, SPAREKIN_PREVIEW_ROOT:root,
+      SPAREKIN_PREVIEW_SYSTEMCTL:join(bin, 'systemctl'), SPAREKIN_PREVIEW_SYSTEMD_RUN:join(bin, 'systemd-run')}, timeout:10000});
     return {root, launcher:join(dist, 'faravan-preview-runtime/usr/bin/faravan-preview-runtime-launch')};
   }
   return {dir, env, build, callerHome};
@@ -131,7 +130,7 @@ function verifyDestinations(env, callerHome, root) {
     assert.equal(env[key], value, `${key} remains the caller value`);
     assert.ok(!value.startsWith(root), `${key} does not point inside Faravan data`);
   }
-  for (const key of ['FARAVAN_NO_BROWSER', 'FARAVAN_NO_UPDATE', 'FARAVAN_NO_AUTOSTART']) assert.equal(env[key], '1', key);
+  for (const key of ['SPAREKIN_NO_BROWSER', 'SPAREKIN_NO_UPDATE', 'SPAREKIN_NO_AUTOSTART']) assert.equal(env[key], '1', key);
   assert.ok(env.FARAVAN_DATA_HOME.startsWith(join(callerHome, '..', 'caller-data')), 'the explicit channel data folder follows caller XDG data');
 }
 
@@ -156,11 +155,48 @@ test('executed app, tray and CLI isolate persistent destinations; tray receives 
   verifyDestinations(cli.env, f.callerHome, p.root);
   for (const key of desktop) assert.equal(cli.env[key], undefined);
   assert.equal(cli.env.FARAVAN_HOME, undefined);
-  assert.equal(cli.env.FARAVAN_HOME, undefined);
+  assert.equal(cli.env.SPAREKIN_HOME, undefined);
   assert.deepEqual(await readdir(f.callerHome), []);
 });
 
+test('two preview roots execute side by side and repeated parallel launches reuse their distinct units', {timeout:30000}, async t => {
+  const f = await fixture(t); if (!f) return;
+  const previews = await Promise.all([f.build('one'), f.build('two')]);
+  const launch = (p, suffix) => run(p.launcher, [], {env:{...f.env, PRIVATE_CAPTURE:join(f.dir, `cli-${suffix}.json`)}, timeout:10000});
+  await Promise.all(previews.map((p, i) => launch(p, `first-${i}`)));
+  await Promise.all(previews.flatMap((p, i) => [launch(p, `repeat-${i}-a`), launch(p, `repeat-${i}-b`)]));
+  const names = await readdir(f.env.PRIVATE_MANAGER);
+  assert.equal(names.length, 4);
+  for (const p of previews) {
+    const records = await Promise.all(names.map(async name => JSON.parse(await readFile(join(f.env.PRIVATE_MANAGER, name), 'utf8'))));
+    const mine = records.filter(x => x.env.CODEX_HOME === join(p.root, 'codex-home'));
+    assert.equal(mine.length, 2);
+    for (const {env} of mine) { assert.equal(env.HOME, f.callerHome); assert.equal(env.FARAVAN_HOME, undefined); assert.equal(env.SPAREKIN_HOME, undefined); for (const key of desktop) assert.equal(env[key], undefined); }
+  }
+  assert.deepEqual(await readdir(f.callerHome), []);
+});
 
+test('an upgrade copies pre-channel preview data once and never moves it', {timeout:30000}, async t => {
+  const f = await fixture(t); if (!f) return;
+  const p = await f.build('preview');
+  const legacyV1 = join(p.root, 'state', 'v1');
+  await mkdir(legacyV1, {recursive:true});
+  await writeFile(join(legacyV1, 'state.json'), JSON.stringify({version:1, circles:[]}));
+  const {privateKey} = generateKeyPairSync('ed25519');
+  await writeFile(join(legacyV1, 'device.pem'), privateKey.export({format:'pem', type:'pkcs8'}), {mode:0o600});
+  await writeFile(join(legacyV1, 'app-settings.json'), JSON.stringify({version:1, name:'runtime test'}));
+  await writeFile(join(p.root, 'state', 'v1', 'settings.json'), '{"models":7}');
+  await run(p.launcher, [], {env:{...f.env, PRIVATE_CAPTURE:join(f.dir, 'cli.json')}, timeout:10000});
+  const channelData = join(f.dir, 'caller-data', 'Faravan Preview runtime');
+  const cli = JSON.parse(await readFile(join(f.dir, 'cli.json'), 'utf8'));
+  assert.equal(cli.env.FARAVAN_DATA_HOME, channelData);
+  assert.equal(await readFile(join(channelData, 'v1', 'settings.json'), 'utf8'), '{"models":7}');
+  assert.equal(await readFile(join(p.root, 'state', 'v1', 'settings.json'), 'utf8'), '{"models":7}', 'the old copy stays');
+  await writeFile(join(channelData, 'v1', 'settings.json'), '{"models":8}');
+  await rm(f.env.PRIVATE_MANAGER, {recursive:true, force:true});
+  await run(p.launcher, [], {env:{...f.env, PRIVATE_CAPTURE:join(f.dir, 'cli2.json')}, timeout:10000});
+  assert.equal(await readFile(join(channelData, 'v1', 'settings.json'), 'utf8'), '{"models":8}', 'a later launch never copies again');
+});
 
 
 test('same-label rebuilds at the same path start new app and tray units for changed content', {timeout:60000}, async t => {
@@ -173,7 +209,7 @@ test('same-label rebuilds at the same path start new app and tray units for chan
   await launch(await f.build('preview'));
   assert.deepEqual((await readdir(f.env.PRIVATE_MANAGER)).sort(), previous, 'identical rebuild reuses units');
 
-  for (const [entry, build] of [['usr/bin/faravan', 'new-app'], ['usr/lib/faravan/faravan-tray', 'new-tray']]) {
+  for (const [entry, build] of [['usr/bin/faravan', 'new-app'], ['usr/lib/sparekin/sparekin-tray', 'new-tray']]) {
     await executable(join(f.dir, 'stage', entry), payload.replace('JSON.stringify({argv:', `JSON.stringify({build:'${build}', argv:`));
     p = await f.build('preview');
     await launch(p);

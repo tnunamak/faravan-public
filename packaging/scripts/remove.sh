@@ -5,10 +5,10 @@ set -eu
 # DPKG_MAINTSCRIPT_NAME tells the two calls apart after package files vanish.
 maintscript=${DPKG_MAINTSCRIPT_NAME:-}
 action=${1:-}
-if [ "${DPKG_MAINTSCRIPT_PACKAGE:-faravan}" = faravan-test ]; then
-  purge_state_dir=${FARAVAN_REMOVAL_TEST_STATE_DIR:?}
+if [ "${DPKG_MAINTSCRIPT_PACKAGE:-sparekin}" = sparekin-test ]; then
+  purge_state_dir=${SPAREKIN_REMOVAL_TEST_STATE_DIR:?}
 else
-  purge_state_dir=/var/lib/faravan-removal
+  purge_state_dir=/var/lib/sparekin-removal
 fi
 purge_prepared_file=$purge_state_dir/purge-prepared
 USER_CONTEXT_DIR=""
@@ -30,7 +30,7 @@ purge_requested=no
 if [ "$action" = purge ]; then
   purge_requested=yes
 elif [ "$maintscript" = prerm ] && command -v dpkg-query >/dev/null 2>&1; then
-  package_status=$(dpkg-query -W -f='${db:Status-Abbrev}' faravan 2>/dev/null || true)
+  package_status=$(dpkg-query -W -f='${db:Status-Abbrev}' sparekin 2>/dev/null || true)
   case "$package_status" in p*) purge_requested=yes ;; esac
 elif [ "$maintscript" = postrm ] && [ -f "$purge_prepared_file" ]; then
   purge_requested=yes
@@ -38,18 +38,18 @@ fi
 
 if [ "$purge_requested" = yes ]; then
   if [ "$maintscript" = prerm ]; then
-    printf '%s\n' 'Faravan purge requested: hosted circles will be closed through their owner lifecycle before reachable FARAVAN_HOME data is deleted.'
+    printf '%s\n' 'Faravan purge requested: hosted circles will be closed through their owner lifecycle before reachable SPAREKIN_HOME data is deleted.'
   elif [ "$action" = purge ]; then
     if [ -f "$purge_prepared_file" ]; then
-      printf '%s\n' 'Faravan purge preparation ran before package files were removed. Any FARAVAN_HOME paths reported as kept remain on disk.'
+      printf '%s\n' 'Faravan purge preparation ran before package files were removed. Any SPAREKIN_HOME paths reported as kept remain on disk.'
     else
-      printf '%s\n' 'Faravan purge preparation did not run before package files were removed. FARAVAN_HOME data was kept; reinstall Faravan and purge directly.' >&2
+      printf '%s\n' 'Faravan purge preparation did not run before package files were removed. SPAREKIN_HOME data was kept; reinstall Faravan and purge directly.' >&2
     fi
   else
     printf '%s\n' 'Faravan purge is in progress; owner lifecycle and reachable data cleanup ran before package files were removed.'
   fi
 else
-  printf '%s\n' 'Package removal is not a data purge: member keys, the ledger, and FARAVAN_HOME data are kept.'
+  printf '%s\n' 'Package removal is not a data purge: member keys, the ledger, and SPAREKIN_HOME data are kept.'
 fi
 
 warn() { printf '%s\n' "Faravan removal: $*" >&2; }
@@ -64,7 +64,7 @@ cleanup_user_context() {
   if [ "$maintscript" = prerm ] && [ "$cleanup_status" -ne 0 ] && [ -n "$DRAINED_USERS" ]; then
     warn "removal was canceled after these apps accepted clean shutdown: $DRAINED_USERS. Run 'faravan' to start them again"
   fi
-  if [ "${DPKG_MAINTSCRIPT_PACKAGE:-faravan}" = faravan-test ]; then
+  if [ "${DPKG_MAINTSCRIPT_PACKAGE:-sparekin}" = sparekin-test ]; then
     rmdir "$purge_state_dir" 2>/dev/null || true
   fi
   exit "$cleanup_status"
@@ -75,27 +75,27 @@ trap 'exit 143' TERM
 trap cleanup_user_context EXIT
 
 make_user_context_dir() {
-  if [ "${DPKG_MAINTSCRIPT_PACKAGE:-faravan}" = faravan-test ]; then
+  if [ "${DPKG_MAINTSCRIPT_PACKAGE:-sparekin}" = sparekin-test ]; then
     mkdir -p "$purge_state_dir" || return 1
     USER_CONTEXT_DIR=$(mktemp -d "$purge_state_dir/context.XXXXXX")
   else
-    USER_CONTEXT_DIR=$(mktemp -d /run/faravan-removal.XXXXXX)
+    USER_CONTEXT_DIR=$(mktemp -d /run/sparekin-removal.XXXXXX)
   fi
 }
 
 save_user_context() {
-  printf '%s\n%s\n' "$user_faravan_home" "${user_owner_home:-}" > "$USER_CONTEXT_DIR/$user_uid"
+  printf '%s\n%s\n' "$user_sparekin_home" "${user_owner_home:-}" > "$USER_CONTEXT_DIR/$user_uid"
 }
 
 load_user_context() {
   user_name=$1
   user_account "$user_name" || return 1
-  user_faravan_home=$user_home/.local/share/Faravan
+  user_sparekin_home=$user_home/.sparekin
   user_owner_home=
   context_file=$USER_CONTEXT_DIR/$user_uid
   if [ -f "$context_file" ]; then
-    user_faravan_home=$(sed -n '1p' "$context_file")
-    [ -n "$user_faravan_home" ] || user_faravan_home=$user_home/.local/share/Faravan
+    user_sparekin_home=$(sed -n '1p' "$context_file")
+    [ -n "$user_sparekin_home" ] || user_sparekin_home=$user_home/.sparekin
     user_owner_home=$(sed -n '2p' "$context_file")
   fi
 }
@@ -144,13 +144,13 @@ user_account() {
 }
 
 as_user() {
-  runuser -u "$user_name" -- env HOME="$user_home" FARAVAN_HOME="$user_faravan_home" FARAVAN_NO_AUTOSTART=1 "$@"
+  runuser -u "$user_name" -- env HOME="$user_home" SPAREKIN_HOME="$user_sparekin_home" SPAREKIN_NO_AUTOSTART=1 "$@"
 }
 
 app_running() {
-  app_info=$(runuser -u "$user_name" -- env -u FARAVAN_HOME -u FARAVAN_HOME HOME="$user_home" FARAVAN_NO_AUTOSTART=1 /usr/bin/faravan app info --json 2>/dev/null) || return 2
+  app_info=$(runuser -u "$user_name" -- env -u FARAVAN_HOME -u SPAREKIN_HOME HOME="$user_home" SPAREKIN_NO_AUTOSTART=1 /usr/bin/sparekin app info --json 2>/dev/null) || return 2
   reported_home=$(printf '%s\n' "$app_info" | sed -n 's/.*"home":"\([^"]*\)".*/\1/p')
-  user_faravan_home=${reported_home:-$user_home/.local/share/Faravan}
+  user_sparekin_home=${reported_home:-$user_home/.sparekin}
   case "$app_info" in
     *'"running":true'*) [ -z "$reported_home" ] || user_owner_home=$reported_home; return 0 ;;
     *'"running":false'*) return 1 ;;
@@ -175,9 +175,9 @@ wait_for_app_exit() {
 }
 
 tray_processes() {
-  tray_bin=/usr/lib/faravan/faravan-tray
+  tray_bin=/usr/lib/sparekin/sparekin-tray
   for proc in /proc/[0-9]*; do
-    [ "$(cat "$proc/comm" 2>/dev/null || true)" = faravan-tray ] || continue
+    [ "$(cat "$proc/comm" 2>/dev/null || true)" = sparekin-tray ] || continue
     [ "$(stat -c %u "$proc" 2>/dev/null || true)" = "$user_uid" ] || continue
     exe=$(readlink "$proc/exe" 2>/dev/null || true)
     case "$exe" in "$tray_bin"|"$tray_bin (deleted)") ;; *) continue ;; esac
@@ -190,11 +190,11 @@ stop_tray_process() {
   tray_pid=$1
   tray_start=$2
   runuser -u "$user_name" -- sh -c '
-    [ "$(cat "/proc/$1/comm" 2>/dev/null)" = faravan-tray ] || exit 1
+    [ "$(cat "/proc/$1/comm" 2>/dev/null)" = sparekin-tray ] || exit 1
     [ "$(stat -c %u "/proc/$1" 2>/dev/null)" = "$3" ] || exit 1
     [ "$(sed "s/.*) //" "/proc/$1/stat" 2>/dev/null | cut -d" " -f20)" = "$2" ] || exit 1
     exe=$(readlink "/proc/$1/exe" 2>/dev/null) || exit 1
-    case "$exe" in /usr/lib/faravan/faravan-tray|"/usr/lib/faravan/faravan-tray (deleted)") ;; *) exit 1 ;; esac
+    case "$exe" in /usr/lib/sparekin/sparekin-tray|"/usr/lib/sparekin/sparekin-tray (deleted)") ;; *) exit 1 ;; esac
     kill -TERM "$1"
   ' sh "$tray_pid" "$tray_start" "$user_uid"
 }
@@ -203,7 +203,7 @@ wait_for_tray_exit() {
   tray_pid=$1
   tray_start=$2
   seconds=5
-  while [ "$(cat "/proc/$tray_pid/comm" 2>/dev/null || true)" = faravan-tray ] &&
+  while [ "$(cat "/proc/$tray_pid/comm" 2>/dev/null || true)" = sparekin-tray ] &&
     [ "$(sed 's/.*) //' "/proc/$tray_pid/stat" 2>/dev/null | cut -d' ' -f20)" = "$tray_start" ]; do
     [ "$seconds" -gt 0 ] || return 1
     sleep 1
@@ -240,9 +240,9 @@ stop_user_tray() {
 # immediately before each stop. A channel description alone never authorizes a stop.
 # The package is the stable channel unless its channel.json names another.
 sbx_daemon_description() {
-  channel_id=faravan
-  if [ -f /usr/lib/faravan/channel.json ]; then
-    named=$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9._-]*\)".*/\1/p' /usr/lib/faravan/channel.json | head -n 1)
+  channel_id=stable
+  if [ -f /usr/lib/sparekin/channel.json ]; then
+    named=$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9._-]*\)".*/\1/p' /usr/lib/sparekin/channel.json | head -n 1)
     [ -n "$named" ] && channel_id=$named
   fi
   printf 'Faravan sandbox service (%s)\n' "$channel_id"
@@ -266,7 +266,7 @@ stop_sbx_daemon_units() {
   for unit in $units; do
     identity=$(systemctl --user -M "${user_name}@" show -p LoadState -p ActiveState -p MainPID -p Description -p ExecStart -p Environment "$unit") || identity=
     # Only a running app's reported home overrides the runtime data-home resolver.
-    if ! printf '%s\n' "$identity" | runuser -u "$user_name" -- env -u FARAVAN_HOME -u FARAVAN_HOME HOME="$user_home" /usr/lib/faravan/runtime/bin/node /usr/lib/faravan/lib/sbx-daemon-unit-check.mjs "$unit" "${user_owner_home:-}"; then
+    if ! printf '%s\n' "$identity" | runuser -u "$user_name" -- env -u FARAVAN_HOME -u SPAREKIN_HOME HOME="$user_home" /usr/lib/sparekin/runtime/bin/node /usr/lib/sparekin/lib/sbx-daemon-unit-check.mjs "$unit" "${user_owner_home:-}"; then
       warn "sandbox service $unit was left alone: installation ownership could not be verified"
       stop_failed=yes
       continue
@@ -282,7 +282,7 @@ user_units_inactive() {
   command -v systemctl >/dev/null 2>&1 || return 0
   sbx_units=$(sbx_daemon_units) || return 1
   active_found=no
-  for unit in faravan-app.service faravan-coordinator.service faravan-tray.service $sbx_units; do
+  for unit in sparekin-app.service sparekin-coordinator.service sparekin-tray.service $sbx_units; do
     status=0
     state=$(systemctl --user -M "${user_name}@" is-active "$unit") || status=$?
     case $status:$state in
@@ -297,7 +297,7 @@ user_units_inactive() {
 stop_user_services() {
   manager_available=yes
   if [ "$maintscript" = prerm ]; then
-    if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user -M "${user_name}@" disable --now faravan-app.service faravan-coordinator.service faravan-tray.service; then
+    if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user -M "${user_name}@" disable --now sparekin-app.service sparekin-coordinator.service sparekin-tray.service; then
       manager_available=no
     fi
     # Stop and read back every owned sandbox unit even when the combined app-unit disable fails.
@@ -313,16 +313,16 @@ stop_user_services() {
       warn "$user_name's user service manager is unavailable; using the verified host shutdown path after the app API drained work"
     fi
   else
-    if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user -M "${user_name}@" stop faravan-app.service faravan-coordinator.service faravan-tray.service; then
+    if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user -M "${user_name}@" stop sparekin-app.service sparekin-coordinator.service sparekin-tray.service; then
       warn "could not reach $user_name's user service manager after file removal; its units may need a manual stop"
     else
       stop_sbx_daemon_units
     fi
   fi
   if [ "$maintscript" = prerm ] && [ "$manager_available" = no ]; then
-    if ! runuser -u "$user_name" -- env HOME="$user_home" FARAVAN_HOME="$user_faravan_home" \
-      FARAVAN_NO_AUTOSTART=1 FARAVAN_PACKAGE_REMOVAL_FALLBACK=1 \
-      /usr/bin/faravan host --stop --json >/dev/null 2>&1; then
+    if ! runuser -u "$user_name" -- env HOME="$user_home" SPAREKIN_HOME="$user_sparekin_home" \
+      SPAREKIN_NO_AUTOSTART=1 SPAREKIN_PACKAGE_REMOVAL_FALLBACK=1 \
+      /usr/bin/sparekin host --stop --json >/dev/null 2>&1; then
       warn "$user_name's coordinator could not be stopped safely; removal is canceled before package files are removed"
       return 1
     fi
@@ -344,29 +344,29 @@ stop_user_services() {
 }
 
 disable_user_activation() {
-  if ! runuser -u "$user_name" -- rm -f -- "$user_home/.config/autostart/faravan-tray.desktop"; then
+  if ! runuser -u "$user_name" -- rm -f -- "$user_home/.config/autostart/sparekin-tray.desktop"; then
     warn "could not remove $user_name's tray autostart entry"
     return 1
   fi
   units_dir=$user_home/.config/systemd/user
   if [ -d "$units_dir" ] && ! runuser -u "$user_name" -- find "$units_dir" -type l \
-    \( -name faravan-app.service -o -name faravan-coordinator.service -o -name faravan-tray.service \) -exec rm -f -- {} +; then
+    \( -name sparekin-app.service -o -name sparekin-coordinator.service -o -name sparekin-tray.service \) -exec rm -f -- {} +; then
     warn "could not remove $user_name's user-unit activation links"
     return 1
   fi
 }
 
 prepare_purge_circles() {
-  if ! as_user /usr/bin/faravan uninstall --yes --delete-hosted-circles --package-prepare-only --json >/dev/null 2>&1; then
+  if ! as_user /usr/bin/sparekin uninstall --yes --delete-hosted-circles --package-prepare-only --json >/dev/null 2>&1; then
     warn "$user_name's circle lifecycle could not be completed; purge is canceled before deleting user data. To remove Faravan and keep data, run apt remove; reinstall and purge when the owner API is reachable."
     return 1
   fi
 }
 
 validate_user_data_for_purge() {
-  data_home=$user_faravan_home
+  data_home=$user_sparekin_home
   if [ -z "$data_home" ] || [ "$data_home" = / ] || [ "$data_home" = "$user_home" ] || [ -L "$data_home" ]; then
-    warn "$user_name's FARAVAN_HOME is unsafe to purge; data was kept at ${data_home:-unknown}"
+    warn "$user_name's SPAREKIN_HOME is unsafe to purge; data was kept at ${data_home:-unknown}"
     return 1
   fi
   if [ ! -d "$data_home/v1" ] && [ ! -d "$data_home/coordinator" ] && [ ! -d "$data_home/device" ]; then
@@ -375,14 +375,14 @@ validate_user_data_for_purge() {
 }
 
 purge_user_data() {
-  data_home=$user_faravan_home
+  data_home=$user_sparekin_home
   if [ ! -d "$data_home/v1" ] && [ ! -d "$data_home/coordinator" ] && [ ! -d "$data_home/device" ]; then
     return 0
   fi
   if runuser -u "$user_name" -- rm -rf -- "$data_home"; then
-    printf '%s\n' "Purged $user_name's FARAVAN_HOME data at $data_home."
+    printf '%s\n' "Purged $user_name's SPAREKIN_HOME data at $data_home."
   else
-    warn "$user_name's FARAVAN_HOME data could not be purged at $data_home"
+    warn "$user_name's SPAREKIN_HOME data could not be purged at $data_home"
     return 1
   fi
 }
@@ -408,11 +408,11 @@ stop_for_removal() {
     printf '%s\n' 'No active user sessions were found; no user services were running in those sessions.'
     if [ "$purge_requested" = yes ]; then
       if [ "$maintscript" = prerm ]; then
-        printf '%s\n' 'FARAVAN_HOME data was kept; purge is canceled and the package remains installed.'
+        printf '%s\n' 'SPAREKIN_HOME data was kept; purge is canceled and the package remains installed.'
         warn 'log in to an active user session, then retry apt purge so hosted circles can close through their owner lifecycle'
         return 1
       fi
-      warn 'no active user API was available after package files were removed; FARAVAN_HOME data was kept. Reinstall Faravan, log in, complete the owner lifecycle, then purge again'
+      warn 'no active user API was available after package files were removed; SPAREKIN_HOME data was kept. Reinstall Faravan, log in, complete the owner lifecycle, then purge again'
     fi
     return 0
   fi
@@ -424,16 +424,16 @@ stop_for_removal() {
         warn 'active sessions could not be listed; purge is canceled before stopping any user process'
         return 1
       fi
-      warn 'active sessions could not be listed after file removal; FARAVAN_HOME data was kept'
+      warn 'active sessions could not be listed after file removal; SPAREKIN_HOME data was kept'
       return 0
     fi
     if [ -z "$purge_users" ]; then
       if [ "$maintscript" = prerm ]; then
-        printf '%s\n' 'FARAVAN_HOME data was kept; purge is canceled and the package remains installed.'
+        printf '%s\n' 'SPAREKIN_HOME data was kept; purge is canceled and the package remains installed.'
         warn 'log in to an active user session, then retry apt purge so hosted circles can close through their owner lifecycle'
         return 1
       fi
-      warn 'no active user API was available after package files were removed; FARAVAN_HOME data was kept. Reinstall Faravan, log in, complete the owner lifecycle, then purge again'
+      warn 'no active user API was available after package files were removed; SPAREKIN_HOME data was kept. Reinstall Faravan, log in, complete the owner lifecycle, then purge again'
       return 0
     fi
     printf '%s\n' 'Only profiles with an active user session have their data purged. Other profiles are drained, and their data is kept.'
@@ -460,7 +460,7 @@ stop_for_removal() {
       warn "could not resolve active user $user_name; removal is canceled before stopping processes"
       return 1
     fi
-    user_faravan_home=$user_home/.local/share/Faravan
+    user_sparekin_home=$user_home/.sparekin
     user_owner_home=
 
     if [ "$maintscript" = prerm ]; then
@@ -469,7 +469,7 @@ stop_for_removal() {
         return 1
       fi
       if app_running; then
-        if ! as_user /usr/bin/faravan app quit --yes --json >/dev/null 2>&1; then
+        if ! as_user /usr/bin/sparekin app quit --yes --json >/dev/null 2>&1; then
           warn "$user_name's app could not confirm that active work had finished; removal is canceled and nothing was force-stopped"
           return 1
         fi
@@ -485,7 +485,7 @@ stop_for_removal() {
           return 1
         fi
       fi
-      save_user_context || { warn "could not save $user_name's FARAVAN_HOME path; removal is canceled"; return 1; }
+      save_user_context || { warn "could not save $user_name's SPAREKIN_HOME path; removal is canceled"; return 1; }
     fi
   done
 
@@ -532,7 +532,7 @@ stop_for_removal() {
     for user_name in $users; do
       case " $(printf '%s' "$purge_users" | tr '\n' ' ') " in
         *" $user_name "*) ;;
-        *) printf '%s\n' "Kept $user_name's FARAVAN_HOME data: $user_name has no active session, so purge does not delete it." ;;
+        *) printf '%s\n' "Kept $user_name's SPAREKIN_HOME data: $user_name has no active session, so purge does not delete it." ;;
       esac
     done
     for user_name in $purge_users; do

@@ -6,7 +6,7 @@ import {AppliedCard} from './job-view.jsx';
 import {renderFixture, renderedText, assertDomOrder} from './render.test-helper.mjs';
 
 // U22: the sheet's states as strings (no browser): the form, the preview, a changed repository and each refusal.
-const summary = {job_digest:'sha256:' + '3f9a1c'.padEnd(64, '0'), branch:'faravan/3f9a1c2b7d10', base:'8d01e4a' + 'a'.repeat(33), repo:'/home/ana/code/booking-site', head:'b'.repeat(40), current_branch:'feature/checkout', preview_token:'signed-preview', patch_hash:'d'.repeat(64),
+const summary = {job_digest:'sha256:' + '3f9a1c'.padEnd(64, '0'), branch:'sparekin/3f9a1c2b7d10', base:'8d01e4a' + 'a'.repeat(33), repo:'/home/ana/code/booking-site', head:'b'.repeat(40), current_branch:'feature/checkout', preview_token:'signed-preview', patch_hash:'d'.repeat(64),
   files:2, files_changed:[{path:'src/form.tsx', insertions:18, deletions:4}, {path:'src/validate.ts', insertions:31, deletions:0}]};
 const body = (over = {}) => renderFixture(ApplyBody, {phase:'form', repo:'', branch:'', summary:null, refusal:null, context:{}, lender:'Ana', digest:summary.job_digest, onRepo() {}, onBranch() {}, ...over,context:{...over.context,surface:'desktop',capabilities:{localApp:true}}});
 
@@ -18,8 +18,8 @@ test('the form asks for the folder first and shows nothing it does not know', ()
 
 test('the preview shows the repository, branch, sent version, current branch, files and branch name field, in that order', () => {
   const out = body({phase:'preview', repo:summary.repo, branch:summary.branch, summary});
-  assertDomOrder(out, ['Adds the branch', '<b>faravan/3f9a1c2b7d10</b>', '<b>booking-site</b>', 'It starts from the version you sent.', 'feature/checkout', '2 files change:', 'src/form.tsx', '+18', '−4', 'src/validate.ts', 'The result from Ana will be saved on the new branch.', '<b>Branch name</b>', 'aria-label="Branch name"']);
-  assert.match(out, /value="faravan\/3f9a1c2b7d10"/);
+  assertDomOrder(out, ['Adds the branch', '<b>sparekin/3f9a1c2b7d10</b>', '<b>booking-site</b>', 'It starts from the version you sent.', 'feature/checkout', '2 files change:', 'src/form.tsx', '+18', '−4', 'src/validate.ts', 'The result from Ana will be saved on the new branch.', '<b>Branch name</b>', 'aria-label="Branch name"']);
+  assert.match(out, /value="sparekin\/3f9a1c2b7d10"/);
 });
 
 test('a repository that changed says so, shows the new state and promises nothing was written', () => {
@@ -40,19 +40,19 @@ test('a refusal is an alert with its next action; the other states have none', (
 });
 
 test('Added: the branch and folder, with commands available on request', () => {
-  const out = renderFixture(AppliedCard, {applied:{branch:'faravan/3f9a1c2b7d10', repo:'/home/ana/code/booking-site'}});
-  assert.match(renderedText(out), /Added as branch faravan\/3f9a1c2b7d10 .*in booking-site\. Switch to it there\. Show the switch-branch command Open a terminal in booking-site ?, then switch to the branch to review and test it\. \$ git switch faravan\/3f9a1c2b7d10/);
+  const out = renderFixture(AppliedCard, {applied:{branch:'sparekin/3f9a1c2b7d10', repo:'/home/ana/code/booking-site'}});
+  assert.match(renderedText(out), /Added as branch sparekin\/3f9a1c2b7d10 .*in booking-site\. Switch to it there\. Show the switch-branch command Open a terminal in booking-site ?, then switch to the branch to review and test it\. \$ git switch sparekin\/3f9a1c2b7d10/);
   assert.match(out, /aria-label="Copy command"/);
 });
 
 
 test('branch-exists recovery has an editable name and a safely quoted branch inspection command', () => {
-  const out = body({phase:'refused',repo:'/code/my project',branch:'faravan/result',refusal:{state:'job.apply-branch-exists'},context:{branch:'faravan/result'}});
+  const out = body({phase:'refused',repo:'/code/my project',branch:'sparekin/result',refusal:{state:'job.apply-branch-exists'},context:{branch:'sparekin/result'}});
   assert.match(out, /aria-label="Branch name"/);
   assert.match(renderedText(out), /Show the inspect-branch command/);
-  assert.match(out, /<details class="job-details"><summary>Show the inspect-branch command<\/summary><div[^>]*><span[^>]*>\$<\/span><code>git -C '\/code\/my project' show --stat faravan\/result<\/code>/);
+  assert.match(out, /<details class="job-details"><summary>Show the inspect-branch command<\/summary><div[^>]*><span[^>]*>\$<\/span><code>git -C '\/code\/my project' show --stat sparekin\/result<\/code>/);
   assert.match(renderedText(out), /Copy details/);
-  assert.equal(showBranchCommandVM('/code/my project','faravan/result'), "git -C '/code/my project' show --stat faravan/result");
+  assert.equal(showBranchCommandVM('/code/my project','sparekin/result'), "git -C '/code/my project' show --stat sparekin/result");
 });
 
 test('no-change refusal offers a follow-up and ambiguous apply failure makes no write promise', () => {

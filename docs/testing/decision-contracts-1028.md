@@ -70,7 +70,7 @@ Final targeted result on October 28: **3 journeys executed, 3 expected-failure c
 Run from a checkout after installing dependencies:
 
 ```sh
-env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= FARAVAN_NO_BROWSER=1 nice -n 10 npm run test:browser -- tests/browser-verify/decision-contracts.spec.mjs
+env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= SPAREKIN_NO_BROWSER=1 nice -n 10 npm run test:browser -- tests/browser-verify/decision-contracts.spec.mjs
 ```
 
 This command builds the current UI before the targeted run. The standard browser report identifies the three `R29` cells as expected failures. Each test attaches `decision-contract.json` and `decision-request-spy.json` to `test-artifacts/browser-verify/results.json`. They contain the findings, action counts, complete request traces and retained fixture root. The fixture closes its apps, coordinator, database and browser context but keeps its scratch under `$TMPDIR/faravan-decision-*` for inspection.

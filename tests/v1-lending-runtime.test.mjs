@@ -11,7 +11,7 @@ const reading = at => ({windows:[{window_id:'five_hour',window_minutes:300,used_
   observed_at:at,resets_at:at+3600000,state:'open'}]});
 
 test('view uses explicit local snapshots without sampling presence or probing', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-runtime-view-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-runtime-view-'));
   t.after(() => rm(directory, {recursive:true, force:true}));
   const at = Date.now(), sequence = [];
   let backendTouches = 0;

@@ -9,7 +9,7 @@ let harness;
 test.beforeAll(async () => { harness = await startHarness(); });
 test.afterAll(async () => { await harness?.stop(); });
 
-const circle = {id: 'transcript-circle', name: 'Faravan tomorrow', origin: 'http://fixture'};
+const circle = {id: 'transcript-circle', name: 'Sparekin tomorrow', origin: 'http://fixture'};
 const digest = 'sha256:' + 'e'.repeat(64);
 // The command in the fixture started at 11:20:37Z; the page's clock sits 4:51 later.
 const NOW = Date.parse('2026-10-20T11:25:28Z');

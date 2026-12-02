@@ -24,6 +24,6 @@ test('tray relaunch does not resolve systemctl through the saved desktop PATH', 
   await writeFile(script, `#!/bin/sh\nset -eu\nproc_root='${proc}'\nuser_name=\nruntime_dir=/fallback/run\nas_user() { "$@"; }\ntray_list() { printf '101 1\\n'; }\nstop_tray() { rm -r "$proc_root/101"; }\nwait_until() { shift; "$@"; }\nnew_tray_running() { return 0; }\nnote_outcome() { :; }\n${body}\nrestart_tray\n`);
   await run('sh', [script]);
   const calls = await readFile(log, 'utf8');
-  assert.match(calls, /--user start faravan-tray.service\|:99\|\/synthetic\/run\|unix:path=\/synthetic\/bus/);
+  assert.match(calls, /--user start sparekin-tray.service\|:99\|\/synthetic\/run\|unix:path=\/synthetic\/bus/);
   assert.match(calls, /--user import-environment/);
 });

@@ -5,7 +5,7 @@ import {takeSession} from './helpers.mjs';
 
 // A stale ?token= link from history must neither sign the page in nor leave anything behind.
 test('a ?token= page load sends no session header and leaves session storage empty', async () => {
-  const saved = new Map([['faravan-session', 'STORED-SECRET']]);
+  const saved = new Map([['sparekin-session', 'STORED-SECRET']]);
   const storage = {getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem: k => saved.delete(k)};
   const calls = [], replaced = [];
   const target = {innerHTML: '', textContent: '', removeAttribute() {}};

@@ -14,7 +14,7 @@ for(const [width,height] of [[1440,900],[390,844]])for(const theme of ['light','
  test.setTimeout(120000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});await page.emulateMedia({colorScheme:theme});
- await page.addInitScript(theme=>localStorage.setItem('faravan-theme',theme),theme);
+ await page.addInitScript(theme=>localStorage.setItem('sparekin-theme',theme),theme);
  let home=structuredClone(ready),circles=[circle],savedLimits={...limits},jobs=[];
  await page.route('**/api/home',r=>r.fulfill({json:{...home,lending:{...home.lending,limits:savedLimits}}}));
  await page.route('**/api/readiness',r=>r.fulfill({json:{ready:true,checks:[{name:'sbx_install',ok:true},{name:'sbx_daemon',ok:true},{name:'docker_login',ok:true}]}}));

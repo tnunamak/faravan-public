@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createLendingProbe,createLendingReadings,sanitizeProbeFailure} from '../lib/v1/lending-probe.mjs';
 import {sanitizeProbeDiagnostics} from '../lib/v1/probe-diagnostics.mjs';
 const now=()=>Date.parse('2026-11-08T01:00:00.000Z');
-const wire=(status=200,identity=true)=>JSON.stringify({faravan_probe:1,status,body:{five_hour:null,extra_usage:{is_enabled:false}},
+const wire=(status=200,identity=true)=>JSON.stringify({sparekin_probe:1,status,body:{five_hour:null,extra_usage:{is_enabled:false}},
  ...(identity?{identity:{status:200,account_sha256_16:'a'.repeat(16),email_sha256_16:'b'.repeat(16)}}:{})});
 const ledger=()=>({snapshot(){return {read_at:null,windows:[]};},recordReadings(){}});
 const fakeRunner=work=>async ({probeContext,...request})=>{

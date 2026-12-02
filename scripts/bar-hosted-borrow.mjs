@@ -13,11 +13,11 @@ export async function actor(root,scratch,name) {
   await mkdir(home,{recursive:true});initializeFixtureHome(home);
   const child=fork(new URL('../tests/e2e-browser/v1-harness.mjs',import.meta.url),['--fresh-app',root],{
     execPath:join(root,'runtime/bin/node'),stdio:['ignore','ignore','ignore','ipc'],env:{...process.env,
-      HOME:home,FARAVAN_TEST_HOME:home,TMPDIR:directory,
+      HOME:home,FEDERATION_TEST_HOME:home,TMPDIR:directory,
       XDG_CONFIG_HOME:join(home,'config'),XDG_DATA_HOME:join(home,'data'),
-      FARAVAN_HOME:join(directory,'app'),FARAVAN_COORDINATOR_HOME:join(directory,'coordinator'),
+      SPAREKIN_HOME:join(directory,'app'),SPAREKIN_COORDINATOR_HOME:join(directory,'coordinator'),
       CODEX_HOME:join(directory,'codex'),CLAUDE_CONFIG_DIR:join(directory,'claude'),
-      FARAVAN_NO_BROWSER:'1',FARAVAN_NO_UPDATE:'1',FARAVAN_TEST_LAN_ADDRESS:'127.0.0.1',
+      SPAREKIN_NO_BROWSER:'1',SPAREKIN_NO_UPDATE:'1',SPAREKIN_TEST_LAN_ADDRESS:'127.0.0.1',
       NODE_OPTIONS:'--import='+new URL('../tests/helpers/lan-interfaces.mjs',import.meta.url).href}});
   let ready,exited=false,nextId=0;const pending=new Map();
   child.on('message',message=>{
@@ -56,7 +56,7 @@ export async function actor(root,scratch,name) {
 }
 async function api(peer,path,body) {
   const response=await fetch(peer.origin+path,{method:body===undefined?'GET':'POST',
-    headers:{'x-faravan-session-token':peer.token,'faravan-confirm':'yes','content-type':'application/json'},
+    headers:{'x-sparekin-session-token':peer.token,'sparekin-confirm':'yes','content-type':'application/json'},
     ...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(120_000)});
   // Do not echo response bodies: hosting and invitation responses contain bearer secrets.
   const value=await response.json();

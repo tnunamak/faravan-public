@@ -31,7 +31,7 @@ beforeEach(() => { resetPage('#/jobs/new'); installClock(START); });
 afterEach(teardown);
 
 test('a circle whose host is not answering is marked in the Circle list, and the page opens on a circle that answers', async () => {
-  localStorage.setItem('faravan-compose-circle', 'demo');
+  localStorage.setItem('sparekin-compose-circle', 'demo');
   const demoOffline = {...DEMO, host: {reachable: false, lastReachedAt: '2026-10-30T10:00:00Z'}};
   const page = await mount(h(Compose, {circles: [demoOffline, WEEKEND], circle: 'demo', api: apiFor(), refresh() {}, setCircle() {}}));
   await settle();
@@ -88,8 +88,8 @@ test('with no circle to send to, the form still shows a Circle row that says wha
 });
 
 test('a follow-up stays in its circle, so an offline Send does not offer another circle', async () => {
-  localStorage.setItem('faravan-compose-circle', 'weekend');
-  localStorage.setItem('faravan-compose-draft:weekend', JSON.stringify({id: 'draft-0001-aaaa', prompt: 'Fix it', sourceKind: 'none',
+  localStorage.setItem('sparekin-compose-circle', 'weekend');
+  localStorage.setItem('sparekin-compose-draft:weekend', JSON.stringify({id: 'draft-0001-aaaa', prompt: 'Fix it', sourceKind: 'none',
     followup: {parentJob: 'job-1', parentResult: 'result-1'}, base: {path: info.path, title: 'Fix parsing', branch: 'main', commit: 'a'.repeat(40)}}));
   const offline = {...states.weekend, host: {label: 'Ana’s computer', reachable: false}};
   const api = createFakeApi();

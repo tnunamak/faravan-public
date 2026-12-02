@@ -17,6 +17,6 @@ An unknown-owner diagnostic names the exact lock entry. A busy lock can belong t
 
 This procedure does not certify storage after a power loss. Directory sync errors must be resolved before retrying migration.
 
-For the default label `20261026`, the launcher copies only `~/.faravan-preview-20261026/state` into `$XDG_DATA_HOME/Faravan Preview 20261026` when `XDG_DATA_HOME` is absolute, otherwise into `~/.local/share/Faravan Preview 20261026`. It retains the source; other dated labels and ordinary Faravan data are not picked up. Back up the actual source and destination. If the package was built with a custom preview root, its source is `$root/state` instead.
+For the default label `20261026`, the launcher copies only `~/.faravan-preview-20261026/state` into `$XDG_DATA_HOME/Faravan Preview 20261026` when `XDG_DATA_HOME` is absolute, otherwise into `~/.local/share/Faravan Preview 20261026`. It retains the source; other dated labels and ordinary Sparekin data are not picked up. Back up the actual source and destination. If the package was built with a custom preview root, its source is `$root/state` instead.
 
 The preview state root's parent must already exist. If `XDG_DATA_HOME` is absolute, that directory must also already exist. The launcher creates the default `.local/share` directories from your established home; it does not treat a missing configured root as established.

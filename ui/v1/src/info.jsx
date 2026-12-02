@@ -46,12 +46,12 @@ export function Notifications() {
 
 // The first incoming request introduces notifications once, outside Lending.
 export function RequestNotificationBanner({ data = {} }) {
-  const [seen, setSeen] = useState(() => remembered('faravan-notification-intro'));
+  const [seen, setSeen] = useState(() => remembered('sparekin-notification-intro'));
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (!seen && data.approvals?.length) {
       setShow(true); setSeen(true);
-      try { localStorage.setItem('faravan-notification-intro', 'yes'); } catch {}
+      try { localStorage.setItem('sparekin-notification-intro', 'yes'); } catch {}
     }
   }, [data.approvals, seen]);
   if (!show || !data.approvals?.[0]) return null;

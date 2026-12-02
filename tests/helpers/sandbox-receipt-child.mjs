@@ -7,7 +7,7 @@ import {fileSbx,receiptBackend,receiptJob} from './sandbox-receipt-fixture.mjs';
 
 const [root,scenario]=process.argv.slice(2);
 // The test home helper clears an inherited sbx home, so this child names its own, as the parent test does.
-process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
+process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
 const job=receiptJob();
 if(scenario==='two-dispatches') {
   const sbx=fileSbx(join(root,'sbx')),backend=receiptBackend(root,sbx),names=[];

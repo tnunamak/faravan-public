@@ -2,7 +2,7 @@
 # Prove a two-person journey from the release tarball through a finished lent job.
 set -Eeuo pipefail
 unset DISPLAY WAYLAND_DISPLAY
-export FARAVAN_NO_BROWSER=1 FARAVAN_NO_BROWSER=1 FARAVAN_NO_UPDATE=1
+export SPAREKIN_NO_BROWSER=1 FARAVAN_NO_BROWSER=1 SPAREKIN_NO_UPDATE=1
 export JOURNEY_VERSION=15 HARNESS_VERSION=15
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -125,9 +125,9 @@ cleanup() {
     if [[ -f "$RUN/smoke/started.$role.host" || -f "$coord/host.json" ]]; then
       host_result=unverified
       if [[ -x "$launcher" && -f "$coord/host.json" ]]; then
-        env -u FARAVAN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME \
-          -u FARAVAN_SBX_HOME -u FARAVAN_SBX_HOME FARAVAN_SBX_SHORT_HOME_BASE="${JOURNEY_SBX_SHORT_HOME_BASE:-}" \
-          HOME="$home" FARAVAN_COORDINATOR_HOME="$coord" FARAVAN_COORDINATOR_HOME="$coord" \
+        env -u SPAREKIN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME \
+          -u FARAVAN_SBX_HOME -u SPAREKIN_SBX_HOME FARAVAN_SBX_SHORT_HOME_BASE="${JOURNEY_SBX_SHORT_HOME_BASE:-}" \
+          HOME="$home" SPAREKIN_COORDINATOR_HOME="$coord" FARAVAN_COORDINATOR_HOME="$coord" \
           DBUS_SESSION_BUS_ADDRESS=disabled: timeout 30 "$launcher" host --stop --json
         host_result=$?
       fi
@@ -136,9 +136,9 @@ cleanup() {
     if [[ -f "$RUN/started.$role.app" || -f "$RUN/smoke/started.$role.app" ]]; then
       app_result=unverified
       if [[ -x "$launcher" ]]; then
-        env -u FARAVAN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME \
-          -u FARAVAN_SBX_HOME -u FARAVAN_SBX_HOME FARAVAN_SBX_SHORT_HOME_BASE="${JOURNEY_SBX_SHORT_HOME_BASE:-}" \
-          HOME="$home" FARAVAN_NO_AUTOSTART=1 FARAVAN_NO_AUTOSTART=1 \
+        env -u SPAREKIN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME \
+          -u FARAVAN_SBX_HOME -u SPAREKIN_SBX_HOME FARAVAN_SBX_SHORT_HOME_BASE="${JOURNEY_SBX_SHORT_HOME_BASE:-}" \
+          HOME="$home" FARAVAN_NO_AUTOSTART=1 SPAREKIN_NO_AUTOSTART=1 \
           DBUS_SESSION_BUS_ADDRESS=disabled: timeout 30 "$launcher" app quit --yes --json
         app_result=$?
       fi
@@ -199,7 +199,7 @@ NODE
 }
 
 installed_launcher() {
-  local role="$1" home="$RUN/$1/home" desktop="$RUN/$1/home/.local/share/applications/faravan.desktop"
+  local role="$1" home="$RUN/$1/home" desktop="$RUN/$1/home/.local/share/applications/sparekin.desktop"
   local launcher
   test -f "$desktop" || { echo "installed desktop entry missing: $desktop" >&2; return 1; }
   launcher="$(node --input-type=module - "$desktop" "$SRC" <<'NODE'
@@ -215,18 +215,18 @@ NODE
   )"
   test -x "$launcher" || { echo "desktop Exec is not an installed executable: $launcher" >&2; return 1; }
   : >"$RUN/started.$role.app" || return
-  local -a app_env=(env -u FARAVAN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME
-    -u FARAVAN_SBX_HOME -u FARAVAN_SBX_HOME FARAVAN_SBX_SHORT_HOME_BASE="$JOURNEY_SBX_SHORT_HOME_BASE" HOME="$home")
-  "${app_env[@]}" FARAVAN_NO_BROWSER=1 FARAVAN_NO_BROWSER=1 timeout 120 "$launcher" || return
+  local -a app_env=(env -u SPAREKIN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME
+    -u FARAVAN_SBX_HOME -u SPAREKIN_SBX_HOME FARAVAN_SBX_SHORT_HOME_BASE="$JOURNEY_SBX_SHORT_HOME_BASE" HOME="$home")
+  "${app_env[@]}" SPAREKIN_NO_BROWSER=1 FARAVAN_NO_BROWSER=1 timeout 120 "$launcher" || return
   "${app_env[@]}" timeout 120 "$home/.local/bin/faravan" app quit --yes --json
 }
 
 stage_release_tarball() {
   mkdir -p "$MEDIA"
-  cp "$TARBALL" "$MEDIA/faravan_linux_amd64.tar.gz"
+  cp "$TARBALL" "$MEDIA/sparekin_linux_amd64.tar.gz"
   # The release manifest is signed by a key made for this run, and the installer copy trusts only that key.
-  node "$HERE/stage-release.mjs" --tarball "$MEDIA/faravan_linux_amd64.tar.gz" --version "$(sed -n 's/^MIN_INSTALL_VERSION="\(.*\)"$/\1/p' "$SRC/bin/faravan-install.sh")" \
-    --media "$MEDIA" --installer "$SRC/bin/faravan-install.sh" --out "$RUN/installer" >/dev/null
+  node "$HERE/stage-release.mjs" --tarball "$MEDIA/sparekin_linux_amd64.tar.gz" --version "$(sed -n 's/^MIN_INSTALL_VERSION="\(.*\)"$/\1/p' "$SRC/bin/sparekin-install.sh")" \
+    --media "$MEDIA" --installer "$SRC/bin/sparekin-install.sh" --out "$RUN/installer" >/dev/null
 }
 
 prepare_user_homes() {
@@ -236,19 +236,19 @@ prepare_user_homes() {
 }
 
 step build-release env PACKAGE_VERSION=0.1.0 bash "$SRC/packaging/build.sh"
-TARBALL="$SRC/packaging/dist/faravan_0.1.0_linux_amd64.tar.gz"
+TARBALL="$SRC/packaging/dist/sparekin_0.1.0_linux_amd64.tar.gz"
 MEDIA="$RUN/install-media"
 step release-tarball test -f "$TARBALL"
 step stage-release-tarball stage_release_tarball
 step prepare-user-homes prepare_user_homes
-step install-owner env -u FARAVAN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="$RUN/owner/home" \
-  FARAVAN_CHANNEL=stable FARAVAN_DOWNLOAD_BASE="file://$MEDIA" FARAVAN_RELEASE_API="file://$RUN/no-release-api" \
-  FARAVAN_APT_KEY_FPR=REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT FARAVAN_NO_TRAY_LAUNCH=1 \
-  bash "$RUN/installer/faravan-install.sh"
-step install-friend env -u FARAVAN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="$RUN/friend/home" \
-  FARAVAN_CHANNEL=stable FARAVAN_DOWNLOAD_BASE="file://$MEDIA" FARAVAN_RELEASE_API="file://$RUN/no-release-api" \
-  FARAVAN_APT_KEY_FPR=REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT FARAVAN_NO_TRAY_LAUNCH=1 \
-  bash "$RUN/installer/faravan-install.sh"
+step install-owner env -u SPAREKIN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="$RUN/owner/home" \
+  SPAREKIN_CHANNEL=stable SPAREKIN_DOWNLOAD_BASE="file://$MEDIA" SPAREKIN_RELEASE_API="file://$RUN/no-release-api" \
+  SPAREKIN_APT_KEY_FPR=REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT SPAREKIN_NO_TRAY_LAUNCH=1 \
+  bash "$RUN/installer/sparekin-install.sh"
+step install-friend env -u SPAREKIN_HOME -u FARAVAN_HOME -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="$RUN/friend/home" \
+  SPAREKIN_CHANNEL=stable SPAREKIN_DOWNLOAD_BASE="file://$MEDIA" SPAREKIN_RELEASE_API="file://$RUN/no-release-api" \
+  SPAREKIN_APT_KEY_FPR=REPLACE_WITH_ARCHIVE_KEY_FINGERPRINT SPAREKIN_NO_TRAY_LAUNCH=1 \
+  bash "$RUN/installer/sparekin-install.sh"
 step installed-owner-launcher installed_launcher owner
 step installed-friend-launcher installed_launcher friend
 

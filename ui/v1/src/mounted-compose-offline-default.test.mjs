@@ -14,7 +14,7 @@ const DEMO = {id:'demo',name:'Faravan demo',origin:'http://127.0.0.1:9',membersh
   host:{reachable:false,lastReachedAt:new Date(START - 2 * 3600000).toISOString()}};
 const FRIENDS = {id:'friends',name:'Friends',origin:'http://127.0.0.1:10',membershipProjection:approved,host:{reachable:true,lastReachedAt:new Date(START).toISOString()}};
 
-beforeEach(() => { resetPage('#/jobs/new'); installClock(START); localStorage.setItem('faravan-compose-first-send-notice-seen', 'yes'); localStorage.setItem('faravan-compose-circle', 'demo'); });
+beforeEach(() => { resetPage('#/jobs/new'); installClock(START); localStorage.setItem('sparekin-compose-first-send-notice-seen', 'yes'); localStorage.setItem('sparekin-compose-circle', 'demo'); });
 afterEach(teardown);
 
 // The compose read for a circle says what the circle list says about its host.
@@ -40,7 +40,7 @@ test('Send a job opens on a circle that answers and says why it left the offline
   assert.equal(circle.value, 'friends');
   assert.deepEqual([...circle.options].map(o => o.textContent), ['Faravan demo · offline', 'Friends']);
   assert.match(page.text(), /Faravan demo isn’t answering \(last seen today at \d{1,2}:\d{2} [AP]M\), so this request goes to Friends\. To send to Faravan demo anyway, choose it under Circle\./);
-  assert.equal(localStorage.getItem('faravan-compose-circle'), 'friends', 'the next visit starts on the circle that answers');
+  assert.equal(localStorage.getItem('sparekin-compose-circle'), 'friends', 'the next visit starts on the circle that answers');
 });
 
 // Bug: a person who picked an offline circle saw only "Send is enabled again when it answers"; the way out was to
@@ -86,7 +86,7 @@ test('a circle that answers again does not move a page opened on another circle'
 });
 
 test('a circle that stops answering does not move the page or its draft off it', async () => {
-  localStorage.setItem('faravan-compose-circle', 'demo');
+  localStorage.setItem('sparekin-compose-circle', 'demo');
   const DEMO_UP = {...DEMO, host:{reachable:true,lastReachedAt:new Date(START).toISOString()}};
   const {page, rerender} = await mountWith([DEMO_UP, FRIENDS], 'demo');
   assert.equal(page.$('select[aria-label="Circle"]').value, 'demo');
@@ -95,7 +95,7 @@ test('a circle that stops answering does not move the page or its draft off it',
 });
 
 test('a send still in flight keeps its circle when that host stops answering', async () => {
-  localStorage.setItem('faravan-compose-circle', 'friends');
+  localStorage.setItem('sparekin-compose-circle', 'friends');
   localStorage.setItem(COMPOSE_DRAFT_PREFIX + 'friends', JSON.stringify({id:'draft0001abcd', prompt:'Check the build', sending:true, sourceKind:'none'}));
   const {page, rerender} = await mountWith([DEMO_BACK, FRIENDS], 'demo');
   assert.equal(page.$('select[aria-label="Circle"]').value, 'friends');
@@ -105,7 +105,7 @@ test('a send still in flight keeps its circle when that host stops answering', a
 
 // Review P2: the skip is explained even when no circle was chosen before this page opened.
 test('a fresh composer says why it skipped the circle that is not answering', async () => {
-  localStorage.removeItem('faravan-compose-circle');
+  localStorage.removeItem('sparekin-compose-circle');
   const page = await mount(h(Compose, {circles:[DEMO, FRIENDS],circle:'',api:api(),refresh:()=>{},setCircle:()=>{}}));
   await settle();
   assert.equal(page.$('select[aria-label="Circle"]').value, 'friends');
@@ -114,7 +114,7 @@ test('a fresh composer says why it skipped the circle that is not answering', as
 
 // Review P2: a saved follow-up opens in its own circle even when that host is not answering and another circle is.
 test('a saved follow-up for an offline circle opens in that circle, not in the circle that answers', async () => {
-  localStorage.setItem('faravan-compose-circle', 'demo');
+  localStorage.setItem('sparekin-compose-circle', 'demo');
   localStorage.setItem(COMPOSE_DRAFT_PREFIX + 'demo', JSON.stringify({id:'draft0002abcd', prompt:'Fix the parser', sending:false, sourceKind:'none',
     followup:{parentJob:'job-1', parentResult:'result-1'}, base:{path:'/work/p', title:'Fix parsing', branch:'main', commit:'a'.repeat(40)}}));
   const page = await open();
@@ -127,11 +127,11 @@ test('a saved follow-up for an offline circle opens in that circle, not in the c
 
 // Review P2: a restored pending request is pinned when the page opens; another tab's circle choice does not move it.
 test('a restored pending request keeps its circle when another tab changes the stored circle', async () => {
-  localStorage.setItem('faravan-compose-circle', 'demo');
+  localStorage.setItem('sparekin-compose-circle', 'demo');
   localStorage.setItem(COMPOSE_DRAFT_PREFIX + 'demo', JSON.stringify({id:'draft0003abcd', prompt:'Check the build', sending:true, sourceKind:'none'}));
   const {page, rerender} = await mountWith([DEMO_BACK, FRIENDS], 'demo');
   assert.equal(page.$('select[aria-label="Circle"]').value, 'demo');
-  localStorage.setItem('faravan-compose-circle', 'friends');
+  localStorage.setItem('sparekin-compose-circle', 'friends');
   await rerender([DEMO_BACK, FRIENDS]);
   assert.equal(page.$('select[aria-label="Circle"]').value, 'demo', 'the pending request stays with its circle');
   assert.equal(page.$('textarea').value, 'Check the build');

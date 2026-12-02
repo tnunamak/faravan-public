@@ -94,7 +94,7 @@ async function eventually(check, message) {
   assert.fail(message);
 }
 async function fixture(t, options = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-http-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-http-'));
   const blobDir = join(dir, 'blobs'), requests = [], errors = [];
   let handler, store, now = start;
   const server = createServer((req, res) => {
@@ -108,7 +108,7 @@ async function fixture(t, options = {}) {
   store = openV1Store({ path: join(dir, 'store.sqlite'), origin, circle,
     rootFingerprint: ids[2], initialRoster: roster, clock: () => now,
     ...(options.quotas ? { quotas: options.quotas } : {}),
-    ...(options.versions ? { faravanVersion: options.versions.faravan, minMember: options.versions.minMember } : {}) });
+    ...(options.versions ? { sparekinVersion: options.versions.sparekin, minMember: options.versions.minMember } : {}) });
   const httpStore = options.versionPolicy === undefined ? store : new Proxy(store, {
     get(target, name) { return name === 'versionPolicy' ? () => options.versionPolicy : target[name]; }
   });
@@ -147,10 +147,10 @@ async function fixture(t, options = {}) {
         method, target: origin + base + route, body: bytes, content_type: contentType,
         artifact_media_type: options.mediaType ?? '', idempotency_key: key,
         created: now, nonce: randomBytes(24).toString('base64url'), ...options.proof }, keys[index]);
-      const headers = { 'Faravan-Proof': proof, 'Faravan-Client-Capabilities':'run_request_v1' };
+      const headers = { 'Sparekin-Proof': proof, 'Sparekin-Client-Capabilities':'run_request_v1' };
       if (contentType) headers['Content-Type'] = contentType;
       if (!['GET', 'HEAD'].includes(method)) headers['Content-Length'] = String(options.length ?? bytes.length);
-      if (options.mediaType) headers['Faravan-Media-Type'] = options.mediaType;
+      if (options.mediaType) headers['Sparekin-Media-Type'] = options.mediaType;
       if (key) headers['Idempotency-Key'] = key;
       return { method, headers, ...(!['GET', 'HEAD'].includes(method) ? { body: bytes } : {}) };
     },
@@ -206,10 +206,10 @@ test('v1 JSON forged proofs and oversized signed lengths fail before the body ar
     response.resume(); return response.statusCode;
   }
   const forged = f.signed(0, 'POST', '/jobs', { padding: 'x'.repeat(100) });
-  const envelope = p.strictParse(Buffer.from(forged.headers['Faravan-Proof'], 'base64url'));
+  const envelope = p.strictParse(Buffer.from(forged.headers['Sparekin-Proof'], 'base64url'));
   const signature = Buffer.from(envelope.signature.value, 'base64url'); signature[32] ^= 1;
   envelope.signature.value = signature.toString('base64url');
-  forged.headers['Faravan-Proof'] = Buffer.from(p.canonicalize(envelope)).toString('base64url');
+  forged.headers['Sparekin-Proof'] = Buffer.from(p.canonicalize(envelope)).toString('base64url');
   assert.equal(await headersOnly(forged), 401);
   const oversized = f.signed(0, 'POST', '/jobs', { padding: 'x'.repeat(1025) });
   delete oversized.headers['Content-Length']; oversized.headers['Transfer-Encoding'] = 'chunked';
@@ -509,7 +509,7 @@ test('submit accepts once when every host response is dropped and a same-key ret
 });
 
 test('production SQLite coordinator dedupes a send when all four accepted responses are dropped', {timeout:30000}, async t => {
-  const dir=mkdtempSync(join(tmpdir(),'faravan-prod-idem-'));
+  const dir=mkdtempSync(join(tmpdir(),'sparekin-prod-idem-'));
   const probe=createServer();
   await new Promise(resolve=>probe.listen(0,'127.0.0.1',resolve));
   const port=probe.address().port;
@@ -699,7 +699,7 @@ test('v1 HTTP oversized artifact declaration is rejected before quota allocation
   });
 
 test('v1 coordinator mount authenticates proofs and ignores bearer credentials', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-mount-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-mount-'));
   const origin = 'https://coordinator.example', dbPath = join(dir, 'v1.sqlite');
   const now = Math.floor(Date.now() / 1000);
   const roster = p.signEnvelope('roster', { ...vectors.roster.payload,
@@ -723,15 +723,15 @@ test('v1 coordinator mount authenticates proofs and ignores bearer credentials',
     artifact_media_type: '', idempotency_key: '', created: now,
     nonce: randomBytes(24).toString('base64url') }, keys[0]);
   const response = await fetch(bound + base + '/capabilities', { headers: {
-    'Faravan-Proof': proof, host: 'untrusted.example', 'x-forwarded-host': 'untrusted.example' } });
+    'Sparekin-Proof': proof, host: 'untrusted.example', 'x-forwarded-host': 'untrusted.example' } });
   assert.equal(response.status, 200);
-  assert.equal((await fetch(bound + '/roster', { headers: { 'Faravan-Proof': proof } })).status, 404);
+  assert.equal((await fetch(bound + '/roster', { headers: { 'Sparekin-Proof': proof } })).status, 404);
 });
 
 
 test('v1 local CLI provisions an epoch-one circle without network enrollment or v0 credentials',
   { timeout: 5000 }, t => {
-    const home = mkdtempSync(join(tmpdir(), 'faravan-v1-provision-'));
+    const home = mkdtempSync(join(tmpdir(), 'sparekin-v1-provision-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     const now = Math.floor(Date.now() / 1000), origin = 'https://coordinator.example';
     const roster = p.signEnvelope('roster', { ...vectors.roster.payload, epoch: 1,
@@ -744,8 +744,8 @@ test('v1 local CLI provisions an epoch-one circle without network enrollment or 
     assert.notEqual(pretty, p.canonicalize(provisioning));
     assert.throws(() => p.strictParse(pretty), /noncanonical/);
     writeFileSync(input, pretty, { mode: 0o600 });
-    const args = [new URL('../bin/faravan-coordinator', import.meta.url).pathname, '--v1-provision', input];
-    const env = { PATH: process.env.PATH, HOME: home, FARAVAN_COORDINATOR_HOME: home };
+    const args = [new URL('../bin/sparekin-coordinator', import.meta.url).pathname, '--v1-provision', input];
+    const env = { PATH: process.env.PATH, HOME: home, SPAREKIN_COORDINATOR_HOME: home };
     execFileSync(process.execPath, args, { env, timeout: 3000, stdio: 'pipe' });
     const path = join(home, 'v1', 'coordinator.sqlite');
     assert.equal(existsSync(path), true);
@@ -762,7 +762,7 @@ for (const lanMode of [false, true]) {
   test('generated offline circle provisioning file is accepted by the local CLI (' +
     (lanMode ? 'LAN' : 'HTTPS') + ')', { timeout: 5000 }, async t => {
     const { openDevice } = await import('../lib/v1/device.mjs');
-    const home = mkdtempSync(join(tmpdir(), 'faravan-generated-provision-'));
+    const home = mkdtempSync(join(tmpdir(), 'sparekin-generated-provision-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     const device = await openDevice({ home: join(home, 'device'), origin: null, ensureDefault: false,
       fetch: async () => { throw new Error('test must not use network'); } });
@@ -771,9 +771,9 @@ for (const lanMode of [false, true]) {
       publish: false, lanMode });
     const json = readFileSync(created.provisioningPath, 'utf8');
     const serverHome = join(home, 'server');
-    const args = [new URL('../bin/faravan-coordinator', import.meta.url).pathname,
+    const args = [new URL('../bin/sparekin-coordinator', import.meta.url).pathname,
       '--v1-provision', created.provisioningPath];
-    const env = { PATH: process.env.PATH, HOME: home, FARAVAN_COORDINATOR_HOME: serverHome };
+    const env = { PATH: process.env.PATH, HOME: home, SPAREKIN_COORDINATOR_HOME: serverHome };
     const result = JSON.parse(execFileSync(process.execPath, args, { env, timeout: 3000, encoding: 'utf8' }));
     assert.equal(result.status, 'provisioned');
     assert.equal(result.circle_id, created.id);
@@ -784,7 +784,7 @@ for (const lanMode of [false, true]) {
 }
 
 test('v1 unprovisioned circle returns explicit 404 without creating a network-provisioned store', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-empty-')), dbPath = join(dir, 'absent.sqlite');
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-empty-')), dbPath = join(dir, 'absent.sqlite');
   const server = await startCoordinator({ port: 0,
     v1: { dbPath, blobDir: join(dir, 'blobs'), origin: 'https://coordinator.example' } });
   t.after(async () => {
@@ -945,7 +945,7 @@ function currentInitialRoster(origin, lanMode = false) {
 
 test('v1-only starts without v0 settings, exposes no legacy routes, and picks up local provisioning', async t => {
   const { provisionV1Store } = await import('../lib/v1/store.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-only-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-only-'));
   const dataDir = join(dir, 'v0'), dbPath = join(dir, 'v1.sqlite');
   const origin = 'https://coordinator.example';
   const server = await startCoordinator({ dataDir, port: 0,
@@ -973,15 +973,15 @@ test('v1-only starts without v0 settings, exposes no legacy routes, and picks up
     target: origin + base + '/capabilities', body: Buffer.alloc(0), content_type: '',
     artifact_media_type: '', idempotency_key: '', created: Math.floor(Date.now() / 1000),
     nonce: randomBytes(24).toString('base64url') }, keys[0]);
-  const response = await fetch(bound + base + '/capabilities', { headers: { 'Faravan-Proof': proof } });
+  const response = await fetch(bound + base + '/capabilities', { headers: { 'Sparekin-Proof': proof } });
   assert.equal(response.status, 200);
   assert.equal((await response.json()).circle, circle);
   await problem(await fetch(bound + base + '/capabilities',
-    { headers: { 'Faravan-Proof': proof } }), 401, 'replay');
+    { headers: { 'Sparekin-Proof': proof } }), 401, 'replay');
 });
 
 test('v1-only rejects incomplete legacy credentials and public HTTP origins', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-invalid-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-invalid-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const options = { dataDir: dir, port: 0, v1: {
     dbPath: join(dir, 'absent.sqlite'), blobDir: join(dir, 'blobs'), origin: 'https://coordinator.example',
@@ -994,7 +994,7 @@ test('v1-only rejects incomplete legacy credentials and public HTTP origins', as
 
 test('LAN provisioning requires signed opt-in and exact origin and persists across reopen', async t => {
   const { provisionV1Store } = await import('../lib/v1/store.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-lan-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-lan-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const origin = 'https://10.23.50.10:8787';
   const signed = currentInitialRoster(origin, true);
@@ -1021,7 +1021,7 @@ test('LAN provisioning requires signed opt-in and exact origin and persists acro
 
 test('LAN server still verifies signatures and rejects request replay over loopback transport', async t => {
   const { provisionV1Store } = await import('../lib/v1/store.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-v1-lan-http-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-v1-lan-http-'));
   const origin = 'https://test-only.local:8787', dbPath = join(dir, 'v1.sqlite');
   provisionV1Store({ path: dbPath, provisioning: { circle_id: circle, origin,
     root_fingerprint: ids[2], lan_mode: true, roster: currentInitialRoster(origin, true) } });
@@ -1037,8 +1037,8 @@ test('LAN server still verifies signatures and rejects request replay over loopb
     target: origin + base + '/capabilities', body: Buffer.alloc(0), content_type: '',
     artifact_media_type: '', idempotency_key: '', created: Math.floor(Date.now() / 1000),
     nonce: randomBytes(24).toString('base64url') }, keys[0], { lanMode: true });
-  assert.equal((await fetch(bound, { headers: { 'Faravan-Proof': proof } })).status, 200);
-  await problem(await fetch(bound, { headers: { 'Faravan-Proof': proof } }), 401, 'replay');
+  assert.equal((await fetch(bound, { headers: { 'Sparekin-Proof': proof } })).status, 200);
+  await problem(await fetch(bound, { headers: { 'Sparekin-Proof': proof } }), 401, 'replay');
 
   // Exercise JSON preflight too: LAN metadata must not become an unexpected
   // field in the independently constructed request-proof expectations.
@@ -1051,7 +1051,7 @@ test('LAN server still verifies signatures and rejects request replay over loopb
       artifact_media_type: '', idempotency_key: idempotency, created: now,
       nonce: randomBytes(24).toString('base64url') }, keys[keyIndex], { lanMode: true });
     return fetch('http://127.0.0.1:' + server.address().port + base + route, {
-      method, body, headers: { 'Content-Type': 'application/json', 'Faravan-Proof': proof,
+      method, body, headers: { 'Content-Type': 'application/json', 'Sparekin-Proof': proof,
         ...(idempotency ? { 'Idempotency-Key': idempotency } : {}) },
     });
   };
@@ -1072,11 +1072,11 @@ for (const managed of [false, true]) {
   test('v1 coordinator CLI starts without v0 credentials (' + (managed ? 'host config' : 'environment') + ')',
     { timeout: 5000 }, async t => {
       const { spawn } = await import('node:child_process');
-      const home = mkdtempSync(join(tmpdir(), 'faravan-v1-cli-server-'));
+      const home = mkdtempSync(join(tmpdir(), 'sparekin-v1-cli-server-'));
       const origin = 'https://coordinator.example';
-      const env = { PATH: process.env.PATH, HOME: home, FARAVAN_COORDINATOR_HOME: home,
-        FARAVAN_COORDINATOR_PORT: '0' };
-      const args = [new URL('../bin/faravan-coordinator', import.meta.url).pathname];
+      const env = { PATH: process.env.PATH, HOME: home, SPAREKIN_COORDINATOR_HOME: home,
+        SPAREKIN_COORDINATOR_PORT: '0' };
+      const args = [new URL('../bin/sparekin-coordinator', import.meta.url).pathname];
       if (managed) {
         const configFile = join(home, 'host.json');
         writeFileSync(configFile, JSON.stringify({ protocol_version: 1, port: 0,
@@ -1084,7 +1084,7 @@ for (const managed of [false, true]) {
           reachability: { kind: 'url', publicUrl: origin } }), { mode: 0o600 });
         args.push('--host-config', configFile);
       } else {
-        env.FARAVAN_COORDINATOR_V1 = '1'; env.FARAVAN_COORDINATOR_V1_ORIGIN = origin;
+        env.SPAREKIN_COORDINATOR_V1 = '1'; env.SPAREKIN_COORDINATOR_V1_ORIGIN = origin;
       }
       const child = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
       t.after(async () => {
@@ -1677,7 +1677,7 @@ test('OpenAPI documents every transport problem status explicitly for every oper
 test('OpenAPI operations and success statuses match code-derived HTTP routes in both directions', async t => {
   const source = v1ServerSource(), candidates = serverRouteCandidates(source);
   const { operations } = checkOpenApi(parseOpenApiJson(openApiSource()));
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-openapi-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-openapi-'));
   let handler, calls = [], noWork = false;
   const server = createServer((request, response) => handler(request, response));
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
@@ -1720,10 +1720,10 @@ test('OpenAPI operations and success statuses match code-derived HTTP routes in 
     const mediaType = artifact ? empty.media_type : '', idem = method === 'POST' ? 'conformance' : '';
     const payload = { method, target: origin + candidate.path, circle, key_id: ids[0], content_type: contentType,
       artifact_media_type: mediaType, idempotency_key: idem, content_length: bytes.length, body_digest: p.digestBytes(bytes) };
-    const headers = { 'Faravan-Proof': Buffer.from(p.canonicalize({ payload })).toString('base64url') };
+    const headers = { 'Sparekin-Proof': Buffer.from(p.canonicalize({ payload })).toString('base64url') };
     if (!read) headers['Content-Length'] = String(bytes.length);
     if (contentType) headers['Content-Type'] = contentType;
-    if (mediaType) headers['Faravan-Media-Type'] = mediaType;
+    if (mediaType) headers['Sparekin-Media-Type'] = mediaType;
     if (idem) headers['Idempotency-Key'] = idem;
     calls = [];
     const response = await new Promise((resolve, reject) => {
@@ -1902,7 +1902,7 @@ test('v1 runtime stages require an active attempt; legacy closing entries stay c
 const hb = (seq, extra = {}) => ({ seq, intent: { state: 'ready', reason: null, until: null }, execution: { state: 'idle', stops_by: null },
   blockers: [], agents: [{ adapter: 'codex', readiness: 'ready', models: ['example-model'], per_job_max_minutes: 20 }],
   budget: { jobs_left_today: 2, minutes_left_today: 40, resets_at: null, time_zone: 'UTC' }, schedule: null,
-  capabilities: ['progress_v1'], versions: { faravan: null, protocol: '1', sbx: null }, ...extra });
+  capabilities: ['progress_v1'], versions: { sparekin: null, protocol: '1', sbx: null }, ...extra });
 
 test('v1 presence: heartbeat online for 90 s by server time, blocked and paused devices stay visible, old lenders fall back to polls',
   { timeout: 10000 }, async t => {
@@ -1975,30 +1975,30 @@ test('v1 presence: a poll alone is online with source poll; malformed heartbeats
 
 // P22: versions between the host and its members.
 test('v1 capabilities tell members the host version, its oldest member, and what it can do', { timeout: 20000 }, async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.10.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.10.0' } });
   const host = await f.client(0).capabilities();
-  assert.deepEqual([host.faravan, host.min_member, host.protocol], ['0.12.1', '0.10.0', '1.0']);
+  assert.deepEqual([host.sparekin, host.min_member, host.protocol], ['0.12.1', '0.10.0', '1.0']);
   for (const name of ['heartbeat_v1', 'presence_v1', 'progress_v1', 'leave_v1', 'network_requirements_v1']) assert.ok(host.capabilities.includes(name), name);
   // Unset or unreadable versions are null, never guessed.
-  const bare = await fixture(t, { versions: { faravan: 'nightly', minMember: undefined } });
+  const bare = await fixture(t, { versions: { sparekin: 'nightly', minMember: undefined } });
   const unknown = await bare.client(0).capabilities();
-  assert.deepEqual([unknown.faravan, unknown.min_member], [null, null]);
+  assert.deepEqual([unknown.sparekin, unknown.min_member], [null, null]);
 });
 
 test('an older host (no P22 fields) reads as unknown, never as supporting a new field', { timeout: 20000 }, async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.10.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.10.0' } });
   // The same host as an older build would answer: only what protocol 1.0 had.
   const oldFetch = async (url, init) => {
     const response = await fetch(url, init);
     if (!new URL(url).pathname.endsWith('/capabilities')) return response;
     const body = await response.json();
-    for (const field of ['faravan', 'min_member', 'capabilities']) delete body[field];
+    for (const field of ['sparekin', 'min_member', 'capabilities']) delete body[field];
     const headers = new Headers(response.headers); headers.delete('content-length');
     return new Response(p.canonicalize(body), { status: response.status, headers });
   };
   const member = f.client(0, false, { fetch: oldFetch, clientVersion: '0.12.1' });
   const profile = await member.capabilities();
-  assert.deepEqual([profile.faravan, profile.min_member, profile.capabilities], [null, null, []]);
+  assert.deepEqual([profile.sparekin, profile.min_member, profile.capabilities], [null, null, []]);
   assert.equal(await member.hostSupports('progress_v1'), false);
   assert.equal(await member.hostSupports('network_requirements_v1'), false);
   // A job with S5.4's `network` field is refused before it is sent: an old host would reject the whole job.
@@ -2216,14 +2216,14 @@ test('nonmember roster rejects malformed proofs and oversized bodies before read
     req.destroy();response.resume();return response.statusCode;
   };
   const malformed=f.signed(3,'PUT','/roster',{padding:'waiting'});
-  const wrapper=p.strictParse(p.decodeBase64url(malformed.headers['Faravan-Proof']));
+  const wrapper=p.strictParse(p.decodeBase64url(malformed.headers['Sparekin-Proof']));
   delete wrapper.signature;
-  malformed.headers['Faravan-Proof']=Buffer.from(p.canonicalize(wrapper)).toString('base64url');
+  malformed.headers['Sparekin-Proof']=Buffer.from(p.canonicalize(wrapper)).toString('base64url');
   assert.equal(await send(malformed),401);
   const badDigest=f.signed(3,'PUT','/roster',{padding:'waiting'});
-  const digestWrapper=p.strictParse(p.decodeBase64url(badDigest.headers['Faravan-Proof']));
+  const digestWrapper=p.strictParse(p.decodeBase64url(badDigest.headers['Sparekin-Proof']));
   digestWrapper.payload.body_digest=[digestWrapper.payload.body_digest];
-  badDigest.headers['Faravan-Proof']=Buffer.from(p.canonicalize(digestWrapper)).toString('base64url');
+  badDigest.headers['Sparekin-Proof']=Buffer.from(p.canonicalize(digestWrapper)).toString('base64url');
   assert.equal(await send(badDigest),401,'array-valued digest is a malformed envelope');
   assert.equal(await send(f.signed(3,'PUT','/roster',{padding:'x'.repeat(2048)})),413);
   assert.equal(await send(f.signed(3,'PUT','/roster',{padding:'waiting'})),400);
@@ -2250,8 +2250,8 @@ test('64 stalled enrollment bodies cannot occupy member request slots', {timeout
 
 test('missing enrollment signature is rejected before its body arrives', {timeout:2000}, async t => {
   const f=await fixture(t),options=f.signed(3,'POST','/enrollments',{padding:'waiting'},{epoch:0});
-  const envelope=p.strictParse(p.decodeBase64url(options.headers['Faravan-Proof']));delete envelope.signature;
-  options.headers['Faravan-Proof']=Buffer.from(p.canonicalize(envelope)).toString('base64url');
+  const envelope=p.strictParse(p.decodeBase64url(options.headers['Sparekin-Proof']));delete envelope.signature;
+  options.headers['Sparekin-Proof']=Buffer.from(p.canonicalize(envelope)).toString('base64url');
   let req;
   const res=await new Promise((resolve,reject)=>{
     req=httpRequest(f.origin+base+'/enrollments',{method:'POST',headers:options.headers},resolve);
@@ -2472,12 +2472,12 @@ test('cache quota rejection of job deletion preserves retained artifact files', 
 
 function withClientVersion(f, index, method, route, body, clientVersion, options = {}) {
   const init = f.signed(index, method, route, body, options);
-  if (clientVersion !== undefined) init.headers['Faravan-Version'] = clientVersion;
+  if (clientVersion !== undefined) init.headers['Sparekin-Version'] = clientVersion;
   return fetch(f.origin + base + route, init);
 }
 
 test('v1 configured minimum rejects unknown, old, and unreadable mutation versions before changes', async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.12.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.12.0' } });
   const minimum = '0.12.0';
   const before = readdirSync(f.blobDir);
   for (const version of [undefined, 'unknown', '0.11.99', 'nightly', '0.12.0-beta', '9007199254740992.0.0']) {
@@ -2502,7 +2502,7 @@ test('v1 configured minimum rejects unknown, old, and unreadable mutation versio
 });
 
 test('v1 configured minimum preserves discovery, reads, and enrollment without a client version', async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.12.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.12.0' } });
   assert.equal((await f.client(0).capabilities()).min_member, '0.12.0');
   for (const route of ['/roster', '/presence', '/quotas', '/jobs']) {
     assert.equal((await f.raw(0, 'GET', route)).status, 200, route);
@@ -2523,7 +2523,7 @@ test('v1 configured minimum preserves discovery, reads, and enrollment without a
 });
 
 test('v1 minimum is inclusive, newer versions pass, and blocked requests do not poison idempotency', async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.12.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.12.0' } });
   const body = { advertisement: ad, wait_seconds: 0 }, options = { idempotencyKey: 'version-retry' };
   await problem(await withClientVersion(f, 1, 'POST', '/jobs/claim-next', body, '0.11.9', options), 409, 'client_update_required');
   for (const version of ['0.12.0', '0.12.1', '0.13.0', '1.0.0']) {
@@ -2550,14 +2550,14 @@ test('v1 no configured minimum preserves legacy mutations with absent or unreada
 });
 
 test('v1 update-required errors follow authentication and preserve precise client details', async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.12.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.12.0' } });
   const body = { advertisement: ad, wait_seconds: 0 };
   await problem(await f.raw(3, 'POST', '/jobs/claim-next', body), 403, 'forbidden');
   const forged = f.signed(0, 'POST', '/jobs/claim-next', body);
-  const envelope = p.strictParse(Buffer.from(forged.headers['Faravan-Proof'], 'base64url'));
+  const envelope = p.strictParse(Buffer.from(forged.headers['Sparekin-Proof'], 'base64url'));
   const signature = Buffer.from(envelope.signature.value, 'base64url'); signature[32] ^= 1;
   envelope.signature.value = signature.toString('base64url');
-  forged.headers['Faravan-Proof'] = Buffer.from(p.canonicalize(envelope)).toString('base64url');
+  forged.headers['Sparekin-Proof'] = Buffer.from(p.canonicalize(envelope)).toString('base64url');
   await problem(await fetch(f.origin + base + '/jobs/claim-next', forged), 401, 'invalid_signature');
   await assert.rejects(f.client(1).claimNext(ad, { waitSeconds: 0 }), error => {
     assert.equal(error.code, 'client_update_required'); assert.equal(error.status, 409);
@@ -2568,8 +2568,8 @@ test('v1 update-required errors follow authentication and preserve precise clien
 });
 
 test('v1 handler reads the store runtime version policy', async t => {
-  const f = await fixture(t, { versions: { faravan: '0.12.1', minMember: '0.10.0' },
-    versionPolicy: { faravanVersion: '0.12.1', minMember: '0.12.0' } });
+  const f = await fixture(t, { versions: { sparekin: '0.12.1', minMember: '0.10.0' },
+    versionPolicy: { sparekinVersion: '0.12.1', minMember: '0.12.0' } });
   const body = { advertisement: ad, wait_seconds: 0 };
   const rejected = await problem(await withClientVersion(f, 1, 'POST', '/jobs/claim-next', body, '0.11.0'), 409, 'client_update_required');
   assert.equal(rejected.min_member, '0.12.0');

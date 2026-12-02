@@ -14,9 +14,9 @@ test('compose route rows at 1280 px: no overflow past the card, the hint below t
   const context=await browser.newContext({viewport:{width:1280,height:800}});
   const page=await context.newPage();
   await page.addInitScript(({circle,project})=>{
-    localStorage.setItem('faravan-compose-circle',circle.id);
+    localStorage.setItem('sparekin-compose-circle',circle.id);
     // No agent chosen: Model and Effort show "Choose an agent first." beside their controls.
-    localStorage.setItem('faravan-compose-draft:'+circle.id,JSON.stringify({id:'route-rows-draft',prompt:'Check the booking widths.',sourceKind:'folder',path:project.path}));
+    localStorage.setItem('sparekin-compose-draft:'+circle.id,JSON.stringify({id:'route-rows-draft',prompt:'Check the booking widths.',sourceKind:'folder',path:project.path}));
   },{circle,project});
   await page.route('**/api/folders?path=',r=>r.fulfill({json:{home:'/home/sam',path:'/home/sam',folders:[]}}));
   await page.route('**/api/circles',r=>r.fulfill({json:[circle]}));

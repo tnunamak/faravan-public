@@ -5,11 +5,11 @@ import test from 'node:test';
 import {parsePreviewInstallChannel, resolveInstallLayout} from '../packaging/journey/install-layout.mjs';
 
 const home = '/fixture/owner/home';
-const previewRoot = '/fixture/preview/usr/lib/faravan';
+const previewRoot = '/fixture/preview/usr/lib/sparekin';
 
 test('no root override keeps every stable path, regardless of a stray node override', () => {
-  const stableRoot = join(home, '.local', 'lib', 'faravan');
-  assert.deepEqual(resolveInstallLayout({FARAVAN_NODE_BIN: '/wrong-node'}, home), {
+  const stableRoot = join(home, '.local', 'lib', 'sparekin');
+  assert.deepEqual(resolveInstallLayout({SPAREKIN_NODE_BIN: '/wrong-node'}, home), {
     installRoot: stableRoot,
     nodeBin: join(stableRoot, 'runtime/bin/node'),
     channelFile: join(home, '.local', 'channel'),
@@ -18,7 +18,7 @@ test('no root override keeps every stable path, regardless of a stray node overr
 });
 
 test('preview resolves the installed tree and its default runtime, marker and module', () => {
-  assert.deepEqual(resolveInstallLayout({FARAVAN_INSTALL_ROOT: previewRoot}, home), {
+  assert.deepEqual(resolveInstallLayout({SPAREKIN_INSTALL_ROOT: previewRoot}, home), {
     installRoot: previewRoot,
     nodeBin: join(previewRoot, 'runtime/bin/node'),
     channelFile: join(previewRoot, 'channel.json'),
@@ -27,10 +27,10 @@ test('preview resolves the installed tree and its default runtime, marker and mo
 });
 
 test('preview may point the probe at an exact Node binary without moving other files', () => {
-  const base = resolveInstallLayout({FARAVAN_INSTALL_ROOT: previewRoot}, home);
+  const base = resolveInstallLayout({SPAREKIN_INSTALL_ROOT: previewRoot}, home);
   assert.deepEqual(resolveInstallLayout({
-    FARAVAN_INSTALL_ROOT: previewRoot,
-    FARAVAN_NODE_BIN: '/fixture/runtime/node',
+    SPAREKIN_INSTALL_ROOT: previewRoot,
+    SPAREKIN_NODE_BIN: '/fixture/runtime/node',
   }, home), {...base, nodeBin: '/fixture/runtime/node'});
 });
 

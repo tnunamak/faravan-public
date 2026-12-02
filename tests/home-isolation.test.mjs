@@ -39,20 +39,20 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const helper = fileURLToPath(new URL('./helpers/home-isolation.mjs', import.meta.url));
-const probe = `await import(${JSON.stringify(helper)});console.log(JSON.stringify({home:process.env.HOME,test:process.env.FARAVAN_TEST_HOME,faravan:process.env.FARAVAN_SBX_HOME??null,faravan:process.env.FARAVAN_SBX_HOME??null}));`;
+const probe = `await import(${JSON.stringify(helper)});console.log(JSON.stringify({home:process.env.HOME,test:process.env.FEDERATION_TEST_HOME,faravan:process.env.FARAVAN_SBX_HOME??null,sparekin:process.env.SPAREKIN_SBX_HOME??null}));`;
 const run = env => {
-  const clean = {...process.env}; delete clean.FARAVAN_TEST_HOME;
+  const clean = {...process.env}; delete clean.FEDERATION_TEST_HOME;
   const out = spawnSync(process.execPath, ['--input-type=module', '-e', probe], {env: {...clean, ...env}, encoding: 'utf8'});
   assert.equal(out.status, 0, out.stderr);
   return JSON.parse(out.stdout.trim().split('\n').pop());
 };
-for (const name of ['FARAVAN_SBX_HOME', 'FARAVAN_SBX_HOME']) {
+for (const name of ['FARAVAN_SBX_HOME', 'SPAREKIN_SBX_HOME']) {
   test(`a fresh test home clears an exported ${name}, and nothing points outside it`, () => {
     const outside = mkdtempSync(join(tmpdir(), 'sbx-outside-'));
     try {
       const seen = run({[name]: outside});
       assert.equal(seen.faravan, null);
-      assert.equal(seen.faravan, null);
+      assert.equal(seen.sparekin, null);
       assert.equal(seen.home, seen.test, 'HOME is the test home');
       assert.notEqual(seen.home, accountHome);
       assert.ok(!seen.home.startsWith(outside) && !outside.startsWith(seen.home));
@@ -61,24 +61,24 @@ for (const name of ['FARAVAN_SBX_HOME', 'FARAVAN_SBX_HOME']) {
   test(`a parent-owned test home wins over HOME and an exported ${name}`, () => {
     const parent = mkdtempSync(join(tmpdir(), 'parent-home-')), outside = mkdtempSync(join(tmpdir(), 'sbx-outside-'));
     try {
-      writeFileSync(join(parent, '.faravan-test-home'), 'test fixture');
-      const seen = run({FARAVAN_TEST_HOME: parent, HOME: outside, [name]: outside});
+      writeFileSync(join(parent, '.federation-test-home'), 'test fixture');
+      const seen = run({FEDERATION_TEST_HOME: parent, HOME: outside, [name]: outside});
       assert.equal(seen.home, parent);
       assert.equal(seen.test, parent);
       assert.equal(seen.faravan, null);
-      assert.equal(seen.faravan, null);
+      assert.equal(seen.sparekin, null);
       assert.ok(existsSync(parent), 'the child does not remove a home it does not own');
     } finally { rmSync(parent, {recursive: true, force: true}); rmSync(outside, {recursive: true, force: true}); }
   });
 }
 
-// An inherited FARAVAN_TEST_HOME is trusted only inside the OS temp directory or ~/.tmp, and never when it is the
+// An inherited FEDERATION_TEST_HOME is trusted only inside the OS temp directory or ~/.tmp, and never when it is the
 // account home or one of its ancestors. These cases never write to a real home: the stand-ins are throwaway directories
 // that carry a marker file, and the real home is only named, never opened for writing.
 import { mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 const refused = (dir, label) => {
-  const seen = run({FARAVAN_TEST_HOME: dir});
+  const seen = run({FEDERATION_TEST_HOME: dir});
   assert.notEqual(seen.test, dir, `${label}: the inherited home is not trusted`);
   assert.notEqual(seen.home, dir);
   assert.equal(seen.home, seen.test, 'a fresh isolated home is used');
@@ -110,8 +110,8 @@ test('a missing or non-directory inherited home is refused; a directory inside t
     writeFileSync(join(dir, 'file'), 'x');
     refused(join(dir, 'file'), 'a regular file');
     mkdirSync(join(dir, 'sub'));
-    writeFileSync(join(dir, 'sub', '.faravan-test-home'), 'test fixture');
-    assert.equal(run({FARAVAN_TEST_HOME: join(dir, 'sub')}).test, join(dir, 'sub'));
+    writeFileSync(join(dir, 'sub', '.federation-test-home'), 'test fixture');
+    assert.equal(run({FEDERATION_TEST_HOME: join(dir, 'sub')}).test, join(dir, 'sub'));
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
 
@@ -126,8 +126,8 @@ test('an unmarked inherited temp directory is refused without modifying it', () 
 test('a marked inherited temp directory is reused and retained', () => {
   const dir = mkdtempSync(join(tmpdir(), 'marked-home-'));
   try {
-    writeFileSync(join(dir, '.faravan-test-home'), 'test fixture');
-    const seen = run({FARAVAN_TEST_HOME: dir});
+    writeFileSync(join(dir, '.federation-test-home'), 'test fixture');
+    const seen = run({FEDERATION_TEST_HOME: dir});
     assert.equal(seen.home, dir);
     assert.equal(seen.test, dir);
     assert.ok(existsSync(dir), 'the child does not remove the parent home');
@@ -139,15 +139,15 @@ test('a temp symlink to a marked home is refused, and so is a marker that is not
   try {
     const marked = join(dir, 'marked');
     mkdirSync(marked);
-    writeFileSync(join(marked, '.faravan-test-home'), 'test fixture');
+    writeFileSync(join(marked, '.federation-test-home'), 'test fixture');
     symlinkSync(marked, join(dir, 'link'));
     refused(join(dir, 'link'), 'a symlink to a marked temp directory');
     const dirMarker = join(dir, 'dir-marker');
-    mkdirSync(join(dirMarker, '.faravan-test-home'), {recursive: true});
+    mkdirSync(join(dirMarker, '.federation-test-home'), {recursive: true});
     refused(dirMarker, 'a directory standing in for the marker');
     const linkMarker = join(dir, 'link-marker');
     mkdirSync(linkMarker);
-    symlinkSync(join(marked, '.faravan-test-home'), join(linkMarker, '.faravan-test-home'));
+    symlinkSync(join(marked, '.federation-test-home'), join(linkMarker, '.federation-test-home'));
     refused(linkMarker, 'a symlink standing in for the marker');
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
@@ -160,7 +160,7 @@ test('two fresh app processes keep their own homes despite the parent test home'
     await actors?.stop();
     if (!preserveRoot) rmSync(root, {recursive:true, force:true});
   });
-  const parentHome = process.env.FARAVAN_TEST_HOME;
+  const parentHome = process.env.FEDERATION_TEST_HOME;
   assert.equal(process.env.HOME,parentHome);
   try { actors=await twoFreshInstalls({root,hostHome:parentHome}); }
   catch (error) { preserveRoot=error.preserveFixtureRoot===true; throw error; }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reconcileHostControl} from '../lib/v1/host-recovery.mjs';
 
-const owner={pid:4321,executable:'/fixture/bin/faravan-coordinator',
+const owner={pid:4321,executable:'/fixture/bin/sparekin-coordinator',
   configPath:'/fixture/coordinator/host.json',start:'boot-a'};
 const status={status:'listening',port:8787,pid:owner.pid,owner};
 const cfg={protocol_version:1,host_wanted:true,stop_generation:'g1',

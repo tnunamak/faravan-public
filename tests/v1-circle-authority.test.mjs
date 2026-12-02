@@ -110,7 +110,7 @@ async function rawCircleRequest(c,device,method,route,body,epoch) {
   const idempotencyKey=method==='POST'?randomUUID():'';
   const proof=p.buildRequestProof({circle:c.id,roster_epoch:epoch,method,target,body:bytes,content_type:'application/json',
     created:c.clock(),nonce:randomBytes(24).toString('base64url'),idempotency_key:idempotencyKey},device.deviceKey);
-  return fetch(target,{method,headers:{'content-type':'application/json','Faravan-Proof':proof,...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},body:bytes});
+  return fetch(target,{method,headers:{'content-type':'application/json','Sparekin-Proof':proof,...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},body:bytes});
 }
 test('raw co-admin roster cannot assign a new person a restricted role and poison owner refresh',async t=>{
   const c=await fixture(t),{owner,a,id}=c;

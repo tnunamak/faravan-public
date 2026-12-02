@@ -20,7 +20,7 @@ const encode = value => Buffer.from(value).toString('base64url');
 function invitation(name, lanMode, expiresAt = '2099-10-10T00:00:00Z') {
   return '#invite=' + encode(JSON.stringify({
     invite: { payload: {
-      schema: 'faravan.invite.v1', circle: '00000000-0000-4000-8000-000000000000',
+      schema: 'sparekin.invite.v1', circle: '00000000-0000-4000-8000-000000000000',
       coordinator: 'http://127.0.0.1:1234', root_fingerprint: 'sha256:' + 'a'.repeat(64),
       root_public_key: encode(Buffer.alloc(32)), invite_public_key: encode(Buffer.alloc(32)),
       invite_id: '00000000-0000-4000-8000-000000000001',
@@ -60,11 +60,11 @@ function render(fragment, clipboardWorks = true, source = script, extra = {}) {
     ...extra.globals,
   };
   runInNewContext(source, context);
-  return { element, copied, history, href, ready: context.faravanJoinReady, context };
+  return { element, copied, history, href, ready: context.sparekinJoinReady, context };
 }
 
 test('GET /join and GET /i/<code> are public, self-contained and protected; no other public page is added', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'faravan-join-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'sparekin-join-test-'));
   const store = {
     configuration: () => ({ origin: 'http://127.0.0.1:1234', circle: 'test-circle', limits: { maxArtifactBytes: 1024 } }),
     recoverTransportUploads() {},
@@ -267,14 +267,14 @@ function signedInvitation({lan = false, expired = false, name = 'Weekend project
   const fingerprint = 'sha256:' + createHash('sha256').update(publicBytes).digest('hex');
   const origin = lan ? 'https://10.23.1.2:4000' : 'https://circle.example';
   const payload = {
-    schema:'faravan.invite.v1', circle:'00000000-0000-4000-8000-000000000000',
+    schema:'sparekin.invite.v1', circle:'00000000-0000-4000-8000-000000000000',
     coordinator:origin, root_fingerprint:fingerprint, root_public_key:encode(publicBytes),
     invite_id:'00000000-0000-4000-8000-000000000001',
     invite_public_key:encode(invitationKey.publicKey.export({format:'der', type:'spki'}).subarray(-32)),
     created_at:'2026-10-09T09:00:00Z', expires_at:expired?'2026-10-09T09:30:00Z':(expiresAt ?? '2026-10-10T09:00:00Z'),
     display_name:name, ...(lan?{lan_mode:true}:{}),
   };
-  const bytes = Buffer.concat([Buffer.from('faravan/invite/v1\0'),createHash('sha256').update(canonical(payload)).digest()]);
+  const bytes = Buffer.concat([Buffer.from('sparekin/invite/v1\0'),createHash('sha256').update(canonical(payload)).digest()]);
   const invite = {payload,signature:{algorithm:'Ed25519',key_id:fingerprint,value:encode(sign(null,bytes,root.privateKey))}};
   const seed = encode(invitationKey.privateKey.export({format:'der',type:'pkcs8'}).subarray(-32));
   return {link:origin+'/join#invite='+encode(canonical({invite,invite_private_seed:seed})),seed,invite};
@@ -293,7 +293,7 @@ test('LAN notice markup is shown only for a decoded invitation with lan_mode tru
 });
 
 test('local app previews signed invites without enrollment and requires explicit LAN warning consent', async t => {
-  const home = mkdtempSync(join(tmpdir(),'faravan-join-app-')),joined=[];
+  const home = mkdtempSync(join(tmpdir(),'sparekin-join-app-')),joined=[];
   let current = Date.parse('2026-10-09T10:00:00Z');
   const device = {keyId:'test-device',listCircles:async()=>[],
     joinCircle:async link=>{
@@ -306,7 +306,7 @@ test('local app previews signed invites without enrollment and requires explicit
   t.after(async()=>{await app.close();rmSync(home,{recursive:true,force:true});});
   const post = (path,body) => new Promise((resolve,reject)=>{
     const req=request({hostname:'127.0.0.1',port:app.server.address().port,path:'/api/circles/'+path,method:'POST',
-      headers:{'content-type':'application/json','x-faravan-session-token':app.token}},res=>{
+      headers:{'content-type':'application/json','x-sparekin-session-token':app.token}},res=>{
       const chunks=[];res.on('data',chunk=>chunks.push(chunk));res.on('end',()=>{
         const text=Buffer.concat(chunks).toString();resolve({status:res.statusCode,text,body:JSON.parse(text)});
       });
@@ -518,7 +518,7 @@ test('short link: retry reuses the scrubbed in-memory link and keeps verificatio
   assert.equal(view.element('invitation').value, '');
 
   view.element('retry').handlers.click();
-  await view.context.faravanJoinReady;
+  await view.context.sparekinJoinReady;
   assert.equal(attempts, 2);
   assert.equal(view.element('retry').hidden, true);
   assert.equal(view.element('copy').disabled, false);
@@ -657,7 +657,7 @@ for (const stage of ['fetch', 'body']) for (const abortSupport of ['missing', 'i
     assert.equal(clock.timers.size, 0, 'the lookup deadline is cleaned up');
 
     view.element('retry').handlers.click();
-    await view.context.faravanJoinReady;
+    await view.context.sparekinJoinReady;
     const heading = view.element('heading').textContent;
     assert.equal(heading, 'Tessa invited you to Critics.');
     assert.equal(view.element('copy').disabled, false);

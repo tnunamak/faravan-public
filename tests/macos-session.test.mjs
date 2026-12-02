@@ -9,7 +9,7 @@ import {ensureMacSession} from '../lib/v1/macos-session.mjs';
 test('G08 manual macOS launch registers crash recovery without enabling login startup',async t=>{
   const home=await mkdtemp(join(tmpdir(),'faravan-session-')),calls=[];
   t.after(()=>rm(home,{recursive:true,force:true}));
-  await ensureMacSession({home,environment:{},uid:501,launcher:'/Applications/Faravan.app/Contents/MacOS/faravan-launch',label:'test.session',run:async(command,args)=>{
+  await ensureMacSession({home,environment:{},uid:501,launcher:'/Applications/Faravan.app/Contents/MacOS/sparekin-launch',label:'test.session',run:async(command,args)=>{
     calls.push([command,...args]);return {code:args[0]==='print'?113:0};
   }});
   assert.deepEqual(calls.map(row=>row[1]),['print','bootstrap','kickstart']);
@@ -23,7 +23,7 @@ test('G08 manual macOS launch registers crash recovery without enabling login st
 });
 test('G08 reopening a managed session does not kill its live owner',async()=>{
   const calls=[];
-  await ensureMacSession({home:'/unused',environment:{},uid:501,launcher:'/Applications/Faravan.app/Contents/MacOS/faravan-launch',label:'test.session',run:async(command,args)=>{calls.push(args);return {code:0};}});
+  await ensureMacSession({home:'/unused',environment:{},uid:501,launcher:'/Applications/Faravan.app/Contents/MacOS/sparekin-launch',label:'test.session',run:async(command,args)=>{calls.push(args);return {code:0};}});
   assert.deepEqual(calls,[['print','gui/501/test.session'],['kickstart','gui/501/test.session']]);
 });
 
@@ -36,7 +36,7 @@ test('managed launch preserves only the selected profile and the session home wi
     HOME:'/forbidden/home',USERPROFILE:'/forbidden/user',XDG_CONFIG_HOME:'/forbidden/xdg',
     PATH:'/forbidden/path',UNRELATED:'not-copied',
   };
-  await ensureMacSession({home,environment,uid:501,launcher:'/Applications/Faravan.app/Contents/MacOS/faravan-launch',
+  await ensureMacSession({home,environment,uid:501,launcher:'/Applications/Faravan.app/Contents/MacOS/sparekin-launch',
     label:'test.profile.resident',run:async(command,args)=>{calls.push(args);return {code:args[0]==='print'?113:0};}});
   const plist=await readFile(calls[1][2],'utf8');
   assert.ok(plist.includes('<key>FARAVAN_HOME</key><string>'+home+'</string>'));

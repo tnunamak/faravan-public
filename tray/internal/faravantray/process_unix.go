@@ -87,7 +87,7 @@ func trayRuntimeDir() (string, error) {
 	if dir == "" {
 		dir = filepath.Join("/run/user", strconv.Itoa(os.Getuid()))
 		if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
-			dir = filepath.Join(os.TempDir(), "faravan-"+strconv.Itoa(os.Getuid()))
+			dir = filepath.Join(os.TempDir(), "sparekin-"+strconv.Itoa(os.Getuid()))
 			if err := os.MkdirAll(dir, 0o700); err != nil { return "", err }
 		}
 	}
@@ -111,7 +111,7 @@ func tryRuntimeLock(name string) (func(), bool, error) {
 	home, err = filepath.Abs(home)
 	if err != nil { return nil, false, err }
 	homeKey := sha256.Sum256([]byte(home))
-	filename := fmt.Sprintf("faravan-%s-%x", name, homeKey[:8])
+	filename := fmt.Sprintf("sparekin-%s-%x", name, homeKey[:8])
 	file, err := os.OpenFile(filepath.Join(dir, filename), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
 	if err != nil { return nil, false, err }
 	info, err := file.Stat()

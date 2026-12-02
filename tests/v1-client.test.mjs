@@ -64,13 +64,13 @@ function json(res, value, status = 200, headers = {}) {
   res.end(bytes);
 }
 function problem(res, status, code, headers = {}, retryable = status >= 500 || status === 429) {
-  json(res, { type: 'urn:faravan:problem:' + code, title: code, status, code,
+  json(res, { type: 'urn:federation:problem:' + code, title: code, status, code,
     retryable, outcome: 'not_applied' }, status, { 'content-type': 'application/problem+json', ...headers });
 }
 function blob(res, bytes, mediaType = 'text/x-diff') {
   res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': bytes.length,
     'content-disposition': 'attachment', 'x-content-type-options': 'nosniff',
-    ...(mediaType === null ? {} : { 'faravan-media-type': mediaType }) });
+    ...(mediaType === null ? {} : { 'sparekin-media-type': mediaType }) });
   res.end(bytes);
 }
 async function fixture(t, handler, options = {}) {
@@ -81,17 +81,17 @@ async function fixture(t, handler, options = {}) {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = Buffer.concat(chunks);
-      const proof = JSON.parse(Buffer.from(req.headers['faravan-proof'], 'base64url').toString());
+      const proof = JSON.parse(Buffer.from(req.headers['sparekin-proof'], 'base64url').toString());
       const keyIndex = ids.indexOf(proof.payload.key_id);
       assert.notEqual(keyIndex, -1);
-      const verified = await verifyRequestProof(req.headers['faravan-proof'], {
+      const verified = await verifyRequestProof(req.headers['sparekin-proof'], {
         publicKey: pubs[keyIndex], now: () => now,
         expected: {
           circle, key_id: ids[keyIndex], roster_epoch: options.epoch ?? 7,
           method: req.method, target: origin + req.url,
           body_digest: digestBytes(body), content_length: body.length,
           content_type: req.headers['content-type'] ?? '',
-          artifact_media_type: req.headers['faravan-media-type'] ?? '',
+          artifact_media_type: req.headers['sparekin-media-type'] ?? '',
           idempotency_key: req.headers['idempotency-key'] ?? ''
         },
         consumeNonce: async (key, nonce) => {
@@ -520,7 +520,7 @@ test('v1 client artifact upload is content addressed and skips existing bytes', 
     assert.equal(req.url, base + '/artifacts/' + expected.digest.slice(7));
     if (req.method === 'GET') return stored ? blob(res, candidate) : problem(res, 404, 'not_found');
     assert.equal(req.method, 'PUT'); assert.deepEqual(body, candidate);
-    assert.equal(req.headers['faravan-media-type'], 'text/x-diff');
+    assert.equal(req.headers['sparekin-media-type'], 'text/x-diff');
     assert.equal(Number(req.headers['content-length']), candidate.length);
     stored = true; json(res, expected);
   });
@@ -638,7 +638,7 @@ test('v1 client uploads both result artifacts with their respective media types'
     if (req.method === 'GET') return problem(res, 404, 'not_found');
     assert.equal(req.method, 'PUT');
     const expected = body.equals(candidate) ? ref(candidate, 'text/x-diff') : ref(transcript, 'application/x-ndjson');
-    assert.equal(req.headers['faravan-media-type'], expected.media_type);
+    assert.equal(req.headers['sparekin-media-type'], expected.media_type);
     assert.equal(req.url, base + '/artifacts/' + expected.digest.slice(7)); json(res, expected);
   });
   assert.deepEqual(await f.client.uploadResultArtifacts({ candidate, transcript }),
@@ -656,7 +656,7 @@ test('v1 client uploads both result artifacts with separate recovery signals and
     fetch: async (url, { method, headers, body, signal }) => {
       const path = new URL(url).pathname;
       if (path === base + '/capabilities') return new Response(null, { status: 404 });
-      calls.push({ method, path, job: headers['Faravan-Job'], media: headers['Faravan-Media-Type'], signal });
+      calls.push({ method, path, job: headers['Sparekin-Job'], media: headers['Sparekin-Media-Type'], signal });
       if (method === 'GET') return new Response(null, { status: 404 });
       assert.equal(method, 'PUT');
       const output = body.equals(candidate) ? outputs.candidate : outputs.transcript;
@@ -699,7 +699,7 @@ test('v1 client advertised HEAD checks metadata without downloading existing byt
       assert.equal(body.length, 0);
       if (!stored) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'application/octet-stream',
-        'content-length': candidate.length, 'faravan-media-type': 'text/x-diff' });
+        'content-length': candidate.length, 'sparekin-media-type': 'text/x-diff' });
       return res.end();
     }
     assert.equal(req.method, 'PUT'); assert.deepEqual(body, candidate);
@@ -734,7 +734,7 @@ for (const [bytes, media, code] of [
       if (req.url === base + '/capabilities') return json(res, { artifact_head: true });
       assert.equal(req.method, 'HEAD');
       res.writeHead(200, { 'content-type': 'application/octet-stream',
-        'content-length': bytes, 'faravan-media-type': media }); res.end();
+        'content-length': bytes, 'sparekin-media-type': media }); res.end();
     });
     await assert.rejects(f.client.uploadArtifact(candidate, 'text/x-diff'), error => error.code === code);
     assert.equal(f.requests.filter(r => r.req.method === 'PUT').length, 0);
@@ -899,7 +899,7 @@ async function realClientFixture(t) {
   let time = now, handler;
   const requests = [], failures = [];
   const server = createServer((req, res) => {
-    requests.push({ method: req.method, url: req.url, proof: JSON.parse(Buffer.from(req.headers['faravan-proof'], 'base64url')),
+    requests.push({ method: req.method, url: req.url, proof: JSON.parse(Buffer.from(req.headers['sparekin-proof'], 'base64url')),
       key: req.headers['idempotency-key'] });
     Promise.resolve(handler(req, res)).catch(error => { failures.push(error); res.destroy(); });
   });
@@ -1262,7 +1262,7 @@ test('submitJob sends a typed-result job only to a host that says results_v1',as
   for(const [capabilities,code] of [[[],'host_too_old'],[['results_v1','run_request_v1'],null]]) {
     const typed=typedJob().payload;typed.roster_epoch=7;
     const f=await fixture(t,({req,res,body})=>{
-      if(req.url===base+'/capabilities')return json(res,{artifact_head:false,faravan:null,min_member:null,capabilities});
+      if(req.url===base+'/capabilities')return json(res,{artifact_head:false,sparekin:null,min_member:null,capabilities});
       assert.equal(req.method,'POST');
       return json(res,view({job_digest:digest(typed),job:JSON.parse(body)}));
     });
@@ -1275,7 +1275,7 @@ test('v1 client reports an explicit or unknown version on reads, mutations, and 
   for (const clientVersion of [undefined, null, '0.12.1']) {
     const expected = clientVersion ?? 'unknown';
     const f = await currentHostFixture(t, ({ req, res }, requests) => {
-      assert.equal(req.headers['faravan-version'], expected);
+      assert.equal(req.headers['sparekin-version'], expected);
       if (requests.length === 1) return req.socket.destroy();
       json(res, view(), req.method === 'POST' ? 201 : 200);
     }, { client: { clientVersion } });
@@ -1297,7 +1297,7 @@ test('v1 client rejects unreadable version options before making a request', () 
 
 test('v1 client preserves precise update-required details without retries', async t => {
   const f = await fixture(t, ({ res }) => json(res, {
-    type: 'urn:faravan:problem:client_update_required', title: 'client update required',
+    type: 'urn:federation:problem:client_update_required', title: 'client update required',
     status: 409, code: 'client_update_required', retryable: false, outcome: 'not_applied',
     min_member: '0.12.0', client_version: '0.10.0',
     detail: 'Update Faravan to 0.12.0 or newer before making changes.'

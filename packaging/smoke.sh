@@ -5,7 +5,7 @@ set -euo pipefail
 package_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$package_dir/.." && pwd)"
 package_version="${PACKAGE_VERSION:-0.1.0}"
-deb_path="$package_dir/dist/faravan_${package_version}_amd64.deb"
+deb_path="$package_dir/dist/sparekin_${package_version}_amd64.deb"
 
 command -v docker >/dev/null 2>&1 || { echo "missing required command: docker" >&2; exit 1; }
 
@@ -38,7 +38,7 @@ docker run --rm --log-driver none \
     done
     ok
     dpkg -i "/artifacts/$DEB_NAME"
-    node=/usr/lib/faravan/runtime/bin/node
+    node=/usr/lib/sparekin/runtime/bin/node
     test -x "$node" || fail "the package has no bundled runtime at $node"
     ok
     for tool in runuser useradd stat mktemp seq; do
@@ -50,50 +50,50 @@ docker run --rm --log-driver none \
       fail "package version is $(dpkg-query -W -f="\${Version}" faravan), expected $EXPECT_DEB_VERSION"
     ok
 
-    export FARAVAN_NO_BROWSER=1
-    faravan --help > /tmp/faravan-help.out 2>&1
+    export SPAREKIN_NO_BROWSER=1
+    sparekin --help > /tmp/faravan-help.out 2>&1
     grep -Fi "usage: faravan" /tmp/faravan-help.out
     for verb in app circle job mcp host; do
       grep -E "^  $verb([[:space:]]|$)" /tmp/faravan-help.out
     done
+    test -x /usr/bin/sparekin
     test -x /usr/bin/faravan
-    test -x /usr/bin/faravan
-    test -x /usr/lib/faravan/faravan-tray
+    test -x /usr/lib/sparekin/sparekin-tray
     for asset in index.html app.mjs app.css; do
-      test -s "/usr/lib/faravan/public/v1/$asset"
+      test -s "/usr/lib/sparekin/public/v1/$asset"
     done
-    test -s /usr/lib/faravan/public/join/index.html
-    test -s /usr/lib/faravan/profiles/faravan-docker.json
+    test -s /usr/lib/sparekin/public/join/index.html
+    test -s /usr/lib/sparekin/profiles/sparekin-docker.json
     for schema in job result receipt roster invite; do
-      test -s "/usr/lib/faravan/docs/protocol/$schema.schema.json"
+      test -s "/usr/lib/sparekin/docs/protocol/$schema.schema.json"
     done
-    test -s /usr/lib/faravan/kits/wf-gh-cli/spec.yaml
-    test -s /usr/lib/faravan/docs/security/credential-proxy-evidence.json
-    test -f /usr/lib/systemd/user/faravan-app.service
-    grep -Fx "ExecStart=/usr/bin/faravan app" /usr/lib/systemd/user/faravan-app.service
-    grep -Fx 'UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS' /usr/lib/systemd/user/faravan-app.service
-    grep -Fx 'UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS' /usr/lib/systemd/user/faravan-coordinator.service
-    ! grep -q '^UnsetEnvironment=.*DBUS_SESSION_BUS_ADDRESS' /usr/lib/systemd/user/faravan-tray.service
-    grep -Fx "Environment=FARAVAN_NO_BROWSER=1" /usr/lib/systemd/user/faravan-app.service
-    test ! -e /usr/lib/systemd/user/faravan-daemon.service
-    test -f /usr/lib/systemd/user/faravan-coordinator.service
-    test -f /etc/xdg/autostart/faravan-tray.desktop
-    test -x /usr/lib/faravan/bin/faravan-tray-start
-    grep -Fx 'Exec=/usr/lib/faravan/bin/faravan-tray-start' /etc/xdg/autostart/faravan-tray.desktop
-    grep -Fx "Exec=faravan open-link %u" /usr/share/applications/faravan-open-link.desktop
-    grep -Fx "MimeType=x-scheme-handler/faravan;x-scheme-handler/faravan;" /usr/share/applications/faravan-open-link.desktop
-    grep -Fx "Exec=faravan" /usr/share/applications/faravan.desktop
-    test -f /usr/share/icons/hicolor/512x512/apps/faravan.png
+    test -s /usr/lib/sparekin/kits/wf-gh-cli/spec.yaml
+    test -s /usr/lib/sparekin/docs/security/credential-proxy-evidence.json
+    test -f /usr/lib/systemd/user/sparekin-app.service
+    grep -Fx "ExecStart=/usr/bin/sparekin app" /usr/lib/systemd/user/sparekin-app.service
+    grep -Fx 'UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS' /usr/lib/systemd/user/sparekin-app.service
+    grep -Fx 'UnsetEnvironment=DBUS_SESSION_BUS_ADDRESS' /usr/lib/systemd/user/sparekin-coordinator.service
+    ! grep -q '^UnsetEnvironment=.*DBUS_SESSION_BUS_ADDRESS' /usr/lib/systemd/user/sparekin-tray.service
+    grep -Fx "Environment=SPAREKIN_NO_BROWSER=1" /usr/lib/systemd/user/sparekin-app.service
+    test ! -e /usr/lib/systemd/user/sparekin-daemon.service
+    test -f /usr/lib/systemd/user/sparekin-coordinator.service
+    test -f /etc/xdg/autostart/sparekin-tray.desktop
+    test -x /usr/lib/sparekin/bin/sparekin-tray-start
+    grep -Fx 'Exec=/usr/lib/sparekin/bin/sparekin-tray-start' /etc/xdg/autostart/sparekin-tray.desktop
+    grep -Fx "Exec=sparekin open-link %u" /usr/share/applications/sparekin-open-link.desktop
+    grep -Fx "MimeType=x-scheme-handler/faravan;x-scheme-handler/sparekin;" /usr/share/applications/sparekin-open-link.desktop
+    grep -Fx "Exec=sparekin" /usr/share/applications/sparekin.desktop
+    test -f /usr/share/icons/hicolor/512x512/apps/sparekin.png
     grep -F "user_systemctl enable --now \"\$unit\"" /var/lib/dpkg/info/faravan.postinst
-    grep -F "disable faravan-daemon.service" /var/lib/dpkg/info/faravan.postinst
+    grep -F "disable sparekin-daemon.service" /var/lib/dpkg/info/faravan.postinst
     ok
 
     # A root/container install must not enable the unit globally or start an
     # app as root.
-    test ! -e /etc/systemd/user/default.target.wants/faravan-app.service
-    test ! -L /etc/systemd/user/default.target.wants/faravan-app.service
-    test ! -e /root/.config/systemd/user/default.target.wants/faravan-app.service
-    test ! -L /root/.config/systemd/user/default.target.wants/faravan-app.service
+    test ! -e /etc/systemd/user/default.target.wants/sparekin-app.service
+    test ! -L /etc/systemd/user/default.target.wants/sparekin-app.service
+    test ! -e /root/.config/systemd/user/default.target.wants/sparekin-app.service
+    test ! -L /root/.config/systemd/user/default.target.wants/sparekin-app.service
     ok
 
     # Exercise the installed v1 app as an ordinary user with a private home:
@@ -101,8 +101,8 @@ docker run --rm --log-driver none \
     useradd --create-home smoke
     home=$(mktemp -d)
     chown smoke "$home"
-    runuser -u smoke -- env FARAVAN_HOME="$home" FARAVAN_NO_BROWSER=1 \
-      faravan app >/tmp/faravan-app.out 2>&1 &
+    runuser -u smoke -- env SPAREKIN_HOME="$home" SPAREKIN_NO_BROWSER=1 \
+      sparekin app >/tmp/faravan-app.out 2>&1 &
     app_pid=$!
     for _ in $(seq 1 100); do [ -s "$home/v1/app.json" ] && break; sleep 0.1; done
     test -s "$home/v1/app.json" || { cat /tmp/faravan-app.out; fail "the app did not write its discovery file"; }
@@ -115,7 +115,7 @@ import { readFileSync } from "node:fs";
 const [home, expectVersion] = process.argv.slice(2);
 const { port, token } = JSON.parse(readFileSync(home + "/v1/app.json", "utf8"));
 const get = (path, headers) => fetch("http://127.0.0.1:" + port + path, { headers, redirect: "error" });
-const authed = { "X-Faravan-Session-Token": token };
+const authed = { "X-Sparekin-Session-Token": token };
 const fail = message => { console.error("API check failed: " + message); process.exit(1); };
 const anonymous = await get("/api/status");
 if (anonymous.status !== 401) fail("/api/status without the session token answered " + anonymous.status + ", not 401");
@@ -132,7 +132,7 @@ JS
     ok
 
     # Quit through the same API the tray uses; the app has no job, so it must agree and exit.
-    runuser -u smoke -- env FARAVAN_HOME="$home" faravan app quit --yes --json | grep -F "\"shuttingDown\":true"
+    runuser -u smoke -- env SPAREKIN_HOME="$home" sparekin app quit --yes --json | grep -F "\"shuttingDown\":true"
     wait "$app_pid"
     test ! -e "$home/v1/app.json" || fail "the app left its discovery file behind after quitting"
     ok

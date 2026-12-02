@@ -135,7 +135,7 @@ function publicLabel(value, response, {adapterId = false} = {}) {
 
 function isTerminalRemedy(fix) {
   // "Check readiness" or "Type your email" are in-app steps; only a named command line counts.
-  return /```[\s\S]*?```|`[^`\n]+`|\b(?:docker|sbx)\s+login\b|\b(?:terminal|command prompt|shell|console)\b|\b(?:run|execute|type)\s+(?:sudo|sbx|docker|faravan|faravan|npm|npx|node|brew|curl|bash|sh|zsh|powershell|winget|apt|systemctl|launchctl)\b/i.test(fix);
+  return /```[\s\S]*?```|`[^`\n]+`|\b(?:docker|sbx)\s+login\b|\b(?:terminal|command prompt|shell|console)\b|\b(?:run|execute|type)\s+(?:sudo|sbx|docker|faravan|sparekin|npm|npx|node|brew|curl|bash|sh|zsh|powershell|winget|apt|systemctl|launchctl)\b/i.test(fix);
 }
 
 export async function runJourney(argv = [], {
@@ -174,7 +174,7 @@ export async function runJourney(argv = [], {
     try {
       const args = ['ops', 'call', op, '--input', JSON.stringify(input), '--json', ...(yes ? ['--yes'] : [])];
       const reply = await runner(binary, args, {
-        env: {...env, FARAVAN_NO_AUTOSTART: '1', FARAVAN_NO_BROWSER: '1'},
+        env: {...env, SPAREKIN_NO_AUTOSTART: '1', FARAVAN_NO_AUTOSTART: '1', SPAREKIN_NO_BROWSER: '1', FARAVAN_NO_BROWSER: '1'},
         timeout, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8',
       });
       // Even CLI failure JSON and exception messages may include secrets.
@@ -229,14 +229,14 @@ export async function runJourney(argv = [], {
       let ready = false;
       try {
         const reply = await runner(binary, ['ops','call','update.status','--input','{}','--json'], {
-          env: {...env, FARAVAN_NO_AUTOSTART:'1', FARAVAN_NO_BROWSER:'1'},
+          env: {...env, SPAREKIN_NO_AUTOSTART:'1', FARAVAN_NO_AUTOSTART:'1', SPAREKIN_NO_BROWSER:'1', FARAVAN_NO_BROWSER:'1'},
           timeout: Math.min(APP_READY_READ_MS, remaining), killGraceMs: 0,
           maxBuffer: 4 * 1024 * 1024, encoding:'utf8',
         });
         if (reply?.code !== 0) last = reply?.code === 5 ? 'CLI timed out' : 'CLI unavailable or refused connection';
         else {
           const data = JSON.parse(reply.stdout);
-          if (!object(data) || !['faravan','apt','brew','development','disabled'].includes(data.owner)
+          if (!object(data) || !['sparekin','apt','brew','development','disabled'].includes(data.owner)
               || typeof data.state !== 'string' || typeof data.automatic !== 'boolean'
               || !['currentVersion','candidate','checkedAt','nextCheckAt','notesUrl','waitingFor','error']
                 .every(key => !Object.hasOwn(data, key) || data[key] === null || typeof data[key] === 'string')

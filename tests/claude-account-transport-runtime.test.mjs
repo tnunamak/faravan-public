@@ -59,7 +59,7 @@ test(`cleanup after account revocation ${mutation==='none'?'succeeds on the qual
  const f=await accountBackend(t,{tokens:[token()]}),[account]=f.accounts;
  const binary=join(f.home,'qualified-sbx'),replacement=join(f.home,'other-sbx');
  await writeFile(binary,'qualified executable',{mode:0o700});await writeFile(replacement,'other executable',{mode:0o700});
- process.env.FARAVAN_SBX_BIN=binary;await f.ready(account.record);
+ process.env.SPAREKIN_SBX_BIN=binary;await f.ready(account.record);
  const handle=await f.backend.prepare(f.job,{accountKey:account.key});
  f.registry.setEnabled(account.record.accountId,false);
  const original=f.backend.runSbx,readSync=fs.readFileSync,launches=[],inputs=[];let changed=false,kitChanged=false;
@@ -71,7 +71,7 @@ test(`cleanup after account revocation ${mutation==='none'?'succeeds on the qual
    if(changed)return;changed=true;
    if(mutation==='binary')await writeFile(binary,'changed contents at the same path');
    if(mutation==='kit')kitChanged=true;
-   if(mutation==='path')process.env.FARAVAN_SBX_BIN=replacement;
+   if(mutation==='path')process.env.SPAREKIN_SBX_BIN=replacement;
   },
   execFile(executable,args){
    launches.push(executable);

@@ -30,11 +30,11 @@ function startSeams(steps) {
   return {openDevice: step('openDevice'), portInUse: step('portInUse'), startServer: step('startServer'), chooseReachability: step('chooseReachability')};
 }
 // A child sees only these variables, so no FARAVAN_* setting of the machine running the tests reaches it.
-const cleanEnv = (f, extra) => ({PATH: process.env.PATH, HOME: f.root, FARAVAN_NO_BROWSER: '1', TZ: 'UTC', ...extra});
+const cleanEnv = (f, extra) => ({PATH: process.env.PATH, HOME: f.root, SPAREKIN_NO_BROWSER: '1', TZ: 'UTC', ...extra});
 // The arguments the app and the updater pass for an automatic restart (none before this fix).
 const resumeArgs = config => intent.resumeArgs?.(config) ?? [];
 const {resumeWantedHost} = intent;
-// `faravan host --resume <generation|initial>`, as bin/faravan reads it.
+// `faravan host --resume <generation|initial>`, as bin/sparekin reads it.
 const resumeFrom = args => args[0] === '--resume' ? {stopGeneration: args[1] === 'initial' ? null : args[1]} : undefined;
 
 test('a restart planned before the owner stopped is refused under the host lock, before anything starts', async t => {
@@ -64,7 +64,7 @@ test('any stop since the restart was planned refuses it, even one that kept the 
 
 test('app start that boots before the owner stops, but whose host starts after, leaves hosting stopped', {timeout: 60000}, async t => {
   const f = await wantedHost(t);
-  const names = ['FARAVAN_COORDINATOR_HOME', 'FARAVAN_COORDINATOR_HOME'];
+  const names = ['FARAVAN_COORDINATOR_HOME', 'SPAREKIN_COORDINATOR_HOME'];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   for (const name of names) delete process.env[name];
   t.after(() => { for (const name of names) if (saved[name] !== undefined) process.env[name] = saved[name]; });
@@ -97,7 +97,7 @@ test('faravan host --resume refuses with host_not_wanted after the owner stopped
   const f = await wantedHost(t);
   const planned = resumeArgs(JSON.parse(await readFile(f.config, 'utf8')));
   await ownerStop(f.coordinator);
-  const result = await new Promise(resolve => execFile(process.execPath, [fileURLToPath(new URL('../bin/faravan', import.meta.url)), 'host', ...planned, '--json'], {
+  const result = await new Promise(resolve => execFile(process.execPath, [fileURLToPath(new URL('../bin/sparekin', import.meta.url)), 'host', ...planned, '--json'], {
     env: cleanEnv(f, {FARAVAN_COORDINATOR_HOME: f.coordinator, FARAVAN_HOME: f.home}), encoding: 'utf8', timeout: 30000},
   (error, stdout, stderr) => resolve({code: error?.code ?? 0, stdout, stderr})));
   // Before this fix the command had no --resume, so it printed usage and no JSON at all.
@@ -116,7 +116,7 @@ test('an update restarts its host only while no stop has run since its own, and 
   // and otherwise reports a started host.
   const installDir = join(f.root, 'install'), argsFile = join(f.root, 'host-args.json');
   await mkdir(join(installDir, 'bin'), {recursive: true});
-  await writeFile(join(installDir, 'bin', 'faravan'), `const fs = require('node:fs'); const args = process.argv.slice(2);
+  await writeFile(join(installDir, 'bin', 'sparekin'), `const fs = require('node:fs'); const args = process.argv.slice(2);
 fs.writeFileSync(${JSON.stringify(argsFile)}, JSON.stringify(args));
 if (args.includes('--resume')) { console.log(JSON.stringify({type: 'host_error', code: 'host_not_wanted', message: 'stopped by its owner'})); process.exit(1); }
 console.log(JSON.stringify({type: 'host_ready', status: 'ready'}));
@@ -140,7 +140,7 @@ test('the supervisor does not restart a crashed coordinator after a stop', async
 
 // Bug: the supervisor checked the intent, then spawned the coordinator directly. An owner's stop that ran between the
 // check and the spawn succeeded, and the restarted coordinator served the circle again.
-const coordinatorBin = fileURLToPath(new URL('../bin/faravan-coordinator', import.meta.url));
+const coordinatorBin = fileURLToPath(new URL('../bin/sparekin-coordinator', import.meta.url));
 async function servedHost(t, extra = {}) {
   const f = await wantedHost(t, {port: 0, data_dir: null, v1_origin: 'http://127.0.0.1:9', reachability: {kind: 'url', publicUrl: 'http://127.0.0.1:9'}, stop_generation: 'g0', ...extra});
   const config = JSON.parse(await readFile(f.config, 'utf8'));

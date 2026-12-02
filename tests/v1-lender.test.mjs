@@ -1130,7 +1130,7 @@ test('launch observation survives abort and is retried after restart',{timeout:6
 });
 
 for(const phase of ['crash','crash-ack'])test('process death '+phase+' replays the fsynced observation',{timeout:30000},()=>{
-  const root=mkdtempSync(join(tmpdir(),'faravan-observation-crash-'));
+  const root=mkdtempSync(join(tmpdir(),'sparekin-observation-crash-'));
   const file=join(root,'counters.json'),receipt=join(root,'receipt.json');
   const helper=fileURLToPath(new URL('./helpers/v1-observation-crash-process.mjs',import.meta.url));
   const crashed=spawnSync(process.execPath,[helper,phase,file,receipt],{encoding:'utf8',timeout:10000});
@@ -2556,7 +2556,7 @@ test('a follow-up job is titled by its new request line, not the context header'
 // O-A (r11): admissibility is this account's own latest observation. A late, older observation never overwrites a newer
 // one; a known change makes the account unknown until it is observed again; an old observation is not proof of ready.
 function arriving(f) {
-  return {author:'faravan-readiness-probe',circle:f.job.payload.circle,requirements:structuredClone(f.job.payload.requirements),
+  return {author:'sparekin-readiness-probe',circle:f.job.payload.circle,requirements:structuredClone(f.job.payload.requirements),
     expires_at:new Date(f.clock.now()+86400000).toISOString()};
 }
 test('O-A: a late older observation never overwrites a newer one; a refresh is unknown until observed again', async t => {
@@ -2796,7 +2796,7 @@ test('owned-orphan mixed-session restart with deleted counters waits for fresh a
       const fixture=a.saved()?.pending?.jobId===spec.job_id?a:b;
       assert.equal(fixture.saved()?.pending?.jobId,spec.job_id);
       const handle=await originals.get(fixture).prepare(spec,...args);
-      const tracked=await owned.prepare({job_id:spec.job_id,image:'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',
+      const tracked=await owned.prepare({job_id:spec.job_id,image:'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',
         execution_scope:'owner',
         resources:{cpu:1,memory_mib:512,storage_mib:512,wall_seconds:60,output_bytes:1024,network_bytes:1024,max_processes:16},
         inputs:[],output_manifest:[],egress:'internet',provider_hosts:['**.openai.com']});
@@ -3297,11 +3297,11 @@ for(const phase of ['OUTPUT','RESULT'])test('future-day '+phase+' recovery uses 
   f.override=({route,req,res})=>{
     if(route.startsWith('/artifacts/')) {
       const digest='sha256:'+route.split('/')[2];
-      if(req.method==='PUT')mediaByDigest.set(digest,req.headers['faravan-media-type']);
+      if(req.method==='PUT')mediaByDigest.set(digest,req.headers['sparekin-media-type']);
       if(req.method==='GET'&&mediaByDigest.has(digest)&&f.artifacts.has(digest)) {
         const bytes=f.artifacts.get(digest);
         res.writeHead(200,{'content-type':'application/octet-stream','content-length':bytes.length,
-          ...(correctMedia?{'faravan-media-type':mediaByDigest.get(digest)}:{})});
+          ...(correctMedia?{'sparekin-media-type':mediaByDigest.get(digest)}:{})});
         res.end(bytes);return true;
       }
     }

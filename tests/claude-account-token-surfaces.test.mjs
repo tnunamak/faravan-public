@@ -31,7 +31,7 @@ test('an added Claude token appears on no app read surface, MCP read tool or tel
   assert.ok(reads.some(op=>op.id==='status.get'));
   const bodies=[];
   for(const op of reads){
-    const response=await fetch(app.origin+op.rest.path,{headers:{'x-faravan-session-token':app.token},signal:AbortSignal.timeout(10000)}).catch(()=>null);
+    const response=await fetch(app.origin+op.rest.path,{headers:{'x-sparekin-session-token':app.token},signal:AbortSignal.timeout(10000)}).catch(()=>null);
     if(response)bodies.push(op.id+' '+response.status+' '+await response.text());
   }
   assert.ok(bodies.filter(body=>/^\S+ 200 /.test(body)).length>=5,'read surfaces answered')

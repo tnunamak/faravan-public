@@ -23,7 +23,7 @@ test('R9: off, edit Limits, on: the next offer is taken',{timeout:90000},async t
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:8}});
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyJobs:20}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:jobInput(circle)});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:jobInput(circle)});
   // Ask mode: an arriving offer becomes a Run it card.
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'the next offer reaches the lender',15000);
   assert.equal(card.jobDigest??card.job_digest??jobDigest,jobDigest);
@@ -31,7 +31,7 @@ test('R9: off, edit Limits, on: the next offer is taken',{timeout:90000},async t
 });
 test('control: a lending lender takes the next job',{timeout:90000},async t=>{
   const f=await appFixture(t),{owner,lender,circle}=await lending(f);
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:jobInput(circle)});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:jobInput(circle)});
   await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'the next offer reaches the lender',15000);
   void jobDigest;
 });
@@ -53,14 +53,14 @@ test('R9: a lender whose loop stopped is never ready, and On starts it again',{t
   await rm(counters,{force:true});
   await api(lender.app,'/api/lending/off',{method:'POST',body:{}});
   await api(lender.app,'/api/lending/on',{method:'POST',body:{circle:circle.id}});
-  await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:jobInput(circle)});
+  await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:jobInput(circle)});
   await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'the next offer reaches the restarted lender',15000);
 });
 
 // Readiness describes the advertised range; each offer is checked against that range.
 async function watchReadiness(t,app){
   const controller=new AbortController();
-  const response=await fetch(app.origin+'/api/events?after=0',{headers:{'x-faravan-session-token':app.token,accept:'text/event-stream'},signal:controller.signal});
+  const response=await fetch(app.origin+'/api/events?after=0',{headers:{'x-sparekin-session-token':app.token,accept:'text/event-stream'},signal:controller.signal});
   const reader=response.body.getReader(),decoder=new TextDecoder();let text='';
   const pump=(async()=>{try{for(;;){const {done,value}=await reader.read();if(done)break;text+=decoder.decode(value,{stream:true});}}catch{}})();
   t.after(async()=>{controller.abort();await pump;});
@@ -74,7 +74,7 @@ function relayPresence(f,lender){
   const base=f.override;let hb,heartbeatAt;
   f.override=async ctx=>{
     if(ctx.route==='/heartbeat'){
-      const proof=JSON.parse(Buffer.from(ctx.req.headers['faravan-proof'],'base64url')).payload;
+      const proof=JSON.parse(Buffer.from(ctx.req.headers['sparekin-proof'],'base64url')).payload;
       if(proof.key_id===lender.app.device.keyId){hb=ctx.body;heartbeatAt=new Date(proof.created*1000).toISOString();}
     }
     if(ctx.route!=='/presence')return base(ctx);
@@ -96,7 +96,7 @@ test('R3: a smaller daily allowance stays ready, advertises ten minutes and refu
   await api(lender.app,'/api/lending/limits',{method:'POST',body:{dailyMinutes:10}});
   assert.equal(lender.app.lendingAdmission(),null);
   assert.equal((await api(lender.app,'/api/status')).lendingProjection.admission,'allowed');
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:jobInput(circle)});
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:jobInput(circle)});
   const refused=await waitFor(async()=>{const s=await api(lender.app,'/api/lending');return s.heldOffers?.find(o=>o.id===jobDigest);},'the per-offer refusal',15000);
   assert.equal(refused.reason,'daily_limit');
   assert.deepEqual(await api(lender.app,'/api/approvals'),[]);
@@ -121,7 +121,7 @@ test('R3: a smaller daily allowance stays ready, advertises ten minutes and refu
 
 test('readiness events report exhausted daily allowance once and restoration once',{timeout:90000},async t=>{
   const f=await appFixture(t),{owner,lender,circle}=await lending(f);
-  await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:jobInput(circle)});
+  await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:jobInput(circle)});
   const card=await waitFor(async()=>(await api(lender.app,'/api/approvals'))[0],'offer review',15000);
   await api(lender.app,'/api/approvals/'+card.id+'/accept',{method:'POST',body:{}});
   await waitFor(async()=>{const s=await api(lender.app,'/api/status');return s.today.jobs===1&&s.lendingProjection.execution==='idle'&&lender.app.lendingAdmission()===null;},'one completed job',15000);
@@ -200,7 +200,7 @@ test('O-B live composer transport evidence immediately blocks and recovers lendi
  await compose();
  reject(Object.assign(new Error('late old failure'),{code:'network_error'}));await oldRead;
  assert.equal((await api(lender.app,'/api/status')).lendingProjection.admission,'allowed');
- const sent=await api(lender.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:jobInput(circle,'Active execution survives host observation')});
+ const sent=await api(lender.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:jobInput(circle,'Active execution survives host observation')});
  await waitFor(()=>lender.backend.calls.some(([kind])=>kind==='run'),'own execution starts',15000);
  const running=await waitFor(async()=>{const s=await api(lender.app,'/api/status');return s.lendingProjection.execution==='running'?s:null;},'execution confirmed');
  failure=Object.assign(new Error('synthetic host transport'),{code:'network_error'});await compose();

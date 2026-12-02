@@ -27,7 +27,7 @@ test('every typed code has safe desktop and phone copy and a capability-valid ne
     assert.deepEqual(problem.safeParams, {});
     if (context.surface === 'phone' || !context.capabilities.localApp) {
       assert.ok(!['open-app','setup','sign-in','choose-files','choose-agent','review-result'].includes(view.action.kind), hint);
-      assert.doesNotMatch(ordinaryText(view), /tray|terminal|run (?:faravan|faravan)|\bon this computer/i, hint);
+      assert.doesNotMatch(ordinaryText(view), /tray|terminal|run (?:faravan|sparekin)|\bon this computer/i, hint);
     }
     if (!context.capabilities.manageSettings) assert.notEqual(view.action.kind, 'review-settings', hint);
   }

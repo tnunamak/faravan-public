@@ -9,7 +9,7 @@ import {setResidentQuit} from '../lib/v1/resident-intent.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const execFileAsync = promisify(execFile);
-const CLI = join(process.cwd(), 'bin', 'faravan');
+const CLI = join(process.cwd(), 'bin', 'sparekin');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function withMemberHome(fn) {
@@ -26,7 +26,7 @@ async function withMemberHome(fn) {
 function runCli(args, { home, cwd = process.cwd(), env = {} } = {}) {
   return execFileAsync(process.execPath, [CLI, ...args], {
     cwd,
-    env: { ...process.env, ...env, HOME: home, FARAVAN_HOME: home },
+    env: { ...process.env, ...env, HOME: home, FARAVAN_HOME: home, SPAREKIN_HOME: home },
   });
 }
 
@@ -71,7 +71,7 @@ if (process.argv.includes('version') && holdFile && fs.existsSync(holdFile)) {
 `, {mode:0o700});
   await chmod(sbx, 0o700);
   await chmod(docker, 0o700);
-  return {FARAVAN_SBX_BIN:sbx, PATH:`${bin}:${process.env.PATH}`};
+  return {SPAREKIN_SBX_BIN:sbx, PATH:`${bin}:${process.env.PATH}`};
 }
 
 async function runResidentStartUnderProfileLock(home, { releaseOnWait }) {
@@ -94,7 +94,7 @@ async function runResidentStartUnderProfileLock(home, { releaseOnWait }) {
     catch (error) { fs.writeSync(1, error.code + '\\n'); process.exitCode = 1; }
   `;
   const child = spawn(process.execPath, ['--input-type=module', '-e', script, home], {
-    env: { ...process.env, HOME: home, FARAVAN_HOME: home },
+    env: { ...process.env, HOME: home, FARAVAN_HOME: home, SPAREKIN_HOME: home },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '', stderr = '';
@@ -140,9 +140,9 @@ test('resident start does not clear Quit while the profile writer stays locked',
 test('no-argument Faravan starts and reuses the local v1 app without opening a browser', { timeout: 20000 }, async () => {
   await withMemberHome(async (home) => {
     // Keep every home and any optional configured queue out of the user's state.
-    const env = { FARAVAN_NO_BROWSER: '1', FARAVAN_COORDINATOR_HOME: join(home, 'coordinator'),
+    const env = { SPAREKIN_NO_BROWSER: '1', SPAREKIN_COORDINATOR_HOME: join(home, 'coordinator'),
       ...await safeProbeCommands(home) };
-    env.FARAVAN_V1_ORIGIN = undefined;
+    env.SPAREKIN_V1_ORIGIN = undefined;
     try {
       const [first, concurrent] = await Promise.all([
         runCli([], { home, env }), runCli([], { home, env }),
@@ -155,7 +155,7 @@ test('no-argument Faravan starts and reuses the local v1 app without opening a b
       assert.equal(Number(url.port), info.port);
       assert.equal(first.stdout.includes(info.token), false);
       const response = await fetch(url.origin + '/api/lending', {
-        headers: { 'x-faravan-session-token': info.token },
+        headers: { 'x-sparekin-session-token': info.token },
         signal: AbortSignal.timeout(2000),
       });
       assert.equal(response.status, 200);
@@ -164,7 +164,7 @@ test('no-argument Faravan starts and reuses the local v1 app without opening a b
       assert.equal(second.stdout, first.stdout);
       assert.deepEqual(JSON.parse(await readFile(join(home, 'v1', 'app.json'), 'utf8')), info);
       await assert.rejects(readFile(join(home, 'daemon.json')), { code: 'ENOENT' });
-      const attempts = await readFile(process.env.FARAVAN_TEST_BROWSER_LOG, 'utf8').catch(error => {
+      const attempts = await readFile(process.env.FEDERATION_TEST_BROWSER_LOG, 'utf8').catch(error => {
         if (error.code === 'ENOENT') return '';
         throw error;
       });
@@ -202,7 +202,7 @@ test('no-argument Faravan waits for slow discovery and requests a handoff', { ti
       }
     `);
     const env = {
-      FARAVAN_NO_BROWSER: '1', FARAVAN_COORDINATOR_HOME: join(home, 'coordinator'),
+      SPAREKIN_NO_BROWSER: '1', SPAREKIN_COORDINATOR_HOME: join(home, 'coordinator'),
       NODE_OPTIONS: '--require=' + JSON.stringify(preload), ...await safeProbeCommands(home),
     };
     const started = performance.now();
@@ -218,7 +218,7 @@ test('no-argument Faravan waits for slow discovery and requests a handoff', { ti
     }
     assert.ok(record, 'the slow app eventually publishes discovery');
     const response = await fetch('http://127.0.0.1:' + record.port + '/api/lending', {
-      headers: { 'x-faravan-session-token': record.token }, signal: AbortSignal.timeout(2000),
+      headers: { 'x-sparekin-session-token': record.token }, signal: AbortSignal.timeout(2000),
     });
     await response.arrayBuffer();
     const ownerCount = processLockOwners(join(home, 'v1', 'app.lock')).length;
@@ -246,7 +246,7 @@ test('no-argument Faravan reports v0 state once and preserves it unchanged', { t
     await writeFile(join(home, 'coordinator', 'host.json'), oldHost);
     try {
       const { stdout } = await runCli([], { home, env: {
-        FARAVAN_NO_BROWSER: '1', FARAVAN_V1_ORIGIN: undefined, FARAVAN_COORDINATOR_HOME: join(home, 'coordinator'),
+        SPAREKIN_NO_BROWSER: '1', SPAREKIN_V1_ORIGIN: undefined, SPAREKIN_COORDINATOR_HOME: join(home, 'coordinator'),
         ...await safeProbeCommands(home),
       } });
       const lines = stdout.trim().split('\n');
@@ -266,7 +266,7 @@ test('detached app shutdown cancels a pending read-only sandbox preflight for SI
     const holdFile=join(home,'hold-next-docker-version');
     const cancelledFile=join(home,'docker-version-cancelled'),pidFile=join(home,'docker-version.pid');
     const callsFile=join(home,'docker-command-calls');
-    const env={FARAVAN_NO_BROWSER:'1',FARAVAN_COORDINATOR_HOME:join(home,'coordinator'),
+    const env={SPAREKIN_NO_BROWSER:'1',SPAREKIN_COORDINATOR_HOME:join(home,'coordinator'),
       ...await safeProbeCommands(home,{holdFile,cancelledFile,callsFile,pidFile})};
     await writeFile(holdFile,'hold');
     const {stdout}=await runCli([],{home,env});
@@ -283,7 +283,7 @@ test('detached app shutdown cancels a pending read-only sandbox preflight for SI
     assert.ok(Number.isSafeInteger(probePid)&&probePid>0);
     assert.doesNotThrow(()=>process.kill(probePid,0),'the owned preflight is still running');
     const pendingFetch=fetch(new URL('/api/lending',stdout.match(/^Open Faravan: (\S+)/)[1]).origin+'/api/lending',{
-      headers:{'x-faravan-session-token':info.token},signal:AbortSignal.timeout(10000)});
+      headers:{'x-sparekin-session-token':info.token},signal:AbortSignal.timeout(10000)});
     const fetchOutcome=pendingFetch.then(response=>({status:response.status}),error=>({error:error.message}));
     try{process.kill(info.pid,signal);}catch(error){if(error.code!=='ESRCH')throw error;}
     for(let attempt=0;attempt<100;attempt++){
@@ -313,10 +313,10 @@ test('SIGTERM during app startup closes the app once startup returns, while an u
           return { origin: 'http://127.0.0.1:1234', url: 'http://127.0.0.1:1234/', handoffUrl: () => '',
             close: async () => writeFile(${JSON.stringify(closed)}, 'closed') };
         };
-        process.exitCode = await runV1Command(['app'], { startApp, env: { FARAVAN_NO_BROWSER: '1' } });
+        process.exitCode = await runV1Command(['app'], { startApp, env: { SPAREKIN_NO_BROWSER: '1' } });
       `;
       const child = spawn(process.execPath, ['--input-type=module', '-e', childCode], {
-        env: { ...process.env, HOME: home, FARAVAN_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, HOME: home, FARAVAN_HOME: home, SPAREKIN_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'],
       });
       let output = '';
       child.stdout.on('data', chunk => { output += chunk; });
@@ -351,7 +351,7 @@ test('no-argument Faravan does not replace discovery belonging to a live unreach
     const record = JSON.stringify({ pid: process.pid, port: 1, token: 'synthetic-local-session' });
     await writeFile(join(home, 'v1', 'app.json'), record);
     await assert.rejects(runCli([], { home, env: {
-      FARAVAN_NO_BROWSER: '1', FARAVAN_COORDINATOR_HOME: join(home, 'coordinator'),
+      SPAREKIN_NO_BROWSER: '1', SPAREKIN_COORDINATOR_HOME: join(home, 'coordinator'),
     } }), error => {
       assert.match(error.stderr, /existing v1 app is not responding/);
       return true;
@@ -374,15 +374,15 @@ test('v1 opener uses platform commands and honors no-browser without spawning', 
     return { on(event, handler) { assert.equal(event, 'error'); errorHandler = handler; }, unref() { unrefs++; } };
   };
   for (const value of ['1', 'true', 'disabled']) {
-    openUrl(url, { spawn, env: { FARAVAN_NO_BROWSER: value } });
+    openUrl(url, { spawn, env: { SPAREKIN_NO_BROWSER: value } });
   }
   assert.equal(calls.length, 0);
   for (const value of [undefined, '', '0', 'false']) {
-    openUrl(url, { platform: 'win32', spawn, env: { FARAVAN_NO_BROWSER: value } });
+    openUrl(url, { platform: 'win32', spawn, env: { SPAREKIN_NO_BROWSER: value } });
   }
   assert.equal(calls.length, 4);
   assert.equal(unrefs, 4);
-  assert.deepEqual(calls[0], ['cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', env: { FARAVAN_NO_BROWSER: undefined } }]);
+  assert.deepEqual(calls[0], ['cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', env: { SPAREKIN_NO_BROWSER: undefined } }]);
   assert.doesNotThrow(() => errorHandler(new Error('opener not installed')));
   assert.doesNotThrow(() => openUrl(url, { env: {}, spawn() { throw new Error('spawn unavailable'); } }));
 });
@@ -436,9 +436,9 @@ test('package manifests cover scoped runtime imports and required data', async (
   const { posix } = await import('node:path');
   const read = file => readFile(join(process.cwd(), file), 'utf8');
   const [build, stageApp, brew, nfpm] = await Promise.all([
-    read('packaging/build.sh'), read('packaging/stage-app.sh'), read('packaging/brew/faravan.rb'), read('packaging/nfpm.yaml'),
+    read('packaging/build.sh'), read('packaging/stage-app.sh'), read('packaging/brew/sparekin.rb'), read('packaging/nfpm.yaml'),
   ]);
-  assert.match(build, /"\$package_dir\/stage-app\.sh" "\$stage_dir\/usr\/lib\/faravan"/, 'build.sh stages the app through stage-app.sh');
+  assert.match(build, /"\$package_dir\/stage-app\.sh" "\$stage_dir\/usr\/lib\/sparekin"/, 'build.sh stages the app through stage-app.sh');
   const shell = stageApp.replace(/\\\n/g, ' ').replace(/\|\n\s*/g, '| ');
   const rules = [...shell.matchAll(/find (?:"\$repo_root\/([^"]+)"|([\w/.-]+)) (.*?) -print0 \|[^\n]*?install[^\n]*?"\$dest\//g)]
     .map(([, quotedRoot, root, options]) => ({
@@ -465,7 +465,7 @@ test('package manifests cover scoped runtime imports and required data', async (
       && brew.includes('"' + file + '"') && brew.includes('(libexec/"' + file.split('/')[0] + '").install'));
 
   assert.ok(rules.length >= 4, 'no Linux staging rules parsed');
-  assert.match(nfpm, /src: \.\/stage\/usr\/lib\/faravan\s+dst: \/usr\/lib\/faravan\s+type: tree/);
+  assert.match(nfpm, /src: \.\/stage\/usr\/lib\/sparekin\s+dst: \/usr\/lib\/sparekin\s+type: tree/);
   assert.match(build, /tar -C "\$stage_dir" -czf "[^"]+" usr etc/);
   const covered = file => {
     assert.ok(linuxCovers(file), 'Linux package omits ' + file);
@@ -517,11 +517,11 @@ test('package manifests cover scoped runtime imports and required data', async (
   "lib/harnesses/index.mjs",
   "lib/harnesses/opencode.adapter.mjs",
   "lib/harnesses/shared.mjs",
-  "bin/faravan",
-  "bin/faravan-coordinator",
-  "bin/faravan-detect-sbx"
+  "bin/sparekin",
+  "bin/sparekin-coordinator",
+  "bin/sparekin-detect-sbx"
 ]);
-  const pending = ['bin/faravan', 'bin/faravan-coordinator', 'bin/faravan-detect-sbx'];
+  const pending = ['bin/sparekin', 'bin/sparekin-coordinator', 'bin/sparekin-detect-sbx'];
   const visited = new Set();
   while (pending.length) {
     const file = pending.pop();
@@ -540,8 +540,8 @@ test('package manifests cover scoped runtime imports and required data', async (
   }
   assert.ok(visited.size >= 35, 'runtime import traversal unexpectedly stopped');
   for (const file of [
-    'bin/faravan-firewall-helper', 'bin/faravan-install-sbx', 'bin/faravan-install.sh',
-    'profiles/faravan-docker.json', 'kits/wf-gh-cli/spec.yaml',
+    'bin/sparekin-firewall-helper', 'bin/sparekin-install-sbx', 'bin/sparekin-install.sh',
+    'profiles/sparekin-docker.json', 'kits/wf-gh-cli/spec.yaml',
 
     'public/v1/index.html', 'public/v1/app.mjs', 'public/v1/app.css', 'public/join/index.html',
   ]) covered(file);
@@ -562,7 +562,7 @@ test('package manifests cover scoped runtime imports and required data', async (
   assert.equal(integrations, 6, 'Debian integration manifest is incomplete');
   assert.doesNotMatch(build, /\$\{status:-0\}.*-eq 1.*exit 0/);
   assert.doesNotMatch(brew, /"\$status".*-eq 1.*exit 0/);
-  assert.match(brew, /cd "tray" do\s+system "go", "build".*"\.\/cmd\/faravan-tray"/);
+  assert.match(brew, /cd "tray" do\s+system "go", "build".*"\.\/cmd\/sparekin-tray"/);
 });
 
 test('an expected host setup error prints its copy without a stack trace', async t => {
@@ -593,7 +593,7 @@ test('app --json keeps stdout exclusive across default-sink reaper passes',async
       }});
     const signal=new AbortController().signal;
     const code=await runV1Command(['app','--json'],{home,signal,
-      env:{FARAVAN_NO_BROWSER:'1'},startApp:async()=>{
+      env:{SPAREKIN_NO_BROWSER:'1'},startApp:async()=>{
         // The initial pass and a later periodic pass use the real default sink.
         // Driving the passes directly avoids a wall-clock sleep or host app.
         await backend.reapCleanup();await backend.reapCleanup();
@@ -606,7 +606,7 @@ test('app --json keeps stdout exclusive across default-sink reaper passes',async
     await backend.reapCleanup();
   `;
   const {stdout,stderr}=await execFileAsync(process.execPath,['--input-type=module','-e',source,home],{
-    env:{...process.env,HOME:home,FARAVAN_HOME:home,FARAVAN_SBX_HOME:home},
+    env:{...process.env,HOME:home,FARAVAN_HOME:home,SPAREKIN_HOME:home,FARAVAN_SBX_HOME:home},
     timeout:15000,maxBuffer:1024*1024,
   });
   assert.equal(stdout,JSON.stringify({url:'http://127.0.0.1:1234/'})+'\n');

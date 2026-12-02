@@ -13,8 +13,8 @@ const draft = {id:'retry-draft-12345678', prompt:'Keep checking this one send.',
 async function composer(browser, restored = false, retryRefusal = false, testCommand = '', storedVerifyCmd = '') {
   const context = await browser.newContext();
   await context.addInitScript(({circle, draft, restored, storedVerifyCmd}) => {
-    localStorage.setItem('faravan-compose-circle', circle.id);
-    if (restored) localStorage.setItem('faravan-compose-draft:' + circle.id, JSON.stringify({...draft,verifyCmd:storedVerifyCmd}));
+    localStorage.setItem('sparekin-compose-circle', circle.id);
+    if (restored) localStorage.setItem('sparekin-compose-draft:' + circle.id, JSON.stringify({...draft,verifyCmd:storedVerifyCmd}));
   }, {circle, draft, restored, storedVerifyCmd});
   const page = await context.newPage(), calls = [];
   await page.route('**/api/circles', route => route.fulfill({json:[circle]}));
@@ -105,7 +105,7 @@ test('a restored uncertain send stays with its original circle when that circle 
     await page.reload();
     await expect.poll(()=>calls.length,{timeout:13_000}).toBe(3);
     expect(calls.map(body=>body.circle)).toEqual([circle.id,circle.id,circle.id]);
-    expect(await page.evaluate(()=>localStorage.getItem('faravan-compose-draft:other-circle'))).toBeNull();
+    expect(await page.evaluate(()=>localStorage.getItem('sparekin-compose-draft:other-circle'))).toBeNull();
   } finally {await context.close();}
 });
 
@@ -140,8 +140,8 @@ test('agent refusal offers the same frozen draft to any available agent, then re
   test.info().annotations.push({type:'slice',description:'D-compose'},{type:'check',description:'agent-unavailable-override'});
   const context = await browser.newContext();
   await context.addInitScript(({circle,draft}) => {
-    localStorage.setItem('faravan-compose-circle',circle.id);
-    if(!localStorage.getItem('faravan-compose-draft:'+circle.id))localStorage.setItem('faravan-compose-draft:'+circle.id,JSON.stringify({...draft,agent:'claude-code',sending:false}));
+    localStorage.setItem('sparekin-compose-circle',circle.id);
+    if(!localStorage.getItem('sparekin-compose-draft:'+circle.id))localStorage.setItem('sparekin-compose-draft:'+circle.id,JSON.stringify({...draft,agent:'claude-code',sending:false}));
   },{circle,draft});
   const page = await context.newPage(), calls=[];
   await page.route('**/api/circles',route=>route.fulfill({json:[circle]}));
@@ -189,8 +189,8 @@ test('changing the agent after a refusal clears Send to any available agent and 
   test.info().annotations.push({type:'slice',description:'D-compose'},{type:'check',description:'change-after-refusal'});
   const context=await browser.newContext();
   await context.addInitScript(({circle,draft})=>{
-    localStorage.setItem('faravan-compose-circle',circle.id);
-    localStorage.setItem('faravan-compose-draft:'+circle.id,JSON.stringify({...draft,agent:'claude-code',sending:false}));
+    localStorage.setItem('sparekin-compose-circle',circle.id);
+    localStorage.setItem('sparekin-compose-draft:'+circle.id,JSON.stringify({...draft,agent:'claude-code',sending:false}));
   },{circle,draft});
   const page=await context.newPage(),calls=[];
   await page.route('**/api/circles',route=>route.fulfill({json:[circle]}));
@@ -264,16 +264,16 @@ test('a real circle is selected by default and changing circles keeps the inspec
     await expect(include).toBeChecked();
     await expect(page.locator('#cmp-saved')).toBeVisible();
     const beforeMove=await page.evaluate(()=>({
-      a:JSON.parse(localStorage.getItem('faravan-compose-draft:weekend')),
-      b:localStorage.getItem('faravan-compose-draft:writing'),
+      a:JSON.parse(localStorage.getItem('sparekin-compose-draft:weekend')),
+      b:localStorage.getItem('sparekin-compose-draft:writing'),
     }));
     expect(beforeMove.a.id).toMatch(/^[A-Za-z0-9-]{8,64}$/);
     expect(beforeMove.b).toBeNull();
     expect(beforeMove.a).toMatchObject({sourceKind:'folder',workingDirectory:'packages/app',includeUncommitted:true});
     await page.getByLabel('Circle').selectOption('writing');
     const afterMove=await page.evaluate(()=>({
-      a:localStorage.getItem('faravan-compose-draft:weekend'),
-      b:JSON.parse(localStorage.getItem('faravan-compose-draft:writing')),
+      a:localStorage.getItem('sparekin-compose-draft:weekend'),
+      b:JSON.parse(localStorage.getItem('sparekin-compose-draft:writing')),
     }));
     expect(afterMove.a).toBeNull();
     expect(afterMove.b.id).toMatch(/^[A-Za-z0-9-]{8,64}$/);
@@ -303,8 +303,8 @@ test('a real circle is selected by default and changing circles keeps the inspec
     await expect(page.locator('#cmp-workdir')).toHaveValue('packages/app');
     await expect(include).toBeChecked();
     const restored=await page.evaluate(()=>({
-      a:localStorage.getItem('faravan-compose-draft:weekend'),
-      b:JSON.parse(localStorage.getItem('faravan-compose-draft:writing')),
+      a:localStorage.getItem('sparekin-compose-draft:weekend'),
+      b:JSON.parse(localStorage.getItem('sparekin-compose-draft:writing')),
     }));
     expect(restored.a).toBeNull();
     expect(restored.b.id).toBe(afterMove.b.id);
@@ -330,12 +330,12 @@ test('an occupied circle refuses the move and preserves both exact stored drafts
     if(route.request().method()!=='POST')return route.fulfill({json:[]});
     posts.push(route.request().postDataJSON());return route.fulfill({status:400,json:{code:'invalid_request',outcome:'not_applied'}});
   });
-  const both=()=>page.evaluate(ids=>ids.map(id=>JSON.parse(localStorage.getItem('faravan-compose-draft:'+id))),circles.map(c=>c.id));
+  const both=()=>page.evaluate(ids=>ids.map(id=>JSON.parse(localStorage.getItem('sparekin-compose-draft:'+id))),circles.map(c=>c.id));
   const disclose=async selector=>{if(!await page.locator(selector).evaluate(e=>e.open))await page.locator(selector+' > summary').click();};
   // Change only navigation preference while unmounted; never write draft objects.
   const open=async id=>{
     await page.goto((await harness.link('owner'))+'#/home');await expect(page.locator('.compose')).toHaveCount(0);
-    await page.evaluate(id=>localStorage.setItem('faravan-compose-circle',id),id);
+    await page.evaluate(id=>localStorage.setItem('sparekin-compose-circle',id),id);
     await page.goto((await harness.link('owner'))+'#/new');await expect(page.getByLabel('Circle',{exact:true})).toHaveValue(id);
   };
   const visible=async v=>{
@@ -386,7 +386,7 @@ test('a definite invalid request ends an uncertain send without another retry', 
   try {
     await expect.poll(()=>calls.length,{timeout:10_000}).toBe(2);
     await expect(page.getByLabel('What the agent should do')).toBeEnabled();
-    const stored=await page.evaluate(circle=>JSON.parse(localStorage.getItem('faravan-compose-draft:'+circle)),circle.id);
+    const stored=await page.evaluate(circle=>JSON.parse(localStorage.getItem('sparekin-compose-draft:'+circle)),circle.id);
     expect(stored.id).not.toBe(calls[0].draft_id);
     expect(stored.sending).toBe(false);
     await page.waitForTimeout(3500);
@@ -403,9 +403,9 @@ test('opening B independently restores its unavailable explicit pair without mov
   const savedA = {id:'restore-a-12345678',prompt:'Keep A untouched.',sourceKind:'none',path:'',agent:'codex',model:'a-only-model',effort:'high',sending:false};
   const savedB = {id:'restore-b-12345678',prompt:'Restore the independent B request.',sourceKind:'none',path:'',agent:'codex',model:'b-unavailable-model',effort:'high',sending:false};
   await context.addInitScript(({circles,savedA,savedB}) => {
-    localStorage.setItem('faravan-compose-circle',circles[1].id);
-    localStorage.setItem('faravan-compose-draft:'+circles[0].id,JSON.stringify(savedA));
-    localStorage.setItem('faravan-compose-draft:'+circles[1].id,JSON.stringify(savedB));
+    localStorage.setItem('sparekin-compose-circle',circles[1].id);
+    localStorage.setItem('sparekin-compose-draft:'+circles[0].id,JSON.stringify(savedA));
+    localStorage.setItem('sparekin-compose-draft:'+circles[1].id,JSON.stringify(savedB));
   }, {circles,savedA,savedB});
   const page = await context.newPage(), sent = [];
   await page.route('**/api/circles', route => route.fulfill({json:circles}));
@@ -443,7 +443,7 @@ test('opening B independently restores its unavailable explicit pair without mov
       await expect(page.getByLabel(label,{exact:true})).toHaveValue(value);
     await expect(send).toHaveAttribute('aria-disabled','true');
     const beforeShortcut = await page.evaluate(ids => ids.map(id =>
-      localStorage.getItem('faravan-compose-draft:'+id)),circles.map(c=>c.id));
+      localStorage.getItem('sparekin-compose-draft:'+id)),circles.map(c=>c.id));
     // Exercise both platform send chords on the mounted prompt.
     for (const shortcut of ['Control+Enter', 'Meta+Enter']) {
       await page.getByLabel('What the agent should do').press(shortcut);
@@ -453,7 +453,7 @@ test('opening B independently restores its unavailable explicit pair without mov
       await expect(send).toHaveAttribute('aria-disabled','true');
       expect(sent).toHaveLength(0);
     }
-    const records = await page.evaluate(ids => ids.map(id => localStorage.getItem('faravan-compose-draft:'+id)),circles.map(c=>c.id));
+    const records = await page.evaluate(ids => ids.map(id => localStorage.getItem('sparekin-compose-draft:'+id)),circles.map(c=>c.id));
     expect(records).toEqual(beforeShortcut);
     expect(records[0]).toBe(JSON.stringify(savedA));
     expect(JSON.parse(records[1])).toMatchObject(savedB);
@@ -466,8 +466,8 @@ test('M4 J5: delayed A offers cannot unlock B; a valid B pair sends once', async
   const a={...circle,id:'pair-a',name:'Pair A'},b={...circle,id:'pair-b',name:'Pair B'};
   const saved={...draft,sending:false,agent:'codex',model:'example-model',effort:'low'};
   await context.addInitScript(({a,saved})=>{
-    localStorage.setItem('faravan-compose-circle',a.id);
-    localStorage.setItem('faravan-compose-draft:'+a.id,JSON.stringify(saved));
+    localStorage.setItem('sparekin-compose-circle',a.id);
+    localStorage.setItem('sparekin-compose-draft:'+a.id,JSON.stringify(saved));
     // B is intentionally absent: moving into it must carry A's work, not
     // replace it with a new empty draft. Occupied destinations are untouched.
   },{a,saved});
@@ -519,8 +519,8 @@ test('M4 J5: delayed A offers cannot unlock B; a valid B pair sends once', async
     await expect(page.locator('.compose')).toContainText('No lender offers example-model at low right now');
     expect(posts).toEqual([]);
     const moved=await page.evaluate(({a,b})=>({
-      a:localStorage.getItem('faravan-compose-draft:'+a.id),
-      b:JSON.parse(localStorage.getItem('faravan-compose-draft:'+b.id)),
+      a:localStorage.getItem('sparekin-compose-draft:'+a.id),
+      b:JSON.parse(localStorage.getItem('sparekin-compose-draft:'+b.id)),
     }),{a,b});
     expect(moved.a).toBeNull();
     expect(moved.b).toMatchObject({prompt:saved.prompt,path:saved.path,agent:'codex',model:'example-model',effort:'low'});

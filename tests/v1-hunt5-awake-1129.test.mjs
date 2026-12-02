@@ -9,7 +9,7 @@ test('turning off launch at login persists even when the saved plist is formatte
   const userHome = await mkdtemp(join(tmpdir(), 'faravan-autostart-'));
   t.after(() => rm(userHome, {recursive: true, force: true}));
   const launcher = join(userHome, 'launcher');
-  const label = 'com.faravan.agent';
+  const label = 'com.sparekin.agent';
   await writeFile(launcher, '', {mode: 0o700});
   const directory = join(userHome, 'Library', 'LaunchAgents');
   await mkdir(directory, {recursive: true});

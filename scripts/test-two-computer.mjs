@@ -18,11 +18,11 @@ if(release&&(invariants||args.length)){
   process.exit(2);
 }
 
-const hostHome=homedir(),root=await mkdtemp(join(tmpdir(),'faravan-g2-runner-'));
-const env={...process.env,FARAVAN_TEST_HOST_HOME:hostHome,FARAVAN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:'',
-  FARAVAN_TEST_RUNNER_ROOT:root,
+const hostHome=homedir(),root=await mkdtemp(join(tmpdir(),'sparekin-g2-runner-'));
+const env={...process.env,SPAREKIN_TEST_HOST_HOME:hostHome,SPAREKIN_NO_BROWSER:'1',DISPLAY:'',WAYLAND_DISPLAY:'',
+  SPAREKIN_TEST_RUNNER_ROOT:root,
   PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH??join(hostHome,'.cache','ms-playwright')};
-for(const [key,name] of Object.entries({HOME:'home',FARAVAN_HOME:'faravan',CODEX_HOME:'codex',CLAUDE_CONFIG_DIR:'claude',FARAVAN_COORDINATOR_HOME:'coordinator',TMPDIR:'tmp'})) {
+for(const [key,name] of Object.entries({HOME:'home',SPAREKIN_HOME:'faravan',CODEX_HOME:'codex',CLAUDE_CONFIG_DIR:'claude',SPAREKIN_COORDINATOR_HOME:'coordinator',TMPDIR:'tmp'})) {
   env[key]=join(root,name);await mkdir(env[key]);
 }
 await mkdir(join(root,'pending-cleanup'));

@@ -84,21 +84,21 @@ test('the boot id comes from the right place on each OS', async () => {
 
 test('the resume hook is a RunOnce entry on Windows and a one-shot autostart on Linux', async t => {
   const calls = [];
-  const win = createResumeHook({platform: 'win32', run: async (c, a) => { calls.push([c, ...a]); }, faravanCommand: 'C:\\Program Files\\Faravan\\faravan.exe'});
+  const win = createResumeHook({platform: 'win32', run: async (c, a) => { calls.push([c, ...a]); }, sparekinCommand: 'C:\\Program Files\\Faravan\\sparekin.exe'});
   assert.equal(await win.install(), true);
-  assert.deepEqual(calls[0], runOnceCall('C:\\Program Files\\Faravan\\faravan.exe')[1].length ? ['reg', ...runOnceCall('C:\\Program Files\\Faravan\\faravan.exe')[1]] : []);
+  assert.deepEqual(calls[0], runOnceCall('C:\\Program Files\\Faravan\\sparekin.exe')[1].length ? ['reg', ...runOnceCall('C:\\Program Files\\Faravan\\sparekin.exe')[1]] : []);
   assert.equal(calls[0][2], RUN_ONCE_KEY);
-  assert.match(calls[0].join(' '), /\/d "C:\\Program Files\\Faravan\\faravan.exe" open-setup/);
+  assert.match(calls[0].join(' '), /\/d "C:\\Program Files\\Faravan\\sparekin.exe" open-setup/);
   await win.remove();
   assert.deepEqual(calls[1].slice(0, 3), ['reg', 'delete', RUN_ONCE_KEY]);
   const home = await dir(t);
-  const linux = createResumeHook({platform: 'linux', home, env: {}, run: async () => assert.fail('no command on Linux'), faravanCommand: '/opt/my apps/faravan'});
+  const linux = createResumeHook({platform: 'linux', home, env: {}, run: async () => assert.fail('no command on Linux'), sparekinCommand: '/opt/my apps/sparekin'});
   assert.equal(await linux.install(), true);
-  const entry = await readFile(join(home, '.config/autostart/faravan-setup.desktop'), 'utf8');
-  assert.match(entry, /^Exec=\/opt\/my\\ apps\/faravan open-setup$/m);
-  assert.equal(entry, autostartEntry('/opt/my apps/faravan'));
+  const entry = await readFile(join(home, '.config/autostart/sparekin-setup.desktop'), 'utf8');
+  assert.match(entry, /^Exec=\/opt\/my\\ apps\/sparekin open-setup$/m);
+  assert.equal(entry, autostartEntry('/opt/my apps/sparekin'));
   await linux.remove();
-  assert.equal(await exists(join(home, '.config/autostart/faravan-setup.desktop')), false);
+  assert.equal(await exists(join(home, '.config/autostart/sparekin-setup.desktop')), false);
   assert.equal(await createResumeHook({platform: 'darwin', run: async () => assert.fail('none')}).install(), false, 'macOS has no such step');
 });
 

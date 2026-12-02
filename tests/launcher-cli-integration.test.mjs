@@ -37,7 +37,7 @@ async function serverFor(t, home, reply) {
     let body = '';
     for await (const chunk of req) body += chunk;
     seen.push({method:req.method, path:req.url, headers:req.headers, body:body ? JSON.parse(body) : null});
-    if (req.headers['x-faravan-session-token'] !== 'test-session' || req.headers['x-faravan-session-token'] !== 'test-session') {
+    if (req.headers['x-faravan-session-token'] !== 'test-session' || req.headers['x-sparekin-session-token'] !== 'test-session') {
       res.writeHead(401, {'content-type':'application/json'}).end(JSON.stringify({code:'unauthorized'}));
       return;
     }
@@ -63,7 +63,7 @@ for (const [label, flags, answer, expected] of [
     if (row.path === '/api/circles' || row.path === '/api/ops/circles.list')
       return {body:[circle]};
     if (row.path === '/api/ops/jobs.submit') {
-      if (row.headers['faravan-confirm'] === 'yes') return {body:{jobDigest:'fixture-job'}};
+      if (row.headers['sparekin-confirm'] === 'yes') return {body:{jobDigest:'fixture-job'}};
       return {status:428, body:{code:'confirmation_required', message:'Confirm this fixture submission.'}};
     }
     return {status:404, body:{code:'not_found'}};
@@ -75,7 +75,7 @@ for (const [label, flags, answer, expected] of [
   const result = await command(home, argv, {client, answer, terminal:answer !== undefined});
   assert.equal(result.code, expected, JSON.stringify(result.value));
   const attempts = seen.filter(row => row.method === 'POST' && row.path === '/api/ops/jobs.submit');
-  const authorized = attempts.filter(row => row.headers['faravan-confirm'] === 'yes');
+  const authorized = attempts.filter(row => row.headers['sparekin-confirm'] === 'yes');
   assert.equal(authorized.length, expected === 0 ? 1 : 0);
   assert.equal(attempts.length, label === 'yes at the terminal' ? 2 : 1);
   if (answer !== undefined) assert.match(result.err, /Go ahead\?/);
@@ -137,7 +137,7 @@ test('live shutdown keeps confirmation, exact attempt identity and app safety re
     assert.equal(result.code, 4);
     assert.equal(result.value.code, code);
     assert.equal(residentQuit(home), false);
-    assert.equal(seen.at(-1).headers['faravan-confirm'], 'yes');
+    assert.equal(seen.at(-1).headers['sparekin-confirm'], 'yes');
     assert.deepEqual(seen.at(-1).body, {attemptId:'test-attempt'});
   }
   assert.ok(seen.every(row => row.path === '/api/ops/app.quit'));
@@ -185,7 +185,7 @@ test('older live app retains authenticated direct shutdown and its refusal', asy
   await assert.rejects(clientFor(home).call('app.quit', {attemptId:'test-attempt'}, {confirmed:true}), {code:'job_changed'});
   assert.deepEqual(seen.map(row => row.path), ['/api/ops/app.quit','/api/ops','/api/shutdown']);
   assert.deepEqual(seen.at(-1).body, {attemptId:'test-attempt', confirmed:true});
-  assert.equal(seen.at(-1).headers['faravan-confirm'], 'yes');
+  assert.equal(seen.at(-1).headers['sparekin-confirm'], 'yes');
   assert.equal(residentQuit(home), false);
 });
 

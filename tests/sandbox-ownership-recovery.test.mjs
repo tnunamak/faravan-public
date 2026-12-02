@@ -15,12 +15,12 @@ import {withCleanCredentialScope} from './helpers/sbx-clean-scope.mjs';
 let root,saved;
 beforeEach(async()=>{
   root=await mkdtemp(join(join(tmpdir(),'sr-XXXXXX').length<=22?tmpdir():'/tmp','sr-'));
-  saved={FARAVAN_HOME:process.env.FARAVAN_HOME,FARAVAN_SCRATCH_ROOT:process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_HOME=root;process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
+  saved={FARAVAN_HOME:process.env.FARAVAN_HOME,SPAREKIN_SCRATCH_ROOT:process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.FARAVAN_HOME=root;process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
   await writeFile(sbxOwnerFile(),JSON.stringify({id:'a'.repeat(64),executable:process.execPath}));
 });
 afterEach(async()=>{for(const [key,value] of Object.entries(saved)){if(value===undefined)delete process.env[key];else process.env[key]=value;}await rm(root,{recursive:true,force:true});});
-const job={job_id:'interrupted-create',image:'wf-faravan-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',execution_scope:'owner',resources:{cpu:1,memory_mib:512,storage_mib:512,wall_seconds:60,output_bytes:1024,network_bytes:1024,max_processes:16},inputs:[],output_manifest:[],egress:'internet',provider_hosts:['**.openai.com']};
+const job={job_id:'interrupted-create',image:'wf-federation-guest@sha256:0000000000000000000000000000000000000000000000000000000000000000',entrypoint:'true',execution_scope:'owner',resources:{cpu:1,memory_mib:512,storage_mib:512,wall_seconds:60,output_bytes:1024,network_bytes:1024,max_processes:16},inputs:[],output_manifest:[],egress:'internet',provider_hosts:['**.openai.com']};
 const result=(stdout='',code=0)=>({code,stdout,stderr:''});
 
 for(const trigger of ['cancel','deadline kill','disk abort'])for(const failure of ['none','removal','first listing','final listing','refused create'])test(`${trigger} during create verifies cleanup (${failure})`,async()=>{

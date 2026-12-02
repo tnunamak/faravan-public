@@ -19,7 +19,7 @@ async function freshAutomaticOwner(t, {lendingHistory}) {
   const probes = [];
   const runner = async ({provider}) => {
     probes.push(provider);
-    return {exitCode: 0, stdout: JSON.stringify({faravan_probe: 1, status: 200, body,
+    return {exitCode: 0, stdout: JSON.stringify({sparekin_probe: 1, status: 200, body,
       identity: {status: 200, account_sha256_16: '1111222233334444', email_sha256_16: 'aaaabbbbccccdddd'},
       guest_auth: {loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty'}}),
       executor: {backend_id: 'synthetic-only', sbx_version: 'synthetic-version'},

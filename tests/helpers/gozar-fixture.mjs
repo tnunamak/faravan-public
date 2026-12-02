@@ -109,7 +109,7 @@ export async function stagedExposure(t, options) {
 export async function approveChatgpt(app,home,fixture,{body={},approve=true,approvedStatus=200}={}) {
   const {chatgptHosting}=await import('../../lib/coordinator-hosting.mjs');
   const call=(input,status=200)=>fetch(app.origin+'/api/chatgpt/start',{method:'POST',headers:{
-    'x-faravan-session-token':app.token,'content-type':'application/json',
+    'x-sparekin-session-token':app.token,'content-type':'application/json',
   },body:JSON.stringify(input)}).then(async response=>{
     const payload=await response.json();
     assert.equal(response.status,status,JSON.stringify(payload));return payload;

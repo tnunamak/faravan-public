@@ -8,7 +8,7 @@ export function requestContextVM(prompt = '') {
   if (split < 0) return result;
   let context;
   try { context = JSON.parse(prompt.slice(HEADER.length, split)); } catch { return result; }
-  if (context?.schema !== 'faravan.continuation.v1' || context.mode !== 'summary' || context.trust !== 'untrusted') return result;
+  if (context?.schema !== 'sparekin.continuation.v1' || context.mode !== 'summary' || context.trust !== 'untrusted') return result;
   const objective = typeof context.objective === 'string' ? context.objective : '';
   const title = objective.trim().split('\n')[0].replace(/^#+\s*/, '');
   return {...result, unavailable:false, title:title.length > 100 ? title.slice(0, 100).replace(/\s+\S*$/, '') + '…' : title || result.title,

@@ -9,31 +9,150 @@ import {configHome, saveJsonFile} from '../lib/local-state.mjs';
 import {channelDataHome} from '../lib/channel-identity.mjs';
 
 test('non-stable channel data homes follow each OS data directory', () => {
-  const channel = {id:'faravan', name:'Faravan', dataFolder:'Faravan', bundleId:'com.faravan.app', helperBundleId:'com.faravan.app.notify', launchAgentLabel:'com.faravan.agent', linuxPrefix:'faravan'};
-  assert.equal(channelDataHome({channel, platform:'darwin', home:'/Users/test'}), '/Users/test/Library/Application Support/Faravan');
-  assert.equal(channelDataHome({channel, platform:'linux', home:'/home/test', env:{}}), '/home/test/.local/share/Faravan');
-  assert.equal(channelDataHome({channel, platform:'linux', home:'/home/test', env:{XDG_DATA_HOME:'/data'} }), '/data/Faravan');
-  assert.equal(channelDataHome({channel, platform:'win32', home:'C:/Users/test', env:{LOCALAPPDATA:'C:/Users/test/AppData/Local'} }), 'C:\\Users\\test\\AppData\\Local\\Faravan');
-  assert.equal(channelDataHome({channel:{id:'faravan', name:'Faravan', dataFolder:'Faravan', bundleId:'com.faravan.app', helperBundleId:'com.faravan.app.notify', launchAgentLabel:'com.faravan.agent', linuxPrefix:'faravan'}, platform:'linux', home:'/home/test', env:{}}), '/home/test/.local/share/Faravan');
-  assert.equal(channelDataHome({channel, platform:'win32', home:'C:/Users/test', env:{LOCALAPPDATA:'relative\\data'}}), 'C:\\Users\\test\\AppData\\Local\\Faravan');
-  assert.throws(() => channelDataHome({channel:{id:'preview', dataFolder:'Faravan'}, platform:'linux'}), /complete channel identity/);
+  const channel = {id:'preview', name:'Faravan Preview', dataFolder:'Faravan Preview', bundleId:'com.sparekin.preview.one', helperBundleId:'com.sparekin.preview.one.notify', launchAgentLabel:'com.sparekin.preview.one.agent', linuxPrefix:'faravan-preview-one'};
+  assert.equal(channelDataHome({channel, platform:'darwin', home:'/Users/test'}), '/Users/test/Library/Application Support/Faravan Preview');
+  assert.equal(channelDataHome({channel, platform:'linux', home:'/home/test', env:{}}), '/home/test/.local/share/Faravan Preview');
+  assert.equal(channelDataHome({channel, platform:'linux', home:'/home/test', env:{XDG_DATA_HOME:'/data'} }), '/data/Faravan Preview');
+  assert.equal(channelDataHome({channel, platform:'win32', home:'C:/Users/test', env:{LOCALAPPDATA:'C:/Users/test/AppData/Local'} }), 'C:\\Users\\test\\AppData\\Local\\Faravan Preview');
+  assert.equal(channelDataHome({channel:{id:'stable', name:'Faravan', dataFolder:'.faravan', bundleId:'com.sparekin.app', helperBundleId:'com.sparekin.app.notify', launchAgentLabel:'com.sparekin.agent', linuxPrefix:'faravan'}, platform:'linux', home:'/home/test', env:{}}), null);
+  assert.equal(channelDataHome({channel, platform:'win32', home:'C:/Users/test', env:{LOCALAPPDATA:'relative\\data'}}), 'C:\\Users\\test\\AppData\\Local\\Faravan Preview');
+  assert.throws(() => channelDataHome({channel:{id:'preview', dataFolder:'Faravan Preview'}, platform:'linux'}), /complete channel identity/);
 });
 
-test('local state respects FARAVAN_HOME at call time', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-state-home-'));
-  const prior = process.env.FARAVAN_HOME;
+test('local state respects SPAREKIN_HOME at call time', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-state-home-'));
+  const prior = process.env.SPAREKIN_HOME;
   try {
-    process.env.FARAVAN_HOME = directory;
+    process.env.SPAREKIN_HOME = directory;
     assert.equal(configHome(), directory);
   } finally {
-    if (prior === undefined) delete process.env.FARAVAN_HOME;
-    else process.env.FARAVAN_HOME = prior;
+    if (prior === undefined) delete process.env.SPAREKIN_HOME;
+    else process.env.SPAREKIN_HOME = prior;
     await rm(directory, {recursive:true, force:true});
   }
 });
 
+function isolatedHomes(t) {
+  const root = fs.mkdtempSync(join(tmpdir(), 'sparekin-state-selection-'));
+  const prior = process.env.SPAREKIN_HOME;
+  delete process.env.SPAREKIN_HOME;
+  t.mock.method(os, 'homedir', () => root);
+  t.after(() => {
+    if (prior === undefined) delete process.env.SPAREKIN_HOME;
+    else process.env.SPAREKIN_HOME = prior;
+    fs.rmSync(root, {recursive:true, force:true});
+  });
+  return {
+    current:join(root, '.sparekin'),
+    legacy:join(root, '.waspflow', 'federation'),
+    faravan:join(root, '.faravan'),
+  };
+}
+
+function writeDeviceState(home, circles) {
+  saveJsonFile(join(home, 'v1', 'state.json'), {version:1, circles}, {base:os.homedir()});
+}
+
+test('device home defaults to ~/.faravan when neither location has committed valid state', t => {
+  const {faravan, legacy} = isolatedHomes(t);
+  assert.equal(configHome(), faravan);
+  assert.equal(fs.existsSync(faravan), false, 'selection must not create the default directory');
+  fs.mkdirSync(join(legacy, 'v1'), {recursive:true});
+  assert.equal(configHome(), faravan, 'an empty legacy directory is not committed state');
+  fs.writeFileSync(join(legacy, 'v1', '.state.json.interrupted.tmp'), '{"version":1,"circles":[]}');
+  assert.equal(configHome(), faravan, 'an interrupted temporary write is not committed state');
+  for (const contents of ['{', 'null', '[]', '{}', '{"version":0,"circles":[]}', '{"version":1,"circles":{}}']) {
+    fs.writeFileSync(join(legacy, 'v1', 'state.json'), contents);
+    assert.throws(configHome, undefined, 'invalid legacy state must not authorize a fresh home');
+    assert.equal(fs.readFileSync(join(legacy, 'v1', 'state.json'), 'utf8'), contents);
+  }
+});
+
+test('an existing ~/.sparekin with nothing committed keeps its place (it may hold an uncommitted device key)', t => {
+  const {current} = isolatedHomes(t);
+  fs.mkdirSync(join(current, 'v1'), {recursive:true});
+  fs.writeFileSync(join(current, 'v1', 'device.pem'), 'key material');
+  assert.equal(configHome(), current);
+});
+
+test('committed legacy state survives empty current state; invalid current state refuses selection', t => {
+  const {current, legacy} = isolatedHomes(t);
+  writeDeviceState(legacy, [{id:'legacy-circle'}]);
+  const before = fs.readFileSync(join(legacy, 'v1', 'state.json'), 'utf8');
+  assert.equal(configHome(), legacy);
+  fs.mkdirSync(join(current, 'coordinator'), {recursive:true});
+  assert.equal(configHome(), legacy, 'host state alone must not move the device home');
+  fs.mkdirSync(join(current, 'v1'), {recursive:true});
+  assert.equal(configHome(), legacy, 'an empty current v1 directory must not shadow legacy state');
+  for (const contents of ['{', 'null', '[]', '{}', '{"version":0,"circles":[]}', '{"version":1,"circles":{}}']) {
+    fs.writeFileSync(join(current, 'v1', 'state.json'), contents);
+    assert.throws(configHome, undefined, 'invalid current state is unknown, not permission to select older state');
+    assert.equal(fs.readFileSync(join(current, 'v1', 'state.json'), 'utf8'), contents);
+  }
+  assert.equal(fs.readFileSync(join(legacy, 'v1', 'state.json'), 'utf8'), before);
+});
+
+test('committed current device state is selected without creating or moving legacy state', t => {
+  const {current, legacy} = isolatedHomes(t);
+  writeDeviceState(current, [{id:'current-circle'}]);
+  const before = fs.readFileSync(join(current, 'v1', 'state.json'), 'utf8');
+  assert.equal(configHome(), current);
+  assert.equal(fs.existsSync(legacy), false);
+  assert.equal(fs.readFileSync(join(current, 'v1', 'state.json'), 'utf8'), before);
+});
+
+test('two populated committed device homes fail clearly without changing either state', t => {
+  const {current, legacy} = isolatedHomes(t);
+  writeDeviceState(current, [{id:'current-circle'}]);
+  writeDeviceState(legacy, [{id:'legacy-circle'}]);
+  const before = [current, legacy].map(home => fs.readFileSync(join(home, 'v1', 'state.json'), 'utf8'));
+  assert.throws(() => configHome(), error =>
+    /conflict/i.test(error.message) && error.message.includes(current) && error.message.includes(legacy));
+  assert.deepEqual([current, legacy].map(home => fs.readFileSync(join(home, 'v1', 'state.json'), 'utf8')), before);
+  process.env.SPAREKIN_HOME = legacy;
+  assert.equal(configHome(), legacy, 'an explicit home remains authoritative despite default-home conflicts');
+});
+
+test('empty valid device states do not shadow populated valid state', t => {
+  const {current, legacy} = isolatedHomes(t);
+  writeDeviceState(legacy, []);
+  assert.equal(configHome(), legacy, 'one valid empty state is still committed state');
+  writeDeviceState(current, []);
+  writeDeviceState(legacy, [{id:'legacy-circle'}]);
+  assert.equal(configHome(), legacy);
+  writeDeviceState(current, [{id:'current-circle'}]);
+  writeDeviceState(legacy, []);
+  assert.equal(configHome(), current);
+  writeDeviceState(current, []);
+  assert.equal(configHome(), current, 'two empty valid states retain the current default');
+});
+
+test('a dangling legacy ancestor is unknown, not permission to select an empty home', t => {
+  const {legacy, faravan} = isolatedHomes(t);
+  const root = join(legacy, '../..'), volume = join(root, 'volume');
+  const retained = join(root, 'offline-volume');
+  writeDeviceState(join(volume, 'federation'), [{id:'retained-circle'}]);
+  fs.symlinkSync(volume, join(legacy, '..'));
+  writeDeviceState(faravan, []);
+  const before = fs.readFileSync(join(faravan, 'v1/state.json'), 'utf8');
+  fs.renameSync(volume, retained);
+  assert.throws(() => configHome(), /ancestor|invalid/i);
+  assert.equal(fs.readFileSync(join(faravan, 'v1/state.json'), 'utf8'), before);
+  assert.deepEqual(JSON.parse(fs.readFileSync(join(retained, 'federation/v1/state.json'), 'utf8')).circles, [{id:'retained-circle'}]);
+  assert.equal(fs.lstatSync(join(legacy, '..')).isSymbolicLink(), true);
+});
+
+test('a valid legacy directory symlink still selects its committed state', t => {
+  const {legacy, faravan} = isolatedHomes(t);
+  const volume = join(legacy, '../../volume');
+  writeDeviceState(join(volume, 'federation'), [{id:'retained-circle'}]);
+  fs.symlinkSync(volume, join(legacy, '..'));
+  writeDeviceState(faravan, []);
+  assert.equal(configHome(), legacy);
+});
+
 test('local JSON state creates private directories and replaces complete private files', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-state-json-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-state-json-'));
   t.after(() => rm(directory, {recursive:true, force:true}));
   const file = join(directory, 'nested', 'state.json');
   saveJsonFile(file, {value:1}, {base:directory});
@@ -46,7 +165,7 @@ test('local JSON state creates private directories and replaces complete private
 });
 
 test('local JSON state preserves prior contents and cleans up after file sync failure', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-state-sync-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-state-sync-'));
   t.after(() => rm(directory, {recursive:true, force:true}));
   const file = join(directory, 'state.json');
   saveJsonFile(file, {value:'prior'}, {base:directory});
@@ -67,7 +186,7 @@ test('local JSON state preserves prior contents and cleans up after file sync fa
 });
 
 test('overlapping local JSON saves use different private same-directory temp files', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-state-overlap-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-state-overlap-'));
   t.after(() => rm(directory, {recursive:true, force:true}));
   const file = join(directory, 'state.json');
   const rename = fs.renameSync;
@@ -92,7 +211,7 @@ test('overlapping local JSON saves use different private same-directory temp fil
 });
 
 test('local JSON state syncs and closes the file before rename, then syncs the directory', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-state-order-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-state-order-'));
   t.after(() => rm(directory, {recursive:true, force:true}));
   const events = [];
   const sync = fs.fsyncSync;
@@ -116,7 +235,7 @@ test('local JSON state syncs and closes the file before rename, then syncs the d
 });
 
 test('local JSON directory sync propagates every failure after rename', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'faravan-state-dir-sync-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sparekin-state-dir-sync-'));
   t.after(() => rm(directory, {recursive:true, force:true}));
   const file = join(directory, 'state.json');
   const sync = fs.fsyncSync;
@@ -145,3 +264,15 @@ test('local JSON directory sync propagates every failure after rename', async t 
   }
 });
 
+test('friend preview home is preserved and conflicts refuse without mutation', t => {
+  const {current, faravan} = isolatedHomes(t);
+  const preview = join(current, '..', '.sparekin-friend-preview');
+  writeDeviceState(preview, [{id:'preview-circle'}]);
+  const file = join(preview, 'v1', 'state.json');
+  const before = fs.readFileSync(file);
+  assert.equal(configHome(), preview);
+  assert.equal(fs.existsSync(faravan), false);
+  writeDeviceState(faravan, [{id:'other-circle'}]);
+  assert.throws(configHome, /conflicting committed device state/);
+  assert.deepEqual(fs.readFileSync(file), before);
+});

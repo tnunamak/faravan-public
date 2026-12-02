@@ -17,7 +17,7 @@ function job(tel,digest,outcome,time){
  tel.observe('event:job',{job_digest:digest,state:'queued',job:{payload:{created_at:new Date(time).toISOString(),expires_at:new Date(time+3600000).toISOString(),requirements:{harness:['codex']}}}});
  tel.observe('event:job',{job_digest:digest,state:outcome==='finished'?'result-accepted':'failed',attempts_started:1,job:{payload:{requirements:{harness:['codex']}}}});
 }
-for(const state of ['unknown','false','stale'])for(const header of ['faravan-telemetry','sec-gpc']){
+for(const state of ['unknown','false','stale'])for(const header of ['sparekin-telemetry','sec-gpc']){
  test(`request ${header} survives a crash during remote ${state}`,async t=>{
   const dir=mkdtempSync(join(tmpdir(),'posthog-restart-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const script=`import {createTelemetry} from ${JSON.stringify(new URL('../lib/v1/telemetry/index.mjs',import.meta.url).href)};

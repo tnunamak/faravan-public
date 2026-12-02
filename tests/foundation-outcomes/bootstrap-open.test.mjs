@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 
 const execFile = promisify(callback);
-const source = await readFile(new URL('../../bin/faravan-install.sh', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../bin/sparekin-install.sh', import.meta.url), 'utf8');
 
 // Exercise actual shell control flow, replacing only external effects. This is
 // not signature qualification or W02: no signing, downloads or host intervention.
@@ -30,15 +30,15 @@ async function fixture(t, {failOpen = false, desktop = true, failMenu = false} =
   t.after(() => rm(root, {recursive: true, force: true}));
   const bundle = join(root, 'bundle');
   await mkdir(join(bundle, 'usr/bin'), {recursive: true});
-  await mkdir(join(bundle, 'usr/lib/faravan/runtime/bin'), {recursive: true});
+  await mkdir(join(bundle, 'usr/lib/sparekin/runtime/bin'), {recursive: true});
   const executable = async (path, body) => {
     await writeFile(path, '#!/bin/sh\n' + body + '\n');
     await chmod(path, 0o755);
   };
   await executable(join(bundle, 'usr/bin/faravan'),
     'printf "launch-observed\\n"\n[ "$FAIL_OPEN" = no ]');
-  await executable(join(bundle, 'usr/lib/faravan/runtime/bin/node'), 'exit 0');
-  await writeFile(join(bundle, 'usr/lib/faravan/.installed-via'), 'tarball\n');
+  await executable(join(bundle, 'usr/lib/sparekin/runtime/bin/node'), 'exit 0');
+  await writeFile(join(bundle, 'usr/lib/sparekin/.installed-via'), 'tarball\n');
   const script = join(root, 'run.sh');
   await writeFile(script, common + `
 plain_path() { return 0; }

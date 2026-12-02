@@ -31,7 +31,7 @@ test('runJob rejects invalid specs and output folders before asking the backend'
     await assert.rejects(runJob({jobSpec:spec,backend,outputDir}),{code:'invalid_job_spec'});
   }
   assert.equal(admissions,0);
-  await assert.rejects(runJob({jobSpec:spec,backend,outputDir:['faravan-output','faravan-output']}),{code:'fixture_refusal'});
+  await assert.rejects(runJob({jobSpec:spec,backend,outputDir:['faravan-output','sparekin-output']}),{code:'fixture_refusal'});
   assert.equal(admissions,1);
 });
 
@@ -156,8 +156,8 @@ test('sandbox execution materializes source, records protection and preserves by
         *) exit 0 ;;
       esac
     `);
-    const previousBin = process.env.FARAVAN_SBX_BIN;
-    process.env.FARAVAN_SBX_BIN = join(stubDir, 'sbx');
+    const previousBin = process.env.SPAREKIN_SBX_BIN;
+    process.env.SPAREKIN_SBX_BIN = join(stubDir, 'sbx');
     let collected;
     let cleanupReceipt;
     let materializeCalledWith;
@@ -173,7 +173,7 @@ test('sandbox execution materializes source, records protection and preserves by
       // collectDeclaredOutputs relies on `sbx cp` actually placing bytes at
       // outDir/declaredPath; the bare stub above no-ops that copy. Rather
       // than teach the bash stub to fabricate a tar file (duplicating
-      // faravan-docker-backend's own already-tested cp mechanics), stub
+      // federation-docker-backend's own already-tested cp mechanics), stub
       // collectDeclaredOutputs itself for this plumbing-only test.
       const fakeCollected = [{ path: '.wf-result/result.tar.gz', sha256: createHash('sha256').update(fakeContent).digest('hex'), bytes: fakeContent.length }];
       backend.collectDeclaredOutputs = async (handle, manifest) => {
@@ -202,8 +202,8 @@ test('sandbox execution materializes source, records protection and preserves by
       collected = result.collected;
       cleanupReceipt = result.cleanupReceipt;
     } finally {
-      if (previousBin === undefined) delete process.env.FARAVAN_SBX_BIN;
-      else process.env.FARAVAN_SBX_BIN = previousBin;
+      if (previousBin === undefined) delete process.env.SPAREKIN_SBX_BIN;
+      else process.env.SPAREKIN_SBX_BIN = previousBin;
       await rm(stubDir, { recursive: true, force: true });
     }
     assert.ok(materializeCalledWith, 'materializeSource must be invoked with the real scratch_dir');
@@ -251,7 +251,7 @@ test('policy evidence survives private receipt and public execution metadata', (
 
 test('framed Git jobs execute inside the repository named by the framing', async t => {
   const {execFileSync}=await import('node:child_process');
-  const scratch=await mkdtemp(join(tmpdir(),'faravan-framed-cwd-'));
+  const scratch=await mkdtemp(join(tmpdir(),'sparekin-framed-cwd-'));
   t.after(()=>rm(scratch,{recursive:true,force:true}));
   const backend={ensureGuestRuntime:async()=>({node:process.execPath,sha256:createHash('sha256').update(await readFile(process.execPath)).digest('hex')}),
     admitJob:async()=>({ok:true}),probeCapabilities:async()=>({available:true}),
@@ -288,9 +288,9 @@ test('framed Git jobs execute inside the repository named by the framing', async
   assert.ok(!names.some(name=>name.startsWith('repo/')||name.includes('.git')));
 });
 
-test('message jobs start in an empty workspace and return only faravan-output/ as a tree', async t => {
+test('message jobs start in an empty workspace and return only sparekin-output/ as a tree', async t => {
   const {execFileSync}=await import('node:child_process');
-  const scratch=await mkdtemp(join(tmpdir(),'faravan-message-out-'));
+  const scratch=await mkdtemp(join(tmpdir(),'sparekin-message-out-'));
   t.after(()=>rm(scratch,{recursive:true,force:true}));
   let framed='';
   const backend={
@@ -299,23 +299,23 @@ test('message jobs start in an empty workspace and return only faravan-output/ a
     start:async handle=>{
       const agent=handle._entrypoint.includes('--append-system-prompt');
       if(agent) framed=handle._entrypoint;
-      const fn=agent?'claude() { ls -A; mkdir -p faravan-output && echo a,b > faravan-output/data.csv && echo stray > notes.txt; }; ':'';
+      const fn=agent?'claude() { ls -A; mkdir -p sparekin-output && echo a,b > sparekin-output/data.csv && echo stray > notes.txt; }; ':'';
       handle._lastExecStdout=execFileSync('sh',['-c',fn+handle._entrypoint],{cwd:scratch,encoding:'utf8'});
     },
     collectDeclaredOutputs:async(handle,manifest)=>manifest.map(path=>({path,bytes_content:execFileSync('tar',['tzf',join(scratch,path)])})),
     destroy:async()=>({removed:true}),
   };
   const jobSpec=buildValidatedJobSpec({taskDigest:'b'.repeat(64),harness:resolveHarness('claude-code-subscription'),entrypointWithPrompt:'unused'});
-  const result=await runJob({jobSpec,backend,outputDir:'faravan-output',frameJob:{harnessId:'claude-code-subscription',prompt:'answer X',result:'message'}});
+  const result=await runJob({jobSpec,backend,outputDir:'sparekin-output',frameJob:{harnessId:'claude-code-subscription',prompt:'answer X',result:'message'}});
   assert.match(framed,/final message is what they read/);
   assert.deepEqual(result.candidate,{format:'tree'},'a requested tree is not a failed diff');
   const names=result.collected[0].bytes_content.toString().trim().split('\n').map(n=>n.replace(/\/$/,'')).sort();
-  assert.deepEqual(names,['faravan-output','faravan-output/data.csv']);
+  assert.deepEqual(names,['sparekin-output','sparekin-output/data.csv']);
 });
 
 for (const step of ['status probe','working directory check','diff base']) {
   test('a disk stop during the '+step+' ends the job as host_disk_low before the agent runs', async t => {
-    const scratch=await mkdtemp(join(tmpdir(),'faravan-disk-prestep-'));
+    const scratch=await mkdtemp(join(tmpdir(),'sparekin-disk-prestep-'));
     t.after(()=>rm(scratch,{recursive:true,force:true}));
     let agentRan=false, destroyed=false;
     const backend={
@@ -339,9 +339,9 @@ for (const step of ['status probe','working directory check','diff base']) {
   });
 }
 
-test('an agent that writes nothing still returns an empty faravan-output/ tree', async t => {
+test('an agent that writes nothing still returns an empty sparekin-output/ tree', async t => {
   const {execFileSync}=await import('node:child_process');
-  const scratch=await mkdtemp(join(tmpdir(),'faravan-output-empty-'));
+  const scratch=await mkdtemp(join(tmpdir(),'sparekin-output-empty-'));
   t.after(()=>rm(scratch,{recursive:true,force:true}));
   const backend={
     admitJob:async()=>({ok:true}),probeCapabilities:async()=>({available:true}),
@@ -351,13 +351,13 @@ test('an agent that writes nothing still returns an empty faravan-output/ tree',
     destroy:async()=>({removed:true}),
   };
   const jobSpec=buildValidatedJobSpec({taskDigest:'c'.repeat(64),harness:resolveHarness('claude-code-subscription'),entrypointWithPrompt:'unused'});
-  const result=await runJob({jobSpec,backend,outputDir:'faravan-output',frameJob:{harnessId:'claude-code-subscription',prompt:'x',result:'files'}});
-  assert.deepEqual(result.collected[0].bytes_content.toString().trim().split('\n').map(n=>n.replace(/\/$/,'')),['faravan-output']);
+  const result=await runJob({jobSpec,backend,outputDir:'sparekin-output',frameJob:{harnessId:'claude-code-subscription',prompt:'x',result:'files'}});
+  assert.deepEqual(result.collected[0].bytes_content.toString().trim().split('\n').map(n=>n.replace(/\/$/,'')),['sparekin-output']);
 });
 
 test('working-directory jobs run agent and checks in subdirectory while framing and output stay rooted',async t=>{
  const {execFileSync}=await import('node:child_process');
- const scratch=await mkdtemp(join(tmpdir(),'faravan-selected-cwd-'));t.after(()=>rm(scratch,{recursive:true,force:true}));
+ const scratch=await mkdtemp(join(tmpdir(),'sparekin-selected-cwd-'));t.after(()=>rm(scratch,{recursive:true,force:true}));
  await mkdir(join(scratch,'packages','app'),{recursive:true});let checkDirectory,outputCommand;
  const backend={
   admitJob:async()=>({ok:true}),probeCapabilities:async()=>({available:true}),

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://faravan.dev/protocol/v1/heartbeat.schema.json",
+  "$id": "https://sparekin.dev/protocol/v1/heartbeat.schema.json",
   "title": "Faravan v1 heartbeat (optional presence channel)",
   "description": "A member may send only capabilities when the host advertises member_capabilities_v1. This signed declaration records protocol support without changing lending presence or online status. The last declaration remains in member_capabilities in presence, and a later full heartbeat replaces it. Full heartbeats are sent by a lending device every 30 s, whether or not it is claiming work. The coordinator takes the device from the signed request proof and the time from its own clock; it never trusts a claimed person. A device is online when its last heartbeat is under 90 s old. The body never carries a job, a person's name, a path or a prompt. An older lender sends none; the coordinator then falls back to the time of its last claim-next poll and assumes it has no new capabilities.",
   "type": "object",
@@ -63,7 +63,7 @@
     },
     "versions": {
       "type": ["object", "null"], "additionalProperties": false,
-      "properties": { "faravan": { "type": ["string", "null"], "maxLength": 40 }, "protocol": { "type": ["string", "null"], "maxLength": 40 }, "sbx": { "type": ["string", "null"], "maxLength": 40 } }
+      "properties": { "sparekin": { "type": ["string", "null"], "maxLength": 40 }, "protocol": { "type": ["string", "null"], "maxLength": 40 }, "sbx": { "type": ["string", "null"], "maxLength": 40 } }
     }
   }
 }

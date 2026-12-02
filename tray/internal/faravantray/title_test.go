@@ -15,7 +15,7 @@ var visibleLabelSetter = regexp.MustCompile(`\.Set(Title|Label)\(`)
 
 func TestTraySetsNoVisibleLabel(t *testing.T) {
 	var files []string
-	for _, dir := range []string{filepath.Join("..", "..", "cmd", "faravan-tray"), "."} {
+	for _, dir := range []string{filepath.Join("..", "..", "cmd", "sparekin-tray"), "."} {
 		matches, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil { t.Fatal(err) }
 		files = append(files, matches...)

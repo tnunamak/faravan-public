@@ -13,25 +13,25 @@ import {isChannelIdentity} from '../lib/channel-identity.mjs';
 import {buildSignedManifest} from '../packaging/sign-update.mjs';
 
 const run = promisify(execFile);
-const channel = 'faravan';
+const channel = 'preview-20261028';
 const version = n => `0.1.0-preview.20261102.${n}`;
 
 test('published Linux download discovers and applies signed updates while the isolated preview stays disabled', async t => {
   const root = await mkdtemp(join(tmpdir(), 'faravan-download-'));
   t.after(() => rm(root, {recursive:true, force:true}));
   const stage = join(root, 'stage'), dist = join(root, 'dist');
-  const runtime = join(stage, 'usr/lib/faravan');
+  const runtime = join(stage, 'usr/lib/sparekin');
   await mkdir(join(runtime, 'bin'), {recursive:true});
   await mkdir(join(runtime, 'runtime/bin'), {recursive:true});
   await mkdir(join(stage, 'usr/bin'), {recursive:true});
   await symlink(process.execPath, join(runtime, 'runtime/bin/node'));
-  for (const name of ['faravan', 'faravan']) {
-    await writeFile(join(stage, 'usr/bin', name), '#!/bin/sh\nself=$(readlink -f "$0")\nroot=$(dirname "$self")/../lib/faravan\nexec "$root/runtime/bin/node" "$root/bin/faravan" "$@"\n', {mode:0o755});
+  for (const name of ['faravan', 'sparekin']) {
+    await writeFile(join(stage, 'usr/bin', name), '#!/bin/sh\nself=$(readlink -f "$0")\nroot=$(dirname "$self")/../lib/sparekin\nexec "$root/runtime/bin/node" "$root/bin/sparekin" "$@"\n', {mode:0o755});
   }
-  await writeFile(join(runtime, 'faravan-tray'), '#!/bin/sh\nexit 0\n', {mode:0o755});
+  await writeFile(join(runtime, 'sparekin-tray'), '#!/bin/sh\nexit 0\n', {mode:0o755});
   async function archive(n, broken = false) {
     await writeFile(join(runtime, 'VERSION'), version(n)+'\n');
-    await writeFile(join(runtime, 'bin/faravan'), broken ? 'process.exit(1);' : `console.log('${version(n)}');`, {mode:0o755});
+    await writeFile(join(runtime, 'bin/sparekin'), broken ? 'process.exit(1);' : `console.log('${version(n)}');`, {mode:0o755});
     const {stdout} = await run('bash', ['packaging/linux-download.sh', stage, dist]);
     assert.match(stdout, /faravan-linux-x64-/);
     return readFile(join(dist, `faravan-linux-x64-${version(n)}.tar.gz`));
@@ -49,12 +49,12 @@ test('published Linux download discovers and applies signed updates while the is
     assert.equal(owner, '0/0', line);
     if (!mode.startsWith('l')) assert.match(mode, /^.....-..-./, line);
   }
-  const installDir = join(installed, 'usr/lib/faravan');
+  const installDir = join(installed, 'usr/lib/sparekin');
   assert.equal((await run(join(installed, 'usr/bin/faravan'), ['--help'])).stdout.trim(), version(44));
   const identity = JSON.parse(await readFile(join(installDir, 'channel.json')));
   assert.ok(isChannelIdentity(identity));
   assert.equal(identity.id, channel);
-  assert.equal(identity.bundleId, 'com.faravan.app');
+  assert.equal(identity.bundleId, 'com.sparekin.preview.20261028');
   const pair = generateKeyPairSync('ed25519');
   const publicKey = pair.publicKey.export({type:'spki', format:'pem'});
   const privateKeyPem = pair.privateKey.export({type:'pkcs8', format:'pem'});
@@ -75,8 +75,8 @@ test('published Linux download discovers and applies signed updates while the is
       return new Response(address === url ? tarball : address.endsWith('.sig') ? (badSignature ? 'invalid' : signed.signature) : signed.bytes);
     }});
   assert.ok(updater, 'a published-style extracted download must get an updater');
-  assert.equal(await updaterForInstall({home:root, installDir, env:{FARAVAN_NO_UPDATE:'1'}}), null);
-  assert.match(await readFile('packaging/linux-preview.sh', 'utf8'), /"FARAVAN_NO_UPDATE=1"/);
+  assert.equal(await updaterForInstall({home:root, installDir, env:{SPAREKIN_NO_UPDATE:'1'}}), null);
+  assert.match(await readFile('packaging/linux-preview.sh', 'utf8'), /"SPAREKIN_NO_UPDATE=1"/);
   await assert.rejects(updater.check(), {code:'bad_signature'});
   assert.equal((await readFile(join(installDir, 'VERSION'), 'utf8')).trim(), version(44));
   badSignature = false;

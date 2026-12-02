@@ -14,20 +14,20 @@ import {fileSbx,receiptBackend,writeCreateReceipt} from './helpers/sandbox-recei
 
 // A watched row closes on one thing: a saved proof that this sandbox, in this sandbox home and owner scope, for this create
 // and watch generation, was seen present and then absent. Time, absence alone and any other proof never close it.
-const ENV=['FARAVAN_SBX_HOME','FARAVAN_SCRATCH_ROOT'];
+const ENV=['FARAVAN_SBX_HOME','SPAREKIN_SCRATCH_ROOT'];
 const NAME='wf-0123456789abcdef',READY=180000;
 async function watchedRoot(t) {
   const root=await mkdtemp(join(tmpdir(),'wf-proofs-'));
   const saved=Object.fromEntries(ENV.map(name=>[name,process.env[name]]));
-  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=join(root,'scratch');
-  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.FARAVAN_SCRATCH_ROOT,{recursive:true});
+  process.env.FARAVAN_SBX_HOME=join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=join(root,'scratch');
+  await mkdir(process.env.FARAVAN_SBX_HOME,{recursive:true});await mkdir(process.env.SPAREKIN_SCRATCH_ROOT,{recursive:true});
   t.after(async()=>{
     for(const name of ENV)if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];
     await rm(root,{recursive:true,force:true});
   });
   const sbx=fileSbx(join(root,'sbx')),directory=join(root,'profile','v1','sandbox-cleanup');
   const id=await writeCreateReceipt(directory,{jobId:'job-proof',name:NAME,ownerScope:sandboxOwnerScope(),home:process.env.FARAVAN_SBX_HOME,
-    scratchRoot:process.env.FARAVAN_SCRATCH_ROOT,created:false,settled:false});
+    scratchRoot:process.env.SPAREKIN_SCRATCH_ROOT,created:false,settled:false});
   const first=JSON.parse(await readFile(join(directory,id+'.json'),'utf8'));
   await mkdir(first.scratch_dir,{recursive:true});
   const clock={at:Date.UTC(2026,10,7)},released=[];

@@ -23,9 +23,9 @@ test('near expiry: a refresh covers the next job, a refresh that cannot cover it
   await mkdir(join(homedir(),'.tmp'),{recursive:true});
   const storeHome=await mkdtemp(join(homedir(),'.tmp','onesignin-store-')),home=await mkdtemp(join(homedir(),'.tmp','onesignin-sbx-'));
   t.after(()=>Promise.all([rm(storeHome,{recursive:true,force:true}),rm(home,{recursive:true,force:true})]));
-  const old={bin:process.env.FARAVAN_SBX_BIN,home:process.env.FARAVAN_SBX_HOME,root:process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_SBX_BIN=process.execPath;process.env.FARAVAN_SBX_HOME=home;process.env.FARAVAN_SCRATCH_ROOT=home;seedSandboxOwner();
-  t.after(()=>{for(const [k,v] of [['FARAVAN_SBX_BIN',old.bin],['FARAVAN_SBX_HOME',old.home],['FARAVAN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  const old={bin:process.env.SPAREKIN_SBX_BIN,home:process.env.FARAVAN_SBX_HOME,root:process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.SPAREKIN_SBX_BIN=process.execPath;process.env.FARAVAN_SBX_HOME=home;process.env.SPAREKIN_SCRATCH_ROOT=home;seedSandboxOwner();
+  t.after(()=>{for(const [k,v] of [['SPAREKIN_SBX_BIN',old.bin],['FARAVAN_SBX_HOME',old.home],['SPAREKIN_SCRATCH_ROOT',old.root]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
 
   let clock=START;const now=()=>clock;
   const source=await createProviderSource(storeHome,'claude');

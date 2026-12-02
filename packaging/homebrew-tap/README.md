@@ -13,32 +13,32 @@ Once a public universal zip exists:
 
 ```sh
 node packaging/homebrew-tap/render.mjs 0.1.0 \
-  path/to/Faravan-0.1.0-universal-unsigned.zip \
-  https://PUBLIC-DOWNLOAD-ORIGIN/Faravan-0.1.0-universal-unsigned.zip \
-  https://PUBLIC-HELP-ORIGIN/faravan ~/.tmp/homebrew-faravan-prepared
+  path/to/Sparekin-0.1.0-universal-unsigned.zip \
+  https://PUBLIC-DOWNLOAD-ORIGIN/Sparekin-0.1.0-universal-unsigned.zip \
+  https://PUBLIC-HELP-ORIGIN/sparekin ~/.tmp/homebrew-faravan-prepared
 ```
 
 Use actual approved HTTPS addresses, not those illustrative origins. The renderer
-writes `Casks/faravan.rb` with a fixed version and the archive's SHA-256, plus the
-tap's Mac workflow. It rejects private faravan GitHub downloads, credentials,
+writes `Casks/sparekin.rb` with a fixed version and the archive's SHA-256, plus the
+tap's Mac workflow. It rejects private federation GitHub downloads, credentials,
 query strings and Ruby interpolation. It does not upload, create a repository or
 publish a tap. Check anonymous download and hash equality before the lead approves
-publication to `tnunamak/homebrew-faravan`.
+publication to `tnunamak/homebrew-sparekin`.
 
-In that prepared tap on a Mac, run `brew style Casks/faravan.rb`,
-`brew tap --custom-remote tnunamak/faravan "$PWD"`,
-`brew trust --tap tnunamak/faravan`, then
-`brew audit --cask --online tnunamak/faravan/faravan`, then local cask install, CLI
+In that prepared tap on a Mac, run `brew style Casks/sparekin.rb`,
+`brew tap --custom-remote tnunamak/sparekin "$PWD"`,
+`brew trust --tap tnunamak/sparekin`, then
+`brew audit --cask --online tnunamak/sparekin/sparekin`, then local cask install, CLI
 `--help`, explicit app launch and uninstall. Record Gatekeeper behavior with the
 normal quarantine attribute intact. The eventual public command is
-`brew install --cask tnunamak/faravan/faravan`; it is not available yet.
+`brew install --cask tnunamak/sparekin/sparekin`; it is not available yet.
 
 The cask exposes the CLI and installs `Faravan.app`. Before ordinary removal,
 run `faravan uninstall --keep-data` to leave circles and remove its LaunchAgent,
-then `brew uninstall --cask faravan`. Homebrew runs uninstall directives during
+then `brew uninstall --cask sparekin`. Homebrew runs uninstall directives during
 upgrades too, so launchctl/delete cleanup belongs to explicit zap rather than
 an uninstall stanza. This preserves the login choice through upgrades. Zap also
 deletes the default data directory; do not use it to keep data. No automatic
 startup, quarantine removal, build dependencies or `auto_updates` declaration.
 App-owned replacement is not enabled for cask installs; use
-`brew upgrade --cask faravan`.
+`brew upgrade --cask sparekin`.

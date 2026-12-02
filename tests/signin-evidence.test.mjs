@@ -1,7 +1,7 @@
 import './helpers/no-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { probeSignIn, probeLendingSignIn, probeFaravanIdentity, resolveHarness } from '../lib/executor.mjs';
+import { probeSignIn, probeLendingSignIn, probeSparekinIdentity, resolveHarness } from '../lib/executor.mjs';
 import { CODEX_LENDING_HARNESS, CLAUDE_CODE_SUBSCRIPTION_LENDING_HARNESS } from '../lib/harnesses.mjs';
 import { validateHarnessSpec } from '../lib/harness-spec.mjs';
 
@@ -22,7 +22,7 @@ test('lending secret listing is only negative evidence, with bounded output and 
     callback(null, secretListing([{scope:'global',type:'service',name:'openai'}]));
     return { kill() {} };
   } });
-  assert.equal(invocation.binary,process.env.FARAVAN_SBX_BIN||'sbx');
+  assert.equal(invocation.binary,process.env.SPAREKIN_SBX_BIN||'sbx');
   assert.deepEqual(invocation.args, ['secret', 'ls', '--json']);
   assert.equal(invocation.options.shell, false);
   assert.equal(invocation.options.timeout, 30_000);
@@ -97,13 +97,13 @@ test('lending secret probe kills and drains its owned child on cancellation',asy
 });
 
 test('lending identity checks use the proxy spec and status probe inside a provider-only sandbox',async()=>{
-  for(const [harness,stdout] of [[CODEX_LENDING_HARNESS,'FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n'],
-    [CLAUDE_CODE_SUBSCRIPTION_LENDING_HARNESS,'FARAVAN_INSTALLED=1\n{"loggedIn":true,"authMethod":"claude.ai"}\n']]) {
+  for(const [harness,stdout] of [[CODEX_LENDING_HARNESS,'SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n'],
+    [CLAUDE_CODE_SUBSCRIPTION_LENDING_HARNESS,'SPAREKIN_INSTALLED=1\n{"loggedIn":true,"authMethod":"claude.ai"}\n']]) {
     let prepared,destroyed=0;
     const backend={lenderCapabilities:async()=>({available:true}),prepare:async spec=>{prepared=spec;return {_lastExecStdout:'',job_id:spec.job_id};},
       start:async handle=>{handle._lastExecStdout=stdout;},destroy:async()=>{destroyed++;return {removed:true};}};
     const id=harness.harness_id;
-    const result=await probeFaravanIdentity({harnessNames:[id],harnessSpecs:{[id]:harness},network:'provider-only',
+    const result=await probeSparekinIdentity({harnessNames:[id],harnessSpecs:{[id]:harness},network:'provider-only',
       backendFactory:()=>backend,readDockerAccount:async()=>null});
     assert.equal(result.providers[0].signedIn,true,id);
     assert.equal(prepared.auth_strategy,'docker-native-oauth');
@@ -131,11 +131,11 @@ test('identity probe survives a 55-second prepare and a bounded status command',
     start:async(handle,{signal})=>{
       statusSignal=signal;statusRan=true;started.resolve();
       await Promise.race([delay(10_000),wall.promise.then(()=>{throw new Error('wall timeout');})]);
-      handle._lastExecStdout='FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n';
+      handle._lastExecStdout='SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n';
     },
     destroy:async()=>{destroyed++;clearTimeout(wallTimer);return {removed:true};},
   };
-  const probing=probeFaravanIdentity({harnessNames:['codex'],harnessSpecs:{codex:CODEX_LENDING_HARNESS},
+  const probing=probeSparekinIdentity({harnessNames:['codex'],harnessSpecs:{codex:CODEX_LENDING_HARNESS},
     backendFactory:()=>backend,readDockerAccount:async()=>null});
   await preparing.promise;
   t.mock.timers.tick(55_000);
@@ -162,13 +162,13 @@ test('identity status deadline destroys a hung sandbox and ignores partial stdou
     prepare:async spec=>({_lastExecStdout:'',job_id:spec.job_id}),
     start:(handle,{signal})=>{
       statusSignal=signal;
-      handle._lastExecStdout='FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n';
+      handle._lastExecStdout='SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n';
       started.resolve();
       return new Promise(()=>{});
     },
     destroy:async()=>{destroyed++;return {removed:true};},
   };
-  const probing=probeFaravanIdentity({harnessNames:['codex'],harnessSpecs:{codex:CODEX_LENDING_HARNESS},
+  const probing=probeSparekinIdentity({harnessNames:['codex'],harnessSpecs:{codex:CODEX_LENDING_HARNESS},
     backendFactory:()=>backend,readDockerAccount:async()=>null}).then(value=>{result=value;return value;});
   await started.promise;
   t.mock.timers.tick(29_999);
@@ -196,14 +196,14 @@ test('identity status abort ignores late output and waits for destruction',async
       prepare:async spec=>({_lastExecStdout:'',job_id:spec.job_id}),
       start:(handle,{signal})=>new Promise(resolve=>{
         signal.addEventListener('abort',()=>{
-          handle._lastExecStdout='FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n';
+          handle._lastExecStdout='SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=oauth\n';
           resolve();
         },{once:true});
         started.resolve();
       }),
       destroy:async()=>{destroyed++;await cleanup.promise;return {removed:true};},
     };
-    const probing=probeFaravanIdentity({harnessNames:['codex'],harnessSpecs:{codex:CODEX_LENDING_HARNESS},
+    const probing=probeSparekinIdentity({harnessNames:['codex'],harnessSpecs:{codex:CODEX_LENDING_HARNESS},
       backendFactory:()=>backend,readDockerAccount:async()=>null,signal:controller.signal}).then(value=>{result=value;return value;});
     await started.promise;
     if(timeout)t.mock.timers.tick(30_000);else controller.abort();
@@ -227,7 +227,7 @@ test('identity probe cancellation reaches prepare and waits for owned cleanup',a
       if(prepareSignal?.aborted)void abort();else prepareSignal?.addEventListener('abort',abort,{once:true});
     });
   },start:async()=>{started=true;},destroy:async()=>({removed:true})};
-  const probing=probeFaravanIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null,signal:controller.signal});
+  const probing=probeSparekinIdentity({harnessNames:['codex'],backendFactory:()=>backend,readDockerAccount:async()=>null,signal:controller.signal});
   probing.finally(()=>{probeSettled=true;});
   await Promise.race([entered.promise,new Promise((_,reject)=>setTimeout(()=>reject(Error('prepare did not start')),200))]);
   controller.abort();await Promise.resolve();
@@ -265,21 +265,21 @@ test('a proxy API key is not a subscription sign-in for lending', async () => {
     [CLAUDE_CODE_SUBSCRIPTION_LENDING_HARNESS, '{"loggedIn":true,"authMethod":"claude.ai"}', true],
   ]) {
     const backend = {lenderCapabilities: async () => ({available: true}), prepare: async job => ({_lastExecStdout: '', job_id: job.job_id}),
-      start: async handle => { handle._lastExecStdout = 'FARAVAN_INSTALLED=1\n' + line + '\n'; }, destroy: async () => ({removed: true})};
+      start: async handle => { handle._lastExecStdout = 'SPAREKIN_INSTALLED=1\n' + line + '\n'; }, destroy: async () => ({removed: true})};
     const id = spec.harness_id;
-    const report = await probeFaravanIdentity({harnessNames: [id], harnessSpecs: {[id]: spec}, network: 'provider-only',
+    const report = await probeSparekinIdentity({harnessNames: [id], harnessSpecs: {[id]: spec}, network: 'provider-only',
       backendFactory: () => backend, readDockerAccount: async () => null});
     assert.equal(report.providers[0].signedIn, expected, id + ' ' + line);
   }
   // The owner's own Codex API-key sign-in keeps its meaning outside lending.
-  assert.equal((await import('../lib/harnesses/index.mjs')).parseIdentityEvidence('codex', 'FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=apikey\n').signedIn, true);
+  assert.equal((await import('../lib/harnesses/index.mjs')).parseIdentityEvidence('codex', 'SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=apikey\n').signedIn, true);
 });
 
 
 // Exercise the real prepare/start/destroy path with the existing in-memory sbx model.
 async function identityPolicyFixture(t) {
   const home = await mkdtemp(path.join(os.tmpdir(), 'wf-identity-policy-'));
-  const names = ['FARAVAN_SBX_HOME', 'FARAVAN_SCRATCH_ROOT'];
+  const names = ['FARAVAN_SBX_HOME', 'SPAREKIN_SCRATCH_ROOT'];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   for (const name of names) process.env[name] = home;
   t.after(async () => {
@@ -304,7 +304,7 @@ async function identityPolicyFixture(t) {
       // destroy() proves removal from a fresh listing; the sandbox is gone once rm has run.
       if (args.join(' ') === 'ls --json') return { code: 0, stdout: '[]', stderr: '' };
       if (args[0] === 'exec' && args.at(-1).includes('codex login status'))
-        return { code: 0, stdout: state.statusEmpty ? '' : 'FARAVAN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=' + state.mode + '\n', stderr: '' };
+        return { code: 0, stdout: state.statusEmpty ? '' : 'SPAREKIN_INSTALLED=1\nSBX_CRED_OPENAI_MODE=' + state.mode + '\n', stderr: '' };
       const result = await runner.run(args, options);
       if (args[0] === 'policy' && args[1] === 'ls' && (state.extraDeny || state.extraRules.length)) {
         const listing = JSON.parse(result.stdout);
@@ -322,7 +322,7 @@ async function identityPolicyFixture(t) {
   backend.prepare = (spec, ...options) => { state.spec = structuredClone(spec); return prepare(spec, ...options); };
   const probe = async () => {
     calls.length = 0;
-    const result = await probeFaravanIdentity({ harnessNames: ['codex'], harnessSpecs: { codex: state.harness },
+    const result = await probeSparekinIdentity({ harnessNames: ['codex'], harnessSpecs: { codex: state.harness },
       network: 'provider-only', backendFactory: () => backend, readDockerAccount: async () => null });
     return result.providers[0].signedIn;
   };

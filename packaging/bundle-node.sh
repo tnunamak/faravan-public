@@ -7,8 +7,8 @@
 #
 # The download comes from nodejs.org and must match the SHA-256 in node-runtime.env, or nothing is written.
 # Offline and test builds:
-#   FARAVAN_NODE_TARBALL=FILE   use a local copy of the official archive (still checked against the pin)
-#   FARAVAN_NODE_BIN=FILE       development only: copy this node binary and skip the pin (never for a release)
+#   SPAREKIN_NODE_TARBALL=FILE   use a local copy of the official archive (still checked against the pin)
+#   SPAREKIN_NODE_BIN=FILE       development only: copy this node binary and skip the pin (never for a release)
 # Only the Linux x64 path has been run. The macOS and Windows paths follow the same archive layout, unrun.
 set -euo pipefail
 
@@ -18,9 +18,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/node-runtime.env"
 mkdir -p "$dest/runtime/bin"
 
-if [ -n "${FARAVAN_NODE_BIN:-}" ]; then
-  echo "bundle-node: DEVELOPMENT runtime $FARAVAN_NODE_BIN (not pinned; do not release)" >&2
-  install -m 0755 "$FARAVAN_NODE_BIN" "$dest/runtime/bin/node"
+if [ -n "${SPAREKIN_NODE_BIN:-}" ]; then
+  echo "bundle-node: DEVELOPMENT runtime $SPAREKIN_NODE_BIN (not pinned; do not release)" >&2
+  install -m 0755 "$SPAREKIN_NODE_BIN" "$dest/runtime/bin/node"
   echo "development runtime, not for release" > "$dest/runtime/LICENSE"
   exit 0
 fi
@@ -30,9 +30,9 @@ name="node-v${NODE_VERSION}-${os}-${arch}"
 pin_var="NODE_SHA256_${os}_${arch}"; pin="${!pin_var:-}"
 [ -n "$pin" ] || { echo "bundle-node: no pinned hash for $os-$arch" >&2; exit 1; }
 
-archive="${FARAVAN_NODE_TARBALL:-}"
+archive="${SPAREKIN_NODE_TARBALL:-}"
 if [ -z "$archive" ]; then
-  cache="${FARAVAN_NODE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/faravan-node}"
+  cache="${SPAREKIN_NODE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/sparekin-node}"
   mkdir -p "$cache"
   archive="$cache/$name.$ext"
   if [ ! -f "$archive" ]; then

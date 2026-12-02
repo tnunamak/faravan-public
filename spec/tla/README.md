@@ -8,7 +8,7 @@ A model counts only when TLC finds a path and a test in `tests/protocol-replay/`
 | `LendingLease.tla` | Lease, launch fence and try counting: `lib/v1/store.mjs`, `lib/v1/lender.mjs`, the guest watchdog and launch ack in `lib/docker-backend.mjs` (fix/launch-fence-1101, b4f581f2) |
 | `Hosting.tla` | Primary-circle start, stop and app-start resume: `lib/host.mjs`, `lib/v1/host.mjs`, `lib/v1/host-command.mjs`, `lib/v1/host-intent.mjs`, `lib/v1/coordinator-owner.mjs` (fix/batch8b-server-1101, **57712e0115584d4d00bc9af59f79cf904f309f10**) |
 | `Admission.tla` | Lending admission and durable quota holds: `lib/v1/lender-pace50.mjs`, `lib/v1/lending-policy.mjs`, `lib/v1/lending-pace50-source.mjs`, `lib/v1/lending-runtime.mjs` (citations at a9f7bdf7; `Fixed` follows 73cab697) |
-| `NativeGuard.tla`, `NativeGuardStop.tla` | Timed native spending and the cessation contract with Stop: `lib/v1/lending-native-guard.mjs`, `lib/v1/lender.mjs`, `lib/faravan-guard.mjs` (e035f188) |
+| `NativeGuard.tla`, `NativeGuardStop.tla` | Timed native spending and the cessation contract with Stop: `lib/v1/lending-native-guard.mjs`, `lib/v1/lender.mjs`, `lib/sparekin-guard.mjs` (e035f188) |
 | `Stop.tla` | Borrower cancel, lender and owner Stop, and completion delivery across both computers: `lib/v1/lender.mjs`, `lib/v1/client.mjs`, `lib/v1/store.mjs`, `lib/v1/state-projection.mjs` (73cab697) |
 | `ClaimCancelStop.tla` | Claim-time admission, the borrower-or-steward cancel front door, and the two Stop observations: `lib/v1/lender.mjs`, `lib/v1/account-execution.mjs`, `lib/v1/store.mjs` (design 1119 items 3 and 4; replayed by `tests/account-claim-time-admission.test.mjs`, `tests/cancel-front-door.test.mjs` and `tests/stop-statechart-paths.test.mjs`) |
 
@@ -414,9 +414,9 @@ nor process cessation.
 | PollComplete | `lib/v1/lending-native-guard.mjs:101-107,113-135,165-204`; trusted coverage and post-halt check |
 | TimerFire, RequestStop | `lib/v1/lending-native-guard.mjs:65-82`; `lib/v1/lender.mjs:716-746,748-764` |
 | StopDelivered | `lib/v1/lender.mjs:735-736,758-761`; acknowledgement only |
-| ActualCessation | `lib/faravan-guard.mjs:355-410`; independent backend/group-exit assumption |
+| ActualCessation | `lib/sparekin-guard.mjs:355-410`; independent backend/group-exit assumption |
 | InbandMeter | `lib/v1/lending-native-guard.mjs:138-161`; representative forged low line (high lines may only add Stop) |
-| Crash, Watchdog | `lib/v1/lender.mjs:1396-1481`; `lib/faravan-guard.mjs:189-204,396-402`; host timer loss and assumed independent cessation |
+| Crash, Watchdog | `lib/v1/lender.mjs:1396-1481`; `lib/sparekin-guard.mjs:189-204,396-402`; host timer loss and assumed independent cessation |
 
 Paths above without a `lib/` prefix refer to `lib/v1/`. The model omits window
 rebinding, account changes, admission grace for old readings, and settlement.

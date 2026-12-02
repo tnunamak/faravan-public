@@ -153,12 +153,12 @@ test('legacy review hold ends locally while the signed job remains open to the c
 });
 test('header names the sender and your computer; an own job says so and never borrows a sender', () => {
  const now=Date.parse('2026-10-20T11:31:00Z');
- assert.deepEqual(requestHeaderVM({name:'Sam',device:'sandpiper',circle:'Faravan tomorrow',sentAt:'2026-10-20T11:28:00Z',now}),
-  {title:'Sam wants to run a job on your computer (sandpiper)',sub:'Faravan tomorrow · sent 3 min ago'});
+ assert.deepEqual(requestHeaderVM({name:'Sam',device:'sandpiper',circle:'Sparekin tomorrow',sentAt:'2026-10-20T11:28:00Z',now}),
+  {title:'Sam wants to run a job on your computer (sandpiper)',sub:'Sparekin tomorrow · sent 3 min ago'});
  assert.equal(requestHeaderVM({name:'Sam',device:'',now}).title,'Sam wants to run a job on your computer');
  assert.equal(requestHeaderVM({name:'Member 4',device:'sandpiper'}).title,'A circle member wants to run a job on your computer (sandpiper)');
- const own=requestHeaderVM({own:true,name:'You',device:'sandpiper',circle:'Faravan tomorrow',sentAt:now-20000,now});
- assert.deepEqual(own,{title:'Your job is ready to run on your computer',sub:'Faravan tomorrow · sent just now'});
+ const own=requestHeaderVM({own:true,name:'You',device:'sandpiper',circle:'Sparekin tomorrow',sentAt:now-20000,now});
+ assert.deepEqual(own,{title:'Your job is ready to run on your computer',sub:'Sparekin tomorrow · sent just now'});
  assert.equal(requestDeclinedVM({name:'Sam'}),'You declined Sam’s request. It went back to the circle.');
  assert.doesNotMatch(requestDeclinedVM({own:true}),/passed on/);
  assert.equal(requestDeclinedVM({name:'Member 3'}),'You declined a circle member’s request. It went back to the circle.');

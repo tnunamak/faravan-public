@@ -10,7 +10,7 @@ import (
 
 // AUMID is the Windows application identity of Faravan toasts. The shell
 // shows the name and icon registered for it, and groups the toasts under it.
-const AUMID = "Faravan.Desktop"
+const AUMID = "Sparekin.Desktop"
 
 // ToastNotifier shows a Windows toast with Review buttons
 // through PowerShell and the WinRT toast API, and prints the chosen action.

@@ -9,10 +9,20 @@ import {fileURLToPath} from 'node:url';
 import {helpFor, COMMANDS, topLevelUsage} from '../lib/v1/help.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-// Old spellings are built at runtime so the checker can scan its own tests.
-const retiredNames = ['spare' + 'kin', 'feder' + 'ation'];
+// These are compatibility identifiers, internal storage names, or CLI parser tokens.
+const allowedAliases = [
+  /sparekin:\/\//i, /sparekin-output/i, /x-sparekin-session-token/i, /sparekin-confirm/i,
+  /SPAREKIN_[A-Z0-9_]+/, /sparekin[.-](?:continuation|job_context|signin-progress|compose|theme|notification|approval|review|request|source|host-choice|apply-repo|job-deleted|home-dismissed-results)/i,
+  /sparekin\.(?:confirm|[a-z]+\.v1)/i, /sparekin(?:[|)]|\s*\|)/i,
+  /owner !== "sparekin"/i,
+  // Released telemetry catalog values: shipped files that still carry the old name on disk, and the persisted update owner.
+  /(?:bin|lib)\/sparekin[\w.-]*/i, /"value":"sparekin"/,
+];
 function assertNoOldBrand(value, source) {
-  assert.equal(new RegExp(retiredNames.join('|'), 'i').test(String(value)), false, source + ' contains a retired product name');
+  let userCopy = String(value);
+  for (const alias of allowedAliases) userCopy = userCopy.replace(new RegExp(alias.source, alias.flags.includes('g') ? alias.flags : alias.flags + 'g'), '');
+  const leaks = userCopy.split('\n').filter(line => /\bsparekin\b/i.test(line));
+  assert.deepEqual(leaks, [], `${source} contains old product copy:\n${leaks.join('\n')}`);
 }
 
 test('help output has no old product name', () => {
@@ -30,7 +40,7 @@ test('help output has no old product name', () => {
   const isolatedHome = mkdtempSync(join(tmpdir(), 'faravan-rename-guard-'));
   try {
     const status = spawnSync(process.execPath, ['bin/faravan', 'status', '--json'], {
-      cwd:root, encoding:'utf8', env:{...process.env, FARAVAN_HOME:isolatedHome},
+      cwd:root, encoding:'utf8', env:{...process.env, FARAVAN_HOME:isolatedHome, SPAREKIN_HOME:isolatedHome},
     });
     assert.ok([0, 7].includes(status.status), status.stderr);
     assertNoOldBrand(status.stdout + status.stderr, 'CLI status');

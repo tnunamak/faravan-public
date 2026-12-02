@@ -25,8 +25,8 @@ export async function startResultProcesses(){
    await Promise.all([mkdir(codexHome,{recursive:true}),mkdir(claudeHome,{recursive:true})]);
    const child=fork(fileURLToPath(new URL('./result-process-app.mjs',import.meta.url)),[JSON.stringify({home:appHome,root:f.root,name})],{
     stdio:['ignore','ignore','inherit','ipc'],
-    env:{...process.env,HOME:isolatedHome,FARAVAN_HOME:appHome,CODEX_HOME:codexHome,CLAUDE_CONFIG_DIR:claudeHome,
-     DISPLAY:'',WAYLAND_DISPLAY:'',FARAVAN_NO_BROWSER:'1'},
+    env:{...process.env,HOME:isolatedHome,SPAREKIN_HOME:appHome,CODEX_HOME:codexHome,CLAUDE_CONFIG_DIR:claudeHome,
+     DISPLAY:'',WAYLAND_DISPLAY:'',SPAREKIN_NO_BROWSER:'1'},
    });
    children.push(child);
    return await Promise.race([once(child,'message').then(([app])=>({app})),once(child,'exit').then(([code])=>{throw new Error('Result app process exited: '+code);})]);

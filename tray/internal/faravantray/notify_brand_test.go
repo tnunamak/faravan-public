@@ -20,13 +20,13 @@ func writePNG(t *testing.T, path string) {
 	if err := png.Encode(f, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil { t.Fatal(err) }
 }
 
-// installTree makes a Linux install tree (usr/lib/faravan) with the shipped icon and returns the tray path.
+// installTree makes a Linux install tree (usr/lib/sparekin) with the shipped icon and returns the tray path.
 func installTree(t *testing.T) (exe, icon string) {
 	t.Helper()
-	lib := filepath.Join(t.TempDir(), "usr", "lib", "faravan")
+	lib := filepath.Join(t.TempDir(), "usr", "lib", "sparekin")
 	icon = filepath.Join(lib, "public", "v1", "icon-512.png")
 	writePNG(t, icon)
-	return filepath.Join(lib, "faravan-tray"), icon
+	return filepath.Join(lib, "sparekin-tray"), icon
 }
 
 // A tarball's own icon must win over a system .deb icon that happens to be on the same machine.
@@ -42,18 +42,18 @@ func TestDevCheckoutFindsThePublicIconBesideTheTray(t *testing.T) {
 	repo := t.TempDir()
 	icon := filepath.Join(repo, "public", "v1", "icon-512.png")
 	writePNG(t, icon)
-	b := ResolveBranding(filepath.Join(repo, "tray", "faravan-tray"), "stable", "faravan", usableIcon)
+	b := ResolveBranding(filepath.Join(repo, "tray", "sparekin-tray"), "stable", "faravan", usableIcon)
 	if b.Icon != icon || b.ImagePath != icon { t.Fatalf("dev checkout icon %q, want %q (%+v)", b.Icon, icon, b) }
 }
 
 // An icon the notification daemon cannot decode must not be sent as app_icon; the named fallback is used instead.
 func TestUnreadableShippedIconFallsBackToTheNamedOne(t *testing.T) {
-	lib := filepath.Join(t.TempDir(), "usr", "lib", "faravan")
+	lib := filepath.Join(t.TempDir(), "usr", "lib", "sparekin")
 	icon := filepath.Join(lib, "public", "v1", "icon-512.png")
 	if err := os.MkdirAll(filepath.Dir(icon), 0o755); err != nil { t.Fatal(err) }
 	if err := os.WriteFile(icon, []byte("png"), 0o644); err != nil { t.Fatal(err) }
-	b := ResolveBranding(filepath.Join(lib, "faravan-tray"), "stable", "faravan", usableIcon)
-	if b.Icon != "faravan" || b.ImagePath != "" { t.Fatalf("a non-image icon must not be used: %+v", b) }
+	b := ResolveBranding(filepath.Join(lib, "sparekin-tray"), "stable", "faravan", usableIcon)
+	if b.Icon != "sparekin" || b.ImagePath != "" { t.Fatalf("a non-image icon must not be used: %+v", b) }
 }
 
 func TestPreviewInstallNotifiesWithItsOwnLauncherAndIcon(t *testing.T) {
@@ -72,19 +72,19 @@ func TestStableTarballInstallUsesTheShippedIcon(t *testing.T) {
 	exe, icon := installTree(t)
 	for _, id := range []string{"", "stable"} {
 		b := ResolveBranding(exe, id, "faravan", usableIcon)
-		if b.DesktopEntry != "faravan" || b.Icon != icon || b.ImagePath != icon { t.Fatalf("%q: %+v", id, b) }
+		if b.DesktopEntry != "sparekin" || b.Icon != icon || b.ImagePath != icon { t.Fatalf("%q: %+v", id, b) }
 	}
 }
 
-func TestDebInstallKeepsTheFaravanEntry(t *testing.T) {
+func TestDebInstallKeepsTheSparekinEntry(t *testing.T) {
 	exe, icon := installTree(t)
 	b := ResolveBranding(exe, "stable", "faravan", usableIcon)
-	if b.DesktopEntry != "faravan" || b.Icon != icon || b.ImagePath != icon { t.Fatalf("%+v", b) }
+	if b.DesktopEntry != "sparekin" || b.Icon != icon || b.ImagePath != icon { t.Fatalf("%+v", b) }
 }
 
 func TestInstallWithoutAnIconFallsBackToTheNamedOne(t *testing.T) {
-	b := ResolveBranding(filepath.Join(t.TempDir(), "faravan-tray"), "stable", "faravan", usableIcon)
-	if b.DesktopEntry != "faravan" || b.Icon != "faravan" || b.ImagePath != "" { t.Fatalf("%+v", b) }
+	b := ResolveBranding(filepath.Join(t.TempDir(), "sparekin-tray"), "stable", "faravan", usableIcon)
+	if b.DesktopEntry != "sparekin" || b.Icon != "sparekin" || b.ImagePath != "" { t.Fatalf("%+v", b) }
 }
 
 func TestShippedIconPerPlatform(t *testing.T) {
@@ -94,7 +94,7 @@ func TestShippedIconPerPlatform(t *testing.T) {
 		"darwin": "",
 	}
 	for goos, want := range cases {
-		if got := ShippedIcon(goos, filepath.Join("/opt", "faravan", "faravan-tray")); got != want { t.Fatalf("%s: %q want %q", goos, got, want) }
+		if got := ShippedIcon(goos, filepath.Join("/opt", "faravan", "sparekin-tray")); got != want { t.Fatalf("%s: %q want %q", goos, got, want) }
 	}
 }
 
@@ -106,7 +106,7 @@ func TestPreviewDBusNotificationCarriesItsIconAndLauncher(t *testing.T) {
 	if hints["desktop-entry"].Value() != "faravan-preview-20261026" { t.Fatalf("%v", hints) }
 	if hints["image-path"].Value() != icon { t.Fatalf("image-path hint missing: %v", hints) }
 	deb := DBusHints(Branding{})
-	if deb["desktop-entry"].Value() != "faravan" { t.Fatalf("%v", deb) }
+	if deb["desktop-entry"].Value() != "sparekin" { t.Fatalf("%v", deb) }
 	if _, has := deb["image-path"]; has { t.Fatal("a .deb install names its icon through the theme") }
 }
 
@@ -118,7 +118,7 @@ func TestPreviewNotifySendCarriesItsIconAndLauncher(t *testing.T) {
 		if !strings.Contains(args, want) { t.Fatalf("missing %q in\n%s", want, args) }
 	}
 	deb := NotifySendArgs(Notification{Title: "t", Body: "b"}, Branding{})
-	if !reflect.DeepEqual(deb[:3], []string{"--app-name=Faravan", "--icon=faravan", "--hint=string:desktop-entry:faravan"}) { t.Fatal(deb) }
+	if !reflect.DeepEqual(deb[:3], []string{"--app-name=Faravan", "--icon=sparekin", "--hint=string:desktop-entry:sparekin"}) { t.Fatal(deb) }
 }
 
 func TestNewNotifierKeepsTheInstallBranding(t *testing.T) {
@@ -145,12 +145,12 @@ func TestLauncherFileSuppliesTheAppNameAndIcon(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(apps, entry+".desktop"), []byte(desktop), 0o644); err != nil { t.Fatal(err) }
 
 	name, launcherIcon := launcherKeys(entry)
-	b := fromLauncher(ResolveBranding(filepath.Join(t.TempDir(), "faravan-tray"), "preview-20261026", entry, usableIcon), name, launcherIcon, usableIcon)
+	b := fromLauncher(ResolveBranding(filepath.Join(t.TempDir(), "sparekin-tray"), "preview-20261026", entry, usableIcon), name, launcherIcon, usableIcon)
 	if b.name() != "Faravan Preview 20261026" || b.Icon != icon || b.ImagePath != icon { t.Fatalf("%+v", b) }
 	args := strings.Join(NotifySendArgs(Notification{Title: "t", Body: "b"}, b), "\n")
 	if !strings.Contains(args, "--app-name=Faravan Preview 20261026") || !strings.Contains(args, "--icon="+icon) { t.Fatalf("%s", args) }
 
 	// A launcher icon that is not a usable image leaves the install's own icon in place.
-	kept := fromLauncher(Branding{Icon: "faravan"}, "", filepath.Join(t.TempDir(), "missing.png"), usableIcon)
-	if kept.Icon != "faravan" || kept.ImagePath != "" || kept.name() != "Faravan" { t.Fatalf("%+v", kept) }
+	kept := fromLauncher(Branding{Icon: "sparekin"}, "", filepath.Join(t.TempDir(), "missing.png"), usableIcon)
+	if kept.Icon != "sparekin" || kept.ImagePath != "" || kept.name() != "Faravan" { t.Fatalf("%+v", kept) }
 }

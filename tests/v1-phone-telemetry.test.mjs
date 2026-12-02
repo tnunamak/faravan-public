@@ -15,7 +15,7 @@ import { createFriction, frictionRecord } from '../public/phone/phone-view.mjs';
 const loopback = () => ({eth0: [{address: '127.0.0.1', family: 'IPv4', internal: false}]});
 
 async function fixture(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'faravan-phone-telemetry-'));
+  const dir = await mkdtemp(join(tmpdir(), 'sparekin-phone-telemetry-'));
   t.after(() => rm(dir, {recursive: true, force: true}));
   const received = [];
   const sessions = await openSessionStore(join(dir, 'sessions.json'), {now: () => 1_000_000});
@@ -29,7 +29,7 @@ async function fixture(t) {
 
 async function paired(f, scopes) {
   const created = await f.sessions.create({kind: 'phone', label: 'Ana’s phone', scopes});
-  return `faravan_phone_${f.sessions.instance}=${created.secret}`;
+  return `sparekin_phone_${f.sessions.instance}=${created.secret}`;
 }
 
 function post(origin, path, {cookie, body, headers = {}}) {

@@ -2,10 +2,10 @@
 // mark is Faravan's mark as an <svg>, taken from #mark in icons.svg when the page is built.
 export async function bootstrap(takeSession, recoveryStyles='', sessionRecovery, mark='') {
   takeSession(location,history);
-  try{sessionStorage.removeItem('faravan-session');}catch{}
+  try{sessionStorage.removeItem('sparekin-session');}catch{}
   const target=document.getElementById('app');
   // The theme choice (theme.mjs) is applied before the stylesheet, so a stored Light or Dark never flashes the other.
-  try{const theme=localStorage.getItem('faravan-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme;}catch{}
+  try{const theme=localStorage.getItem('sparekin-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme;}catch{}
   let scriptUrl,styleUrl;
   const recovery=()=>sessionRecovery(matchMedia('(max-width: 899px)').matches, /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname??'') || /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::|\/)/.test(location.href??''));
   try {

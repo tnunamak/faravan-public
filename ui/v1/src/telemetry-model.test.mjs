@@ -34,14 +34,14 @@ test('card: the radio follows the choice, else the launch default, else nothing'
 });
 
 test('card: an environment switch says so and disables the radios', () => {
-  const env = view({reason: {kind: 'env', env: 'FARAVAN_NO_TELEMETRY'}});
+  const env = view({reason: {kind: 'env', env: 'SPAREKIN_NO_TELEMETRY'}});
   const model = privacyCardModel(env);
-  assert.equal(model.envLine, 'Off on this computer because FARAVAN_NO_TELEMETRY is set.');
+  assert.equal(model.envLine, 'Off on this computer because SPAREKIN_NO_TELEMETRY is set.');
   assert.equal(model.disabled, true);
   assert.equal(envLine(chosen('on')), null);
   const html = renderFixture(PrivacyCard, {view: env});
   assert.match(html, /<fieldset[^>]*disabled/);
-  assert.match(renderedText(html), /Off on this computer because FARAVAN_NO_TELEMETRY is set\./);
+  assert.match(renderedText(html), /Off on this computer because SPAREKIN_NO_TELEMETRY is set\./);
 });
 
 test('card renders the exact copy, two radios, and the three links', () => {

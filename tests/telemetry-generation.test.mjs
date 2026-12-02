@@ -303,7 +303,7 @@ test('a corrupt policy means off, and the edge writers write nothing', async () 
 test('request scope covers the job a request created, and nothing else', async () => {
   const h = makeTelemetry();
   const digest = 'sha256:' + 'a'.repeat(64);
-  h.tel.response({writer: 'app', req: {url: '/api/jobs', headers: {'faravan-telemetry': 'off'}}, status: 200, body: {job_digest: digest}});
+  h.tel.response({writer: 'app', req: {url: '/api/jobs', headers: {'sparekin-telemetry': 'off'}}, status: 200, body: {job_digest: digest}});
   h.tel.observe('event:job', {job_digest: digest, state: 'queued', job: {payload: {created_at: new Date(h.clock.now()).toISOString(), expires_at: new Date(h.clock.now() + 3600000).toISOString(), requirements: {harness: ['codex']}}}});
   h.clock.advance(60000);
   h.tel.observe('event:job', {job_digest: digest, state: 'result-accepted', attempts_started: 1, job: {payload: {requirements: {harness: ['codex']}}}});

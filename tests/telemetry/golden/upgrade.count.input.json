@@ -9,7 +9,7 @@
       "kind": "event:update",
       "data": {
         "state": "checking",
-        "owner": "faravan",
+        "owner": "sparekin",
         "currentVersion": "0.1.0-preview.20261019.6",
         "candidate": "0.1.0-preview.20261020.7"
       },
@@ -19,7 +19,7 @@
       "kind": "event:update",
       "data": {
         "state": "available",
-        "owner": "faravan",
+        "owner": "sparekin",
         "currentVersion": "0.1.0-preview.20261019.6",
         "candidate": "0.1.0-preview.20261020.7"
       },
@@ -29,7 +29,7 @@
       "kind": "event:update",
       "data": {
         "state": "rolled_back",
-        "owner": "faravan",
+        "owner": "sparekin",
         "currentVersion": "0.1.0-preview.20261019.6",
         "candidate": "0.1.0-preview.20261020.7"
       },

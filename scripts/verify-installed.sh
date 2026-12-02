@@ -72,7 +72,7 @@ try {
 catch { fail('cannot hash ' + resolved); }
 if (digest !== expectedSha) fail('identity mismatch: ' + resolved + ' hashes to ' + digest + ', expected ' + expectedSha);
 // This is a portable prerequisite check, not atomic binding of executed bytes.
-process.env.FARAVAN_NO_BROWSER = '1';
+process.env.SPAREKIN_NO_BROWSER = '1';
 process.env.FARAVAN_NO_BROWSER = '1';
 // Run the real journey in this process, retaining its subprocess lifecycle handling.
 import(pathToFileURL(resolve(journey)).href).then(async ({runJourney}) => {

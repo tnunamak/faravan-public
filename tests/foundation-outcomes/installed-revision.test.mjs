@@ -40,18 +40,18 @@ async function fixture(t, platform, parent = tmpdir()) {
   } else {
     await writeFile(join(pkg, 'deb-version.sh'), 'deb_upstream_version() { printf "%s" "$1"; }\ndeb_full_version() { printf "1:%s-1" "$1"; }\n');
     await writeFile(join(pkg, 'nfpm.env'), 'DEB_EPOCH=1\nDEB_REVISION=1\n');
-    for (const name of ['faravan-app.service','faravan-coordinator.service','faravan-tray.service','faravan-tray-start','faravan-session-environment.sh','faravan-open-link.desktop','faravan.desktop','faravan-tray.desktop']) await writeFile(join(pkg, 'assets', name), 'synthetic');
+    for (const name of ['sparekin-app.service','sparekin-coordinator.service','sparekin-tray.service','sparekin-tray-start','sparekin-session-environment.sh','sparekin-open-link.desktop','sparekin.desktop','sparekin-tray.desktop']) await writeFile(join(pkg, 'assets', name), 'synthetic');
     for (const name of ['preinstall.sh','postinstall.sh','remove.sh','transition-postinstall.sh']) await script(join(pkg, 'scripts', name), 'exit 0\n');
   }
   const env = { PATH: bin + ':/usr/bin:/bin:/usr/sbin:/sbin', HOME: root, TMPDIR: root,
-    REAL_NODE: process.execPath, FARAVAN_NODE_BIN: process.execPath, FARAVAN_BUILD_NODE: process.execPath,
+    REAL_NODE: process.execPath, SPAREKIN_NODE_BIN: process.execPath, SPAREKIN_BUILD_NODE: process.execPath,
     PACKAGE_VERSION: '1.2.3', PACKAGE_SOURCE_SHA: A, EFFECTS: effects };
   const run = extra => spawnSync('/bin/bash', [scriptPath, ...(platform === 'mac' ? [out] : [])], { env: { ...env, ...extra }, encoding: 'utf8', timeout: 15000 });
-  const app = platform === 'mac' ? join(out, 'Faravan.app/Contents/Resources/faravan') : join(pkg, 'stage/usr/lib/faravan');
+  const app = platform === 'mac' ? join(out, 'Faravan.app/Contents/Resources/sparekin') : join(pkg, 'stage/usr/lib/sparekin');
   async function installed(version = '1.2.3') {
     if (platform === 'mac') return JSON.parse(await readFile(join(app, 'installed-source.json'), 'utf8'));
     // Check the packaged tar payload, not merely the staging file. No real package manager.
-    const r = spawnSync('/usr/bin/tar', ['-xOzf', join(pkg, 'dist', 'faravan_' + version + '_linux_amd64.tar.gz'), 'usr/lib/faravan/installed-source.json'], { encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/tar', ['-xOzf', join(pkg, 'dist', 'sparekin_' + version + '_linux_amd64.tar.gz'), 'usr/lib/sparekin/installed-source.json'], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout);
   }
   async function git(...args) {

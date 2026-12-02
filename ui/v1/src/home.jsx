@@ -211,7 +211,7 @@ export function homeHandoffCopy(result, now = Date.now()) {
   }
 }
 
-const HOME_DISMISSED_RESULTS = 'faravan-home-dismissed-results';
+const HOME_DISMISSED_RESULTS = 'sparekin-home-dismissed-results';
 
 function readDismissedResults() {
   try {
@@ -301,7 +301,7 @@ export function Home(ctx) {
     setHandoffPrompt(prompt);
     try {
       const storage=globalThis.localStorage;
-      const last=storage?.getItem('faravan-compose-circle')??'';
+      const last=storage?.getItem('sparekin-compose-circle')??'';
       const destination=composeCircle(circles,last,circle);
       const result=handoffHomeDraft(storage,destination,prompt,choice);
       setHandoff({...result,circleId:destination,circleName:circles.find(item=>item.id===destination)?.name || destination});

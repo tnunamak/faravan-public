@@ -12,7 +12,7 @@ import {captureCoordinatorOwner} from '../lib/v1/coordinator-owner.mjs';
 import {portAnswers, portListeners} from '../lib/v1/port-listeners.mjs';
 
 // The stop is proven at the circle's port. Bug: the app said "stopped" while an older host process kept serving the circle.
-const entry = fileURLToPath(new URL('../bin/faravan-coordinator', import.meta.url));
+const entry = fileURLToPath(new URL('../bin/sparekin-coordinator', import.meta.url));
 async function hostHome(t, {statusPid = null, wanted = true} = {}) {
   const home = await mkdtemp(join(tmpdir(), 'spk-host-port-'));
   t.after(() => rm(home, {recursive: true, force: true}));
@@ -29,7 +29,7 @@ test('stop does not report stopped while another program still serves the circle
   const {home, config} = await hostHome(t);
   const signals = [];
   await assert.rejects(stopV1Host({home}, {clearIntent: true, sleep: async () => {}, signal: (...args) => signals.push(args),
-    portAnswers: async port => port === 8787, portListeners: async () => [{pid: 5150, command: '/Applications/Old Faravan.app/node faravan host --json'}]}),
+    portAnswers: async port => port === 8787, portListeners: async () => [{pid: 5150, command: '/Applications/Old Faravan.app/node sparekin host --json'}]}),
   error => error.code === 'host_still_running' && /port 8787/.test(error.message) && /pid 5150 \(\/Applications\/Old Faravan\.app/.test(error.message)
     && /left running/.test(error.message) && error.running[0].pid === 5150);
   assert.deepEqual(signals, [], 'a process this install cannot verify is never signalled');
@@ -42,7 +42,7 @@ test('a listener verified as this home\'s coordinator is stopped even when the s
   const signals = [];
   await stopV1Host({home}, {identityOptions, sleep: async () => {},
     signal: (pid, sig) => { signals.push([pid, sig]); answering = false; },
-    portAnswers: async () => answering, portListeners: async () => answering ? [{pid: 424242, command: 'node faravan-coordinator'}] : []});
+    portAnswers: async () => answering, portListeners: async () => answering ? [{pid: 424242, command: 'node sparekin-coordinator'}] : []});
   assert.deepEqual(signals, [[424242, 'SIGTERM']]);
 });
 
@@ -91,7 +91,7 @@ test('faravan host --stop --json returns a named refusal while the circle port s
   const home = await mkdtemp(join(tmpdir(), 'spk-host-port-cli-'));
   t.after(() => rm(home, {recursive: true, force: true}));
   await writeFile(join(home, 'host.json'), JSON.stringify({schema_version: 1, protocol_version: 1, port, status_path: join(home, 'status.json'), host_wanted: true}));
-  const result = await new Promise(resolve => execFile(process.execPath, [fileURLToPath(new URL('../bin/faravan', import.meta.url)), 'host', '--stop', '--json'], {
+  const result = await new Promise(resolve => execFile(process.execPath, [fileURLToPath(new URL('../bin/sparekin', import.meta.url)), 'host', '--stop', '--json'], {
     env: {...process.env, FARAVAN_COORDINATOR_HOME: home, FARAVAN_HOME: join(home, 'app')}, encoding: 'utf8', timeout: 30000},
   (error, stdout, stderr) => resolve({code: error?.code ?? 0, stdout, stderr})));
   const line = JSON.parse(result.stdout.trim().split('\n').at(-1));
@@ -102,7 +102,7 @@ test('faravan host --stop --json returns a named refusal while the circle port s
   assert.doesNotMatch(result.stdout, /host_stopped/);
   server.close();
   await new Promise(resolve => setTimeout(resolve, 50));
-  const freed = await new Promise(resolve => execFile(process.execPath, [fileURLToPath(new URL('../bin/faravan', import.meta.url)), 'host', '--stop', '--json'], {
+  const freed = await new Promise(resolve => execFile(process.execPath, [fileURLToPath(new URL('../bin/sparekin', import.meta.url)), 'host', '--stop', '--json'], {
     env: {...process.env, FARAVAN_COORDINATOR_HOME: home, FARAVAN_HOME: join(home, 'app')}, encoding: 'utf8', timeout: 30000},
   (error, stdout) => resolve({code: error?.code ?? 0, stdout})));
   assert.equal(JSON.parse(freed.stdout.trim().split('\n').at(-1)).type, 'host_stopped');
@@ -158,7 +158,7 @@ test('this home\'s coordinator found only in the listener list is stopped, thoug
   let listening = true;
   const signals = [];
   await stopV1Host({home}, {identityOptions, sleep: async () => {}, signal: (pid, sig) => { signals.push([pid, sig]); listening = false; },
-    portAnswers: async () => false, portListeners: async () => listening ? [{pid: 424242, command: 'node faravan-coordinator'}] : []});
+    portAnswers: async () => false, portListeners: async () => listening ? [{pid: 424242, command: 'node sparekin-coordinator'}] : []});
   assert.deepEqual(signals, [[424242, 'SIGTERM']]);
 });
 

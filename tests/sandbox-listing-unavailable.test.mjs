@@ -18,13 +18,13 @@ const DETAIL='503 Service Unavailable: docker login service unavailable: the hos
 const CANARY='ghp_SYNTHETIC_SECRET_CANARY_123456789';
 const execute=promisify(execFile);
 async function cli(home,args){
-  try{return await execute(process.execPath,[new URL('../bin/faravan',import.meta.url).pathname,...args],{env:{...process.env,FARAVAN_HOME:home},timeout:5000});}
+  try{return await execute(process.execPath,[new URL('../bin/sparekin',import.meta.url).pathname,...args],{env:{...process.env,FARAVAN_HOME:home,SPAREKIN_HOME:home},timeout:5000});}
   catch(error){if(error.killed)throw error;return {stdout:error.stdout,stderr:error.stderr};}
 }
 function setup(t,{root=fs.mkdtempSync(path.join(os.tmpdir(),'listing-down-')),directory=path.join(root,'profile','v1','sandbox-cleanup'),count=319,hang=false,firstSuccess=false}={}){
-  const saved={FARAVAN_SBX_HOME:process.env.FARAVAN_SBX_HOME,FARAVAN_SCRATCH_ROOT:process.env.FARAVAN_SCRATCH_ROOT};
-  process.env.FARAVAN_SBX_HOME=path.join(root,'sbx-home');process.env.FARAVAN_SCRATCH_ROOT=path.join(root,'scratch');
-  fs.mkdirSync(directory,{recursive:true});fs.mkdirSync(process.env.FARAVAN_SCRATCH_ROOT,{recursive:true});
+  const saved={FARAVAN_SBX_HOME:process.env.FARAVAN_SBX_HOME,SPAREKIN_SCRATCH_ROOT:process.env.SPAREKIN_SCRATCH_ROOT};
+  process.env.FARAVAN_SBX_HOME=path.join(root,'sbx-home');process.env.SPAREKIN_SCRATCH_ROOT=path.join(root,'scratch');
+  fs.mkdirSync(directory,{recursive:true});fs.mkdirSync(process.env.SPAREKIN_SCRATCH_ROOT,{recursive:true});
   const sbx=fileSbx(root);let calls=0,failed=0,available=false;
   const backend=receiptBackend(root,sbx,{cleanupDirectory:directory,cleanupListingTimeoutMs:100,cleanupListingRetryMs:15000,cleanupListingSleep:async()=>{},onReaperSummary:()=>{},
     runCommand:async(args,options)=>{
@@ -39,7 +39,7 @@ function setup(t,{root=fs.mkdtempSync(path.join(os.tmpdir(),'listing-down-')),di
   const bytes=new Map();
   for(let i=0;i<count;i++){
     const row={...shapes[i%shapes.length],...backend.sandboxOwnership(),_cleanupId:randomUUID(),job_id:'synthetic-job-'+i,sandbox_id:'wf-'+i.toString(16).padStart(16,'0')};
-    row.scratch_dir=path.join(process.env.FARAVAN_SCRATCH_ROOT,'wf-job-'+row.sandbox_id+'-fixture');
+    row.scratch_dir=path.join(process.env.SPAREKIN_SCRATCH_ROOT,'wf-job-'+row.sandbox_id+'-fixture');
     if(row.deadline_at!==undefined)row.deadline_enforcer={kind:'systemd',unit:sandboxDeadlineUnit(row),binary:'/synthetic/sbx'};
     const file=path.join(directory,row._cleanupId+'.json');fs.writeFileSync(file,JSON.stringify(row));bytes.set(file,fs.readFileSync(file));
   }

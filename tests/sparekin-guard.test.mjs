@@ -7,12 +7,12 @@ import { existsSync, watch } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GUARD_SOURCE_PATH, guardRunCommand, guardStopCommand, parseGuardLine, validateStopRecord } from '../lib/faravan-guard-host.mjs';
+import { GUARD_SOURCE_PATH, guardRunCommand, guardStopCommand, parseGuardLine, validateStopRecord } from '../lib/sparekin-guard-host.mjs';
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/guard/', import.meta.url));
 
 async function scratch() {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'faravan-guard-test-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'sparekin-guard-test-'));
   const work = path.join(dir, 'work');
   const home = path.join(dir, 'home');
   await mkdir(work); await mkdir(home);
@@ -27,7 +27,7 @@ function config(ctl, overrides = {}) {
 /** Runs the guard command exactly as the backend would ask the guest shell to. */
 function runGuard(command, { cwd, env = {} } = {}) {
   const home = env.HOME || (cwd ? path.join(path.dirname(cwd), 'home') : process.env.HOME);
-  const isolated = {HOME:home, FARAVAN_HOME:path.join(home,'.faravan'), CODEX_HOME:path.join(home,'.codex'), CLAUDE_CONFIG_DIR:path.join(home,'.claude')};
+  const isolated = {HOME:home, SPAREKIN_HOME:path.join(home,'.sparekin'), CODEX_HOME:path.join(home,'.codex'), CLAUDE_CONFIG_DIR:path.join(home,'.claude')};
   const child = spawn('sh', ['-c', command], { cwd, env: { ...process.env, ...isolated, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '', stderr = '';
   child.stdout.on('data', (chunk) => { stdout += chunk; });
@@ -310,7 +310,7 @@ test('a genuine failure keeps its exit code, and a planted stop record does not 
   const s = await scratch();
   try {
     await mkdir(s.ctl, { recursive: true });
-    await writeFile(path.join(s.ctl, 'stop.json'), JSON.stringify({ schema: 'faravan.stop.v1', stop_reason: 'budget' }));
+    await writeFile(path.join(s.ctl, 'stop.json'), JSON.stringify({ schema: 'sparekin.stop.v1', stop_reason: 'budget' }));
     const result = await runGuard(guardRunCommand({runtimePath:process.execPath, guardPath: GUARD_SOURCE_PATH, config: config(s.ctl), agentCommand: agent('fake-claude.mjs') }),
       { cwd: s.work, env: { FAKE_MODE: 'fail' } }).done;
     assert.equal(result.code, 2);
@@ -329,7 +329,7 @@ test('the stop command fails when no guard is running, so the host can fall back
 
 test('stop records are untrusted: wrong nonce, unknown reason, extra fields, oversize and bad numbers are refused', () => {
   const nonce = 'a'.repeat(32);
-  const good = { schema: 'faravan.stop.v1', nonce, stop_reason: 'owner', budget_units: null, used_units: null, agent_exit: 130, signal: 'SIGINT' };
+  const good = { schema: 'sparekin.stop.v1', nonce, stop_reason: 'owner', budget_units: null, used_units: null, agent_exit: 130, signal: 'SIGINT' };
   assert.deepEqual(validateStopRecord(JSON.stringify(good), { nonce }), good);
   for (const bad of [
     { ...good, nonce: 'x'.repeat(32) },
@@ -347,11 +347,11 @@ test('stop records are untrusted: wrong nonce, unknown reason, extra fields, ove
 
 test('guard lines are parsed strictly; anything else is the agent\'s own stderr', () => {
   assert.equal(parseGuardLine('plain agent text'), null);
-  assert.equal(parseGuardLine('{"type":"faravan.meter"}'), null, 'a meter line without its fields is not a reading');
-  assert.equal(parseGuardLine(JSON.stringify({ type: 'faravan.meter', v: 1, seq: 1, at: 'x', source: 'evil', windows: [] })), null);
-  assert.deepEqual(parseGuardLine(JSON.stringify({ type: 'faravan.heartbeat', v: 1, seq: 3 })), { type: 'heartbeat', seq: 3 });
+  assert.equal(parseGuardLine('{"type":"sparekin.meter"}'), null, 'a meter line without its fields is not a reading');
+  assert.equal(parseGuardLine(JSON.stringify({ type: 'sparekin.meter', v: 1, seq: 1, at: 'x', source: 'evil', windows: [] })), null);
+  assert.deepEqual(parseGuardLine(JSON.stringify({ type: 'sparekin.heartbeat', v: 1, seq: 3 })), { type: 'heartbeat', seq: 3 });
 
-  const meter = { type: 'faravan.meter', v: 1, seq: 4, at: '2026-10-22T12:00:00.000Z', source: 'codex-rollout', windows: [], tokens: {} };
+  const meter = { type: 'sparekin.meter', v: 1, seq: 4, at: '2026-10-22T12:00:00.000Z', source: 'codex-rollout', windows: [], tokens: {} };
   const unknown = parseGuardLine(JSON.stringify(meter));
   assert.ok(unknown);
   assert.equal(Object.hasOwn(unknown, 'overage'), false, 'missing overage remains unknown');
@@ -391,7 +391,7 @@ async function signalFixture(mode, events) {
     const result=await runGuard(guardRunCommand({runtimePath:process.execPath,guardPath:GUARD_SOURCE_PATH,
       config:config(s.ctl,{mode}),agentCommand:'node '+JSON.stringify(script)}),{cwd:s.work,env:{HOME:s.home}}).done;
     assert.equal(result.code,0,result.stderr);
-    const meters=result.stderr.split('\n').filter(line=>line.startsWith('{"type":"faravan.meter"')).map(JSON.parse);
+    const meters=result.stderr.split('\n').filter(line=>line.startsWith('{"type":"sparekin.meter"')).map(JSON.parse);
     // A Codex run that ends on its own adds one final reading after the raw events; it is not a raw event.
     assert.equal(meters.filter(row=>!row.final).length,events.length,'real process emitted each raw meter event');
     assert.ok(meters.every(row=>parseGuardLine(JSON.stringify(row))?.type==='meter'),'host accepts the protocol envelope');
@@ -610,7 +610,7 @@ test('exit 0 with a long-lived child succeeds only after helper cleanup', async 
 
 
 test('exit diagnostics are bounded untrusted input with unknown fields removed', () => {
-  const value = {type:'faravan.exit',v:1,seq:2,nonce:'a'.repeat(32),agent_exit_code:3,agent_signal:null,
+  const value = {type:'sparekin.exit',v:1,seq:2,nonce:'a'.repeat(32),agent_exit_code:3,agent_signal:null,
     group_ceased:true,stop_imposed:false,stop_reason:null,outside_signal:null,elapsed_ms:25};
   const parse = overrides => parseGuardLine(JSON.stringify({...value,...overrides}));
   assert.equal(parse({private_output:'secret'}).private_output, undefined);

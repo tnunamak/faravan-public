@@ -36,7 +36,7 @@ test('a new signed roster refreshes Home and queued presence for the same circle
   const f=await appFixture(t),{owner,lender,circle}=await f.connect({clock},{clock});
   const heartbeat={online:true,last_heartbeat_at:new Date(at).toISOString()};
   reportPresence(f,lender,{...heartbeat,intent:{state:'ready'}});
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,
     git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:'Wait for the current lender',harness:'codex',send_anyway:true}});
   const read=async()=>{
     const member=await memberOf(owner,circle,lender);
@@ -139,7 +139,7 @@ test('overlapping cold job details share the same circle presence read',{timeout
  const lenderKey=lender.app.device.keyId,client=await lender.app.device.client(circle.id);
  const digests=[];
  for (const label of ['First','Second']) {
-  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'faravan-confirm':'yes'},method:'POST',body:{circle:circle.id,
+  const {jobDigest}=await api(owner.app,'/api/jobs',{headers:{'sparekin-confirm':'yes'},method:'POST',body:{circle:circle.id,
    git:'https://github.com/example/synthetic.git',commit:'1'.repeat(40),prompt:label+' overlapping synthetic request',harness:'codex',send_anyway:true}});
   const limits=f.jobs.get(jobDigest).job.payload.requirements.limits;
   const claim=await client.claimNext({harnesses:['codex'],models:['example-model'],capabilities:['filtered_git_v1','run_request_v1'],accounts:fixtureAccounts(),

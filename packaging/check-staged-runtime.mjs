@@ -58,8 +58,8 @@ export async function checkLinuxLayout(root, metadataPath, format = 'nfpm') {
     throw new Error('staged Linux runtime: package must require python3; on Ubuntu install python3 with apt before starting Faravan');
   }
   await executable(join(root, 'runtime/bin/node'), 'bundled Node');
-  await executable(join(root, 'bin/faravan'), 'product entrypoint');
-  await executable(resolve(root, '../../bin/faravan'), 'faravan launcher');
+  await executable(join(root, 'bin/sparekin'), 'product entrypoint');
+  await executable(resolve(root, '../../bin/sparekin'), 'sparekin launcher');
   await executable(resolve(root, '../../bin/faravan'), 'faravan launcher');
   const pkg = await jsonFile(join(root, 'package.json'), 'runtime package.json');
   const lock = await jsonFile(join(root, 'package-lock.json'), 'runtime package-lock.json');
@@ -99,7 +99,7 @@ export async function verifyStagedRuntime(root, { loadModule = url => import(url
   const piFiles = join(root, 'kits/wf-pi/files/home/.faravan');
   await stat(join(piFiles, 'install-pi.sh'));
   await verifiedPiPayload(join(piFiles, 'pi-payload.tgz'), join(piFiles, 'pi-payload.sha256'));
-  JSON.parse(await readFile(join(root, 'profiles/faravan-docker.json'), 'utf8'));
+  JSON.parse(await readFile(join(root, 'profiles/sparekin-docker.json'), 'utf8'));
   for (const name of ['index.html', 'app.mjs', 'app.css']) await stat(join(root, 'public/v1', name));
 }
 

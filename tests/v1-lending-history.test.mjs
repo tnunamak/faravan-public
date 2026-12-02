@@ -231,14 +231,14 @@ test('a short-window weekly score needs coverage near each resource reset', t =>
   assert.equal(row.score, Infinity);
 });
 
-test('restart reloads durable weeks from FARAVAN_HOME', t => {
+test('restart reloads durable weeks from SPAREKIN_HOME', t => {
   const home = makeHome(t);
   const epoch = 1_800_000_000_000;
-  const previousHome = process.env.FARAVAN_HOME;
-  process.env.FARAVAN_HOME = home;
+  const previousHome = process.env.SPAREKIN_HOME;
+  process.env.SPAREKIN_HOME = home;
   t.after(() => {
-    if (previousHome === undefined) delete process.env.FARAVAN_HOME;
-    else process.env.FARAVAN_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.SPAREKIN_HOME;
+    else process.env.SPAREKIN_HOME = previousHome;
   });
   const now = () => epoch + 1;
   const first = createLendingHistory({ account: 'claude', ledger: makeLedger(), now });

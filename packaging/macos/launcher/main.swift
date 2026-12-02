@@ -1,11 +1,11 @@
-// faravan-launch: the executable Finder and the login LaunchAgent start (Faravan.app/Contents/MacOS/faravan-launch).
-// NOT RUN YET: written on Linux. Build on macOS:  swiftc -O -o Faravan.app/Contents/MacOS/faravan-launch main.swift
+// sparekin-launch: the executable Finder and the login LaunchAgent start (Faravan.app/Contents/MacOS/sparekin-launch).
+// NOT RUN YET: written on Linux. Build on macOS:  swiftc -O -o Faravan.app/Contents/MacOS/sparekin-launch main.swift
 //
-//   faravan-launch               Finder: start or reuse Faravan, then open it in the browser
-//   faravan-launch --background  login: start or reuse Faravan without a browser tab
+//   sparekin-launch               Finder: start or reuse Faravan, then open it in the browser
+//   sparekin-launch --background  login: start or reuse Faravan without a browser tab
 //
 // launchd owns the session launcher; it restarts the bundled supervisor
-//   Contents/Resources/faravan/runtime/bin/node Contents/Resources/faravan/lib/v1/macos-launch.mjs ... --tray Contents/MacOS/faravan-tray
+//   Contents/Resources/sparekin/runtime/bin/node Contents/Resources/sparekin/lib/v1/macos-launch.mjs ... --tray Contents/MacOS/sparekin-tray
 // with a pipe as standard input and keeps the only write end. Closing that end is the one way it asks the supervisor
 // to stop; the kernel closes it too if this process is force-quit, so the backend and tray never outlive it by
 // accident. It never signals or kills any process. The supervisor drains the app it owns, leaves a reused app
@@ -17,10 +17,10 @@ import Foundation
 import Darwin
 
 let contents = Bundle.main.bundleURL.appendingPathComponent("Contents")
-let resources = contents.appendingPathComponent("Resources/faravan")
+let resources = contents.appendingPathComponent("Resources/sparekin")
 let node = resources.appendingPathComponent("runtime/bin/node")
 let supervisor = resources.appendingPathComponent("lib/v1/macos-launch.mjs")
-let tray = contents.appendingPathComponent("MacOS/faravan-tray")
+let tray = contents.appendingPathComponent("MacOS/sparekin-tray")
 // How long a quit (logout, a Quit Apple event) waits for the app to drain before replying.
 let drainSeconds = 25.0
 

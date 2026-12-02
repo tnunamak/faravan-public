@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {assertOwnedCoordinatorProcess,hostProcessExists, stopOwnedCoordinatorProcess} from '../lib/v1/host.mjs';
 
-const executable=fileURLToPath(new URL('../bin/faravan-coordinator',import.meta.url));
+const executable=fileURLToPath(new URL('../bin/sparekin-coordinator',import.meta.url));
 const config='/disposable/host.json';
 const stat=start=>'123 (node) '+['S',...Array(18).fill('0'),start].join(' ');
 function fixture({args=['node',executable,'--host-config',config],starts=['42','42']}={}){
@@ -20,10 +20,10 @@ function fixture({args=['node',executable,'--host-config',config],starts=['42','
 // Another install's entry is a real file under a path with spaces, so it resolves and is provably a different program.
 // The missing path cannot be resolved, which is unverified and never a different install.
 const olderRoot=mkdtempSync(path.join(tmpdir(),'older faravan-'));
-const olderCopy=path.join(olderRoot,'rollback 1','bin','faravan-coordinator');
+const olderCopy=path.join(olderRoot,'rollback 1','bin','sparekin-coordinator');
 mkdirSync(path.dirname(olderCopy),{recursive:true});writeFileSync(olderCopy,'');
 after(()=>rmSync(olderRoot,{recursive:true,force:true}));
-const missingCopy='/old/faravan.rollback-1/bin/faravan-coordinator';
+const missingCopy='/old/faravan.rollback-1/bin/sparekin-coordinator';
 const otherInstall=error=>error.code==='previous_coordinator_other_install';
 const copyNamed=error=>otherInstall(error)&&/^The recorded hosting process appears to use a different program path\./.test(error.message);
 const generic=error=>error.code===undefined&&/cannot verify the previous coordinator process/.test(error.message);
@@ -69,7 +69,7 @@ test('macOS verifies the exact command, config and stable process start time',()
     [[command,command],['Tue Oct 20 10:00:00 2026','Tue Oct 20 10:01:00 2026'],false],
   ]){
     let index=0;const signals=[];
-    const options={platform:'darwin',execFile:file=>file.endsWith('faravan-process-identity')?
+    const options={platform:'darwin',execFile:file=>file.endsWith('sparekin-process-identity')?
       JSON.stringify({boot:'darwin:test',start:String(Date.parse(starts[index]+' GMT')*1000),state:'live'}):`${commands[index++]}\n`,signal:(...args)=>signals.push(args)};
     if(allowed){stopOwnedCoordinatorProcess(123,config,options);assert.deepEqual(signals,[[123,'SIGTERM']]);}
     else {assert.throws(()=>stopOwnedCoordinatorProcess(123,config,options),/cannot verify/);assert.deepEqual(signals,[]);}
@@ -163,7 +163,7 @@ test('macOS names an older Faravan copy by reason code only for the same owner, 
   const unrelated=`unrelated --input ${olderCopy} --host-config ${config}`;
   const extra=`${process.execPath} ${olderCopy} extra --host-config ${config}`;
   const start=String(Date.parse('Tue Oct 20 10:00:00 2026 GMT')*1000);
-  const darwin=commands=>{let index=0;return {platform:'darwin',execFile:file=>file.endsWith('faravan-process-identity')?
+  const darwin=commands=>{let index=0;return {platform:'darwin',execFile:file=>file.endsWith('sparekin-process-identity')?
     JSON.stringify({boot:'darwin:test',start,state:'live'}):`${commands[index++]}\n`};};
   const owner=assertOwnedCoordinatorProcess(123,config,darwin([own,own]));
   const status={protocol_version:1,pid:123,status:'listening',owner};

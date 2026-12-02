@@ -204,12 +204,12 @@ test('returned images load through an authenticated bounded endpoint from the si
   const changes=await api(owner.app,'/api/jobs/'+encodeURIComponent(jobDigest)+'/changes?circle='+circle.id);
   const url=owner.app.origin+changes.files[0].preview.url;
   assert.equal((await fetch(url)).status,401,'image bytes require the local session');
-  const response=await fetch(url,{headers:{'x-faravan-session-token':owner.app.token}});
+  const response=await fetch(url,{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');
   assert.equal(response.headers.get('x-content-type-options'),'nosniff');
   assert.match(response.headers.get('content-security-policy'),/sandbox/);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),png);
-  const bad=await fetch(url.replace('circle.png','..%2Fsecret.png'),{headers:{'x-faravan-session-token':owner.app.token}});
+  const bad=await fetch(url.replace('circle.png','..%2Fsecret.png'),{headers:{'x-sparekin-session-token':owner.app.token}});
   assert.equal(bad.status,404,'only paths actually present in the signed patch can be read');
 });
 

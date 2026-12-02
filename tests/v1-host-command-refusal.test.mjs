@@ -39,7 +39,7 @@ for (const approved of [false, true]) test('host subprocess uses ' + (approved ?
     args:['--example'], ...(approved ? {launchId:fakeLaunchId} : {}), timeoutMs:500,
     spawnProcess(runtime, argv, options) {
       assert.equal(runtime, process.execPath);
-      assert.deepEqual(argv, [join(root, 'bin', 'faravan'), 'host', '--example', '--json',
+      assert.deepEqual(argv, [join(root, 'bin', 'sparekin'), 'host', '--example', '--json',
         ...(approved ? ['--approved-launch-stdin'] : [])]);
       assert.equal(options.stdio[0], approved ? 'pipe' : 'ignore');
       assert.equal(Object.values(options.env).includes(fakeLaunchId), false);
@@ -64,7 +64,7 @@ test('host command hands the reviewed launch to the subprocess transport', async
   t.after(()=>rm(root,{recursive:true,force:true}));
   const chunks=[];
   const result=await hostCommand({coordinatorHome:root,spawnProcess(_runtime,argv,options){
-    assert.deepEqual(argv,[fileURLToPath(new URL('../bin/faravan',import.meta.url)),
+    assert.deepEqual(argv,[fileURLToPath(new URL('../bin/sparekin',import.meta.url)),
       'host','--tunnel','public','--json','--approved-launch-stdin']);
     assert.equal(options.stdio[0],'pipe');
     const child=new EventEmitter();
