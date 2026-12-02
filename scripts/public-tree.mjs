@@ -20,6 +20,7 @@ export const ALLOWLIST = [
   'docs/install.md', 'docs/releasing.md',
   'docs/team-onboarding.md', 'docs/testing.md', 'docs/testing-browser.md', 'docs/testing/',
   'docs/protocol/', 'docs/security/', 'docs/support/',
+  'docs/design/experience/mockups/src/icons.svg',
   'docs/design/AGENT-INTERFACES.md', 'docs/internal/status.json', 'docs/internal/test-evidence.md',
 ];
 export const EXCLUDED = [
@@ -60,12 +61,12 @@ export function exportPublicTree(root, destination) {
   const missing = rows.filter(row => !isPublic(row.path)).map(row => row.path);
   const failures = [];
   for (const {path} of files) {
-    if (!/^(?:tests|scripts|packaging|bin|lib|ui)\//.test(path) || !/\.(?:mjs|cjs|js|jsx|sh|ps1)$/.test(path)) continue;
+    if (!/^(?:tests|scripts|packaging|bin|lib|ui|tray)\//.test(path) || !/\.(?:mjs|cjs|js|jsx|sh|ps1|go)$/.test(path)) continue;
     if (lstatSync(resolve(output, path)).isSymbolicLink()) continue;
     const lines = readFileSync(resolve(output, path), 'utf8').split('\n');
     lines.forEach((line, i) => {
       if (/^\s*(?:\/\/|#|\*)/.test(line)) return;
-      if (!/(?:readFile|readSource|new URL|\bimport\b|\brequire\b|\bsource\b|\blocal\b|\bcp\b|\bcat\b|\btest -[efdr]\b)/.test(line)) return;
+      if (!path.endsWith('.go') && !/(?:readFile|readSource|new URL|\bimport\b|\brequire\b|\bsource\b|\blocal\b|\bcp\b|\bcat\b|\btest -[efdr]\b)/.test(line)) return;
       for (const omitted of missing) {
         if (line.includes(omitted)) failures.push(`${path}:${i + 1} reads excluded ${omitted}`);
       }

@@ -40,3 +40,18 @@ test('a symlink cannot smuggle excluded source into the export', t => {
   f.git('add','bin/leak'); f.git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','Synthetic link');
   const result=f.run('out'); assert.notEqual(result.status,0); assert.match(result.stderr,/symlink leaves public tree/);
 });
+
+test('the native tray guard can read its committed SVG from the exported tree',t=>{
+  const path='docs/design/experience/mockups/src/icons.svg';
+  const svg=readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  const guard=readFileSync(new URL('../tray/internal/brandmark/drift_test.go',import.meta.url),'utf8');
+  const f=fixture(t,{[path]:svg,'tray/internal/brandmark/drift_test.go':guard});
+  const result=f.run('out');assert.equal(result.status,0,result.stderr);
+  assert.equal(readFileSync(join(f.scratch,'out',path),'utf8'),svg);
+  assert.equal(readFileSync(join(f.scratch,'out/tray/internal/brandmark/drift_test.go'),'utf8'),guard);
+});
+test('an exported Go guard cannot silently retain an excluded fixture dependency',t=>{
+  const f=fixture(t,{'tray/internal/guard_test.go':'package guard\nvar fixtures = []string{"docs/history/private.md"}\n'});
+  const result=f.run('out');assert.notEqual(result.status,0);
+  assert.match(result.stderr,/reads excluded docs\/history\/private.md/);
+});
