@@ -1,6 +1,15 @@
 name: Candidate install
 on:
   workflow_dispatch:
+    inputs:
+      package-sha:
+        description: Published package source (requires package-version)
+        type: string
+        default: ''
+      package-version:
+        description: Published package version (requires package-sha)
+        type: string
+        default: ''
   push:
     branches: [ff/t1-integ-1127, 'bar-hosted-*']
   workflow_call:
@@ -8,6 +17,12 @@ on:
       join-borrow:
         type: boolean
         default: false
+      package-sha:
+        type: string
+        default: ''
+      package-version:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -27,7 +42,25 @@ jobs:
     runs-on: ${{ inputs.join-borrow && matrix.platform == 'macOS' && 'macos-15-intel' || matrix.runner }}
     timeout-minutes: 15
     steps:
+      - name: Validate qualification pins
+        env:
+          HARNESS_SHA: ${{ github.sha }}
+          REQUESTED_PACKAGE_SHA: ${{ inputs.package-sha || '' }}
+          REQUESTED_PACKAGE_VERSION: ${{ inputs.package-version || '' }}
+        run: |
+          [[ "$HARNESS_SHA" =~ ^[a-f0-9]{40}$ ]]
+          if [ -n "$REQUESTED_PACKAGE_SHA" ] || [ -n "$REQUESTED_PACKAGE_VERSION" ]; then
+            [[ "$REQUESTED_PACKAGE_SHA" =~ ^[a-f0-9]{40}$ ]]
+            test -n "$REQUESTED_PACKAGE_VERSION"
+          fi
+          printf 'Harness source: %s\nPackage source: %s\nPackage version: %s\n' "$HARNESS_SHA" "${REQUESTED_PACKAGE_SHA:-$HARNESS_SHA}" "$REQUESTED_PACKAGE_VERSION"
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify harness revision
+        env:
+          HARNESS_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$HARNESS_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -35,8 +68,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Verify candidate, install package, read Home
         env:
-          CANDIDATE_SHA: ${{ github.sha }}
-        run: node scripts/bar-hosted-install.mjs "$RUNNER_TEMP/faravan-bar" "$CANDIDATE_SHA"
+          CANDIDATE_SHA: ${{ inputs.package-sha || github.sha }}
+          PACKAGE_VERSION: ${{ inputs.package-version || '' }}
+        run: node scripts/bar-hosted-install.mjs "$RUNNER_TEMP/faravan-bar" "$CANDIDATE_SHA" "$PACKAGE_VERSION"
       - name: Join and borrow with the installed app
         if: ${{ inputs.join-borrow == true }}
         run: node scripts/bar-hosted-borrow.mjs "$FARAVAN_BAR_INSTALL_ROOT" "$(mktemp -d /tmp/fb.XXXX)/borrow"

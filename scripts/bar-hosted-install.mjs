@@ -10,8 +10,9 @@ import {promisify} from 'node:util';
 import {readManifest, candidateURL, manifestCommit} from './bar-feed.mjs';
 
 const run=promisify(execFile);
-export function candidateAsset(manifest,sha,platform=process.platform,arch=process.arch) {
-  assert.equal(manifestCommit(manifest),sha,'Candidate must be built from this workflow commit');
+export function candidateAsset(manifest,sha,platform=process.platform,arch=process.arch,version='') {
+  assert.equal(manifestCommit(manifest),sha,'Candidate must match the requested package source');
+  if(version)assert.equal(manifest.version,version,'Candidate must match the requested package version');
   const asset=platform==='linux'&&arch==='x64'
     ? manifest.deb&&{...manifest.deb,url:new URL(manifest.deb.file,manifest.tarball).href}
     : (manifest.assets??[]).find(a=>a.platform===platform&&a.kind==='macos-app-zip'&&[arch,'universal'].includes(a.arch));
@@ -66,11 +67,11 @@ export async function homeCheck(root,scratch,node=join(root,'runtime/bin/node'))
     }
   }
 }
-export async function main([scratch,sha]) {
-  assert.ok(scratch&&sha,'Usage: bar-hosted-install.mjs SCRATCH WORKFLOW_SHA');
+export async function main([scratch,sha,version='']) {
+  assert.ok(scratch&&sha,'Usage: bar-hosted-install.mjs SCRATCH PACKAGE_SHA [PACKAGE_VERSION]');
   scratch=resolve(scratch);await mkdir(scratch,{recursive:true});
   const manifest=await readManifest(candidateURL);
-  const asset=candidateAsset(manifest,sha);
+  const asset=candidateAsset(manifest,sha,process.platform,process.arch,version);
   const response=await fetch(asset.url,{signal:AbortSignal.timeout(120_000)});
   assert.equal(response.status,200,'Package download');
   const bytes=Buffer.from(await response.arrayBuffer());verifyDownload(bytes,asset);

@@ -8,6 +8,8 @@
 // Every shim call is recorded; if any test tried to open a browser, the test
 // process fails on exit, so a regression is caught instead of silently stubbed.
 import './home-isolation.mjs';
+// Keep synthetic test sandbox state out of the account's persistent short-home store.
+import './short-sbx-home.mjs';
 import './deadline-process-isolation.mjs';
 import {seedSandboxOwner} from './sandbox-owner.mjs';
 seedSandboxOwner();

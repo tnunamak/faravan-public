@@ -1,6 +1,17 @@
 name: Candidate join and borrow
 on:
   workflow_dispatch:
+    inputs:
+      package-sha:
+        description: Published package source
+        type: string
+        required: false
+        default: ''
+      package-version:
+        description: Published package version
+        type: string
+        required: false
+        default: ''
   push:
     branches: [ff/t1-integ-1127, 'bar-hosted-*']
 permissions:
@@ -13,3 +24,5 @@ jobs:
     uses: ./.github/workflows/bar-install.yml
     with:
       join-borrow: true
+      package-sha: ${{ inputs.package-sha || '' }}
+      package-version: ${{ inputs.package-version || '' }}

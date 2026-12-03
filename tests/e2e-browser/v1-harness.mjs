@@ -68,6 +68,7 @@ async function freshApp(installedRoot) {
   const appModule = new URL('v1/app.mjs',lib);
   const {startApp} = await import(appModule);
   const {hostCommand} = await import(new URL('v1/host-command.mjs',lib));
+  const {pinnedFetch} = await import(new URL('circle-tls.mjs',lib));
   const cleanups=[];
   const options={hold:true,captureStream:true,liveMessage:'G2 agent is working on the deterministic change.',change:{path:'answer.txt',bytes:'the deterministic G2 change\n'}};
   const f=await appFixture({after:fn=>cleanups.push(fn)});
@@ -112,7 +113,7 @@ async function freshApp(installedRoot) {
     const path=new URL(url).pathname,record={path,method:init?.method??'GET',startedAt:Date.now()};
     if(path.endsWith('/transcript')&&record.method==='POST')record.seq=JSON.parse(init.body).seq;
     relayRequests.push(record);if(relayRequests.length>128)relayRequests.shift();
-    try{const response=await globalThis.fetch(url,init);record.status=response.status;return response;}
+    try{const response=await (init?.circleTls ? pinnedFetch(url,init,init.circleTls) : globalThis.fetch(url,init));record.status=response.status;return response;}
     catch(error){record.error=error.name;throw error;}
     finally{record.finishedAt=Date.now();}
   };

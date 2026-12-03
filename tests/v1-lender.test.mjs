@@ -1414,12 +1414,13 @@ for (const [status,kind] of [['contribution','reject'],['contribution','never'],
 
 test('v1 lender refunds prepare failure before a sandbox exists to prior global and requester usage',{timeout:60000},async t=>{
   const f=await lenderFixture(t),key=requesterCounterKey(f.job.payload.circle,f.job.payload.author);
+  const diagnostics=[];
   const before={day:'2026-10-09',jobs:1,milliseconds:60000,pending:null,
     requesters:{[key]:{jobs:1,milliseconds:15000}}};
   await f.policy.storage.set(before);
   let approvals=0;
   f.backend.prepare=async()=>{f.calls.push(['prepare']);f.clock.advance(3000);throw new Error('Synthetic prepare failure');};
-  launch(f,{approve:async()=>{approvals++;return true;}});
+  launch(f,{approve:async()=>{approvals++;return true;},onDiagnostic:entry=>diagnostics.push(entry)});
   await until(()=>f.count('/release')===1&&f.saved().claimedPending===null,'prepare failure settled');
   await f.stop();
   assert.equal(approvals,1);assert.ok(f.events.some(e=>e.status==='preparing'));
@@ -1427,6 +1428,7 @@ test('v1 lender refunds prepare failure before a sandbox exists to prior global 
   assert.equal(runs(f),0);assert.equal(f.count('/start'),0);assert.equal(f.count('/complete'),0);
   assert.equal(f.saved().jobs,before.jobs);assert.equal(f.saved().milliseconds,before.milliseconds);
   assert.deepEqual(f.saved().requesters,before.requesters);assert.equal(f.saved().pending,null);
+  assert.equal(diagnostics.length,1);assert.equal(diagnostics[0].phase,'prepare');
 });
 
 test('v1 lender keeps the reservation when a failed prepare cannot prove its sandbox was removed',{timeout:60000},async t=>{
@@ -1740,6 +1742,19 @@ test('v1 lender records a fresh random ref with each local diagnostic (S3.1b)',{
   launch(f,{onDiagnostic:entry=>entries.push(entry)});await until(()=>f.count('/fail')===1,'ordinary failure');await f.stop();
   assert.equal(entries.length,1);
   assert.match(entries[0].ref,/^[A-Z2-7]{6}$/);
+  assert.equal(entries[0].phase,'run');
+});
+
+test('v1 lender diagnostic phase identifies failed result construction after verified cleanup',{timeout:60000},async t=>{
+  const f=await lenderFixture(t,{executionEvidence:{egress_evidence:{'api.example.test':'allowed'},enforced_limits:[],unenforced:[]}});
+  const diagnostics=[];
+  launch(f,{onDiagnostic:entry=>diagnostics.push(entry)});
+  await until(()=>f.count('/fail')===1,'result construction failure settled');
+  await f.stop();
+  assert.equal(runs(f),1);assert.equal(f.count('/complete'),0);
+  assert.ok(f.calls.some(([kind])=>kind==='destroy'));
+  assert.equal(diagnostics.length,1);assert.equal(diagnostics[0].code,'limits_unenforceable');
+  assert.equal(diagnostics[0].phase,'result');
 });
 test('v1 lender in-flight fenced renewal wins over concurrently finished execution',{timeout:60000},async t=>{
   const f=await lenderFixture(t,{hold:true}),renewal=deferred();let renewEntered=false;
@@ -1823,12 +1838,13 @@ test('v1 lender waits for start acknowledgement after materializing source and b
 
 test('v1 lender does not report running when an acknowledged backend start is delayed then rejected',{timeout:60000},async t=>{
   const f=await lenderFixture(t),entered=deferred(),rejectStart=deferred();
+  const diagnostics=[];
   const start=f.backend.start.bind(f.backend);
   f.backend.start=async(handle,options)=>{
     if(handle._sourcePreparation)return start(handle,options);
     entered.resolve();await rejectStart.promise;throw new Error('Synthetic backend start rejection');
   };
-  launch(f);await entered.promise;
+  launch(f,{onDiagnostic:entry=>diagnostics.push(entry)});await entered.promise;
   assert.ok(f.attempt().execution_started_at,'the durable start-request fence remains recorded');
   assert.equal(f.events.some(e=>e.status==='running'),false,'the start request is not observed execution');
   rejectStart.resolve();
@@ -1836,6 +1852,7 @@ test('v1 lender does not report running when an acknowledged backend start is de
   await f.stop();
   assert.equal(f.events.some(e=>e.status==='running'),false,'a rejected start never reports running');
   assert.equal(f.events.some(e=>e.status==='running'),false,'the rejected backend start never records local observed-start evidence');
+  assert.equal(diagnostics.length,1);assert.equal(diagnostics[0].phase,'start');
 });
 
 
