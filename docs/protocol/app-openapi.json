@@ -130,7 +130,7 @@
       "post": {
         "operationId": "sandbox.repair_owner",
         "summary": "Repair sandbox service ownership",
-        "description": "Restore a missing sandbox owner record from one live service that proves this installation, executable and HOME. Foreign and legacy services are refused.",
+        "description": "Restore a missing sandbox owner record from one live service that proves this installation, executable and HOME. For a deliberate side-by-side upgrade, previous_install must name the previous installation whose saved ownership and live service agree in this same data profile. Foreign and legacy services are refused.",
         "tags": [
           "sandbox"
         ],
@@ -168,7 +168,14 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {},
+                "properties": {
+                  "previous_install": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "Absolute previous installation root for an explicit side-by-side upgrade; its ownership record must already exist in this data profile."
+                  }
+                },
                 "additionalProperties": false
               }
             }

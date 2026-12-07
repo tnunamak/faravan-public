@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {ensureSbxOwner, readSbxOwner, sbxOwnerFile} from '../lib/sbx-daemon-owner.mjs';
+import {ensureSbxOwner, readSbxOwner, sbxOwnerFile, restoreSbxOwner} from '../lib/sbx-daemon-owner.mjs';
 
 test('service ownership survives restart and stays separate across data profiles', t => {
   const root = mkdtempSync(join(tmpdir(),'sbx-owner-'));
@@ -49,4 +49,35 @@ test('ownership is published only after a complete private file is synced', t =>
   assert.equal(readFileSync(sbxOwnerFile(),'utf8'),JSON.stringify(record)+'\n');
   const helper=fileURLToPath(new URL('../lib/sbx-daemon-owner.mjs',import.meta.url));
   assert.equal(execFileSync(process.execPath,[helper,'--id'],{encoding:'utf8'}).trim(),record.id);
+});
+
+test('ordinary publication cannot slip between an absent read and repair quarantine', t => {
+  const root=mkdtempSync(join(tmpdir(),'sbx-owner-interleave-'));
+  const previous=process.env.FARAVAN_HOME;
+  process.env.FARAVAN_HOME=join(root,'profile');
+  const binary=join(root,'sbx');writeFileSync(binary,'#!/bin/sh\nexit 99\n',{mode:0o755});
+  const expected={id:'a'.repeat(64),executable:binary};
+  const exists=fs.existsSync;
+  let interposed=false,publicationDeferred=false,rival;
+  t.after(()=>{fs.existsSync=exists;if(previous===undefined)delete process.env.FARAVAN_HOME;else process.env.FARAVAN_HOME=previous;rmSync(root,{recursive:true,force:true});});
+  fs.existsSync=function(file) {
+    if(file===sbxOwnerFile()&&!interposed) {
+      interposed=true;
+      try {rival=ensureSbxOwner(binary,{});}
+      catch(error) {assert.equal(error.code,'owner_publication_busy');publicationDeferred=true;}
+    }
+    return exists.call(this,file);
+  };
+  const result=restoreSbxOwner(expected);
+  fs.existsSync=exists;
+  assert.equal(interposed,true,'interpose exactly after the missing record read');
+  if(rival) {
+    assert.equal(result.kind,'conflict','a winning ordinary publisher must not be replaced');
+    assert.deepEqual(readSbxOwner(),rival);
+  } else {
+    assert.equal(publicationDeferred,true,'a publisher must respect the repair lock');
+    assert.equal(result.kind,'published');
+    assert.deepEqual(readSbxOwner(),expected);
+    assert.deepEqual(ensureSbxOwner(binary,{}),expected,'deferred publisher reuses the committed identity');
+  }
 });
