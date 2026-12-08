@@ -295,3 +295,15 @@ test('a not_found from a current app is the answer, not a sign of an older app',
   await assert.rejects(client.call('approvals.accept', {id:'no-such-card'}, {confirmed:true}), {code:'not_found', status:404});
   await assert.rejects(client.call('approvals.accept', {id:'no-such-card'}), {code:'confirmation_required'}, 'still sent through /api/ops');
 });
+
+
+test('sandbox ownership repair accepts an optional explicit prior install without bypassing confirmation', () => {
+  const operation=opById('sandbox.repair_owner');
+  assert.equal(operation.safety,'consequential');
+  assert.equal(check(operation.input,{}),null);
+  assert.equal(check(operation.input,{previous_install:'/previous/faravan'}),null);
+  assert.ok(check(operation.input,{previous_install:5}));
+  assert.ok(check(operation.input,{previous_install:'/previous',trust_any_home:true}));
+  assert.match(operation.confirm({previous_install:'/previous/faravan'}),/selected previous installation/);
+  assert.match(operation.confirm(),/restore this installation/);
+});

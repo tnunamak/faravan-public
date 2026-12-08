@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { hostV1, hostedCoordinatorRecord, stopV1Host } from '../../lib/v1/host.mjs';
 import { acquireCoordinatorProcessLock, coordinatorProcessLockPath, processLockOwners } from '../../lib/v1/lock.mjs';
 
-const origin = 'http://10.23.4.10:8787', root = 'sha256:' + 'a'.repeat(64);
+// Replay locks on a current LAN circle; LAN migration has its own fixtures.
+const origin = 'https://10.23.4.10:8787', root = 'sha256:' + 'a'.repeat(64);
 async function wantedHost(t, cleanup = () => {}) {
   const dir = await mkdtemp(join(tmpdir(), 'protocol-replay-two-coordinators-'));
   t.after(async () => { cleanup(); await rm(dir, { recursive: true, force: true }); });
@@ -32,7 +33,7 @@ function identity(home, command) {
       : file.endsWith('/boot_id') ? 'test-boot' : process.pid + ' (node) ' + ['S', ...Array(18).fill('0'), '42'].join(' ')};
 }
 const device = {
-  selectCircle:() => ({id:'c1', origin, pinnedRootFingerprint:root}),
+  selectCircle:() => ({id:'c1', origin, pinnedRootFingerprint:root, lanMode:true}),
   publishRoster:async () => {}, createInviteLinks:async () => ({short:'invite'}),
 };
 

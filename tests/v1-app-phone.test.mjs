@@ -385,24 +385,25 @@ test('Tailscale HTTPS: tailscale serve forwards to a loopback listener; the phon
   // Another program already serves the port: Faravan never takes it over.
   served.set(9443, 'http://127.0.0.1:1');
   const taken = await api(app, '/api/phone/settings', {method: 'POST', token: null, headers: here, body: {enabled: true, tailscaleHttps: true}});
-  assert.equal(taken.reach.state, 'problem');
-  assert.match(taken.reach.facts[0], /already serves another program on port 9443/);
-  assert.deepEqual(calls, []);
+  assert.equal(taken.reach.state, 'https');
+  assert.equal(taken.origin, 'https://box.tail1234.ts.net:9444');
+  assert.equal(served.get(9443), 'http://127.0.0.1:1');
+  await api(app, '/api/phone/settings', {method: 'POST', body: {enabled: false}});
   served.delete(9443);
   assert.equal((await api(app, '/api/phone/settings', {method: 'POST', token: null, headers: here,
     body: {enabled: true, tailscaleHttps: true, address: '127.0.0.1'}, status: 400})).code, 'invalid_request');
 
   const on = await api(app, '/api/phone/settings', {method: 'POST', token: null, headers: here, body: {enabled: true, tailscaleHttps: true}});
   assert.equal(on.tailscaleHttps, true);
-  assert.equal(on.origin, 'https://box.tail1234.ts.net:9443');
+  assert.equal(on.origin, 'https://box.tail1234.ts.net:9444');
   assert.equal(on.reach.state, 'https');
   assert.equal(on.fullAvailable, true);
   const [, port, target] = calls.at(-1);
-  assert.equal(port, 9443);
+  assert.equal(port, 9444);
   assert.match(target, /^http:\/\/127\.0\.0\.1:\d+$/, 'the listener is on loopback only; tailscale serve is the way in');
 
   // What tailscale serve sends: the ts.net Host, the https Origin and the phone's tailnet address.
-  const phone = (path, opts = {}) => call(target, path, {...opts, host: opts.host ?? 'box.tail1234.ts.net:9443',
+  const phone = (path, opts = {}) => call(target, path, {...opts, host: opts.host ?? 'box.tail1234.ts.net:9444',
     originHeader: opts.originHeader ?? (opts.method === 'POST' ? on.origin : undefined), headers: {'x-forwarded-for': '100.64.9.9, 100.64.0.10'}});
   const started = await api(app, '/api/phone/pairing', {method: 'POST', body: {access: 'full'}});
   assert.ok(started.pairing.url.startsWith(on.origin + '/pair#'));
@@ -421,12 +422,12 @@ test('Tailscale HTTPS: tailscale serve forwards to a loopback listener; the phon
   const status = await phone('/api/status', {cookie: full});
   assert.equal(status.status, 200, status.text);
   assert.equal((await phone('/api/status', {cookie: full, host: '127.0.0.1:' + new URL(target).port})).status, 403, 'only the ts.net name is accepted');
-  assert.equal((await phone('/api/lending/limits', {method: 'POST', cookie: full, originHeader: 'http://box.tail1234.ts.net:9443', body: {}})).status, 403);
+  assert.equal((await phone('/api/lending/limits', {method: 'POST', cookie: full, originHeader: 'http://box.tail1234.ts.net:9444', body: {}})).status, 403);
 
   // Turning phone access off removes the serve entry, so nothing forwards to a closed port.
   const off = await api(app, '/api/phone/settings', {method: 'POST', body: {enabled: false}});
   assert.equal(off.enabled, false);
-  assert.deepEqual(calls.at(-1), ['unserve', 9443]);
+  assert.deepEqual(calls.at(-1), ['unserve', 9444]);
   assert.equal(served.size, 0);
 });
 

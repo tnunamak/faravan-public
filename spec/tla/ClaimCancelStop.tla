@@ -1,6 +1,8 @@
 ------------------------------ MODULE ClaimCancelStop ------------------------------
 EXTENDS Naturals, TLC
 
+CONSTANT DropUnresolvedOnRetire
+
 \* The claim/cancel/Stop shared-state rules changed on this branch (design 1119 items 3 and 4):
 \* 1. Claim or don't claim: a lender whose claim-time admission (advertisement) says it cannot run
 \*    an account job never claims it; a no-can-run answer that still arrives after the claim
@@ -15,10 +17,10 @@ EXTENDS Naturals, TLC
 \*    classification, lender.mjs client.fail path.
 
 VARIABLES job, holder, attempt, canceller, computeStopped, authRevoked, faulted,
-          advertisedA, advertisedB, cancelled, designated
+          advertisedA, advertisedB, cancelled, designated, retired, tomb
 
 vars == <<job, holder, attempt, canceller, computeStopped, authRevoked, faulted,
-          advertisedA, advertisedB, cancelled, designated>>
+          advertisedA, advertisedB, cancelled, designated, retired, tomb>>
 
 Init == /\ job = "queued"
         /\ holder = "none"
@@ -31,41 +33,43 @@ Init == /\ job = "queued"
         /\ advertisedB = TRUE
         /\ cancelled = FALSE
         /\ designated = "a"
+        /\ retired = FALSE
+        /\ tomb = FALSE
 
 \* The account each lender would lend changes with its facts (design 1119 item 3).
 AdmitA == /\ job \in {"queued","claimed"} /\ ~advertisedA
-         /\ advertisedA' = TRUE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedB,cancelled,designated>>
+         /\ advertisedA' = TRUE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedB,cancelled,designated,retired,tomb>>
 AdmitB == /\ job \in {"queued","claimed"} /\ ~advertisedB
-         /\ advertisedB' = TRUE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedA,cancelled,designated>>
+         /\ advertisedB' = TRUE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedA,cancelled,designated,retired,tomb>>
 WithholdA == /\ advertisedA
-            /\ advertisedA' = FALSE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedB,cancelled,designated>>
+            /\ advertisedA' = FALSE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedB,cancelled,designated,retired,tomb>>
 WithholdB == /\ advertisedB
-            /\ advertisedB' = FALSE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedA,cancelled,designated>>
+            /\ advertisedB' = FALSE /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,advertisedA,cancelled,designated,retired,tomb>>
 
 \* A claim happens only while the lender's claim-time admission says it can run the job.
 ClaimA == /\ job = "queued" /\ advertisedA /\ designated \in {"none","a"}
          /\ job' = "claimed" /\ holder' = "a" /\ attempt' = "active"
-         /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+         /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 ClaimB == /\ job = "queued" /\ advertisedB /\ designated \in {"none","b"}
          /\ job' = "claimed" /\ holder' = "b" /\ attempt' = "active"
-         /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+         /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 
 \* A no-can-run answer after the claim declines with its real reason: the attempt is
 \* released and the job reopens, exactly like the pre-claim gates.
 WrapDeclineA == /\ job = "claimed" /\ holder = "a" /\ ~advertisedA
                /\ job' = "queued" /\ holder' = "none" /\ attempt' = "released"
-               /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+               /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 WrapDeclineB == /\ job = "claimed" /\ holder = "b" /\ ~advertisedB
                /\ job' = "queued" /\ holder' = "none" /\ attempt' = "released"
-               /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+               /\ UNCHANGED <<canceller,computeStopped,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 
 \* An actual execution fault is the only way the job fails.
 FaultA == /\ job = "claimed" /\ holder = "a"
          /\ job' = "failed" /\ faulted' = TRUE /\ attempt' = "released" /\ holder' = "none"
-         /\ UNCHANGED <<canceller,computeStopped,authRevoked,advertisedA,advertisedB,cancelled,designated>>
+         /\ UNCHANGED <<canceller,computeStopped,authRevoked,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 FaultB == /\ job = "claimed" /\ holder = "b"
          /\ job' = "failed" /\ faulted' = TRUE /\ attempt' = "released" /\ holder' = "none"
-         /\ UNCHANGED <<canceller,computeStopped,authRevoked,advertisedA,advertisedB,cancelled,designated>>
+         /\ UNCHANGED <<canceller,computeStopped,authRevoked,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 
 \* The front door: the submitting borrower or the circle's steward may cancel.
 \* Authority revocation is committed at once.
@@ -73,12 +77,12 @@ CancelByBorrower == /\ job \in {"queued","claimed"} /\ ~cancelled
                   /\ cancelled' = TRUE /\ canceller' = "borrower" /\ authRevoked' = TRUE
                   /\ job' = "cancelled"
                   /\ attempt' = (IF attempt = "active" THEN "releasing" ELSE attempt)
-                  /\ UNCHANGED <<holder,computeStopped,faulted,advertisedA,advertisedB,designated>>
+                  /\ UNCHANGED <<holder,computeStopped,faulted,advertisedA,advertisedB,designated,retired,tomb>>
 CancelBySteward == /\ job \in {"queued","claimed"} /\ ~cancelled
                   /\ cancelled' = TRUE /\ canceller' = "steward" /\ authRevoked' = TRUE
                   /\ job' = "cancelled"
                   /\ attempt' = (IF attempt = "active" THEN "releasing" ELSE attempt)
-                  /\ UNCHANGED <<holder,computeStopped,faulted,advertisedA,advertisedB,designated>>
+                  /\ UNCHANGED <<holder,computeStopped,faulted,advertisedA,advertisedB,designated,retired,tomb>>
 \* A plain member's cancellation is refused at the front door and changes nothing.
 CancelByPlain == /\ job \in {"queued","claimed"} /\ ~cancelled
                 /\ FALSE
@@ -87,19 +91,37 @@ CancelByPlain == /\ job \in {"queued","claimed"} /\ ~cancelled
 \* The lender's own local safety Stop is its own authority act, never a borrower cancel.
 LocalStop == /\ job = "claimed" /\ holder # "none"
             /\ authRevoked' = TRUE /\ attempt' = "releasing" /\ computeStopped' = TRUE
-            /\ UNCHANGED <<job,holder,canceller,faulted,advertisedA,advertisedB,cancelled,designated>>
+            /\ UNCHANGED <<job,holder,canceller,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 
 \* Compute stopping is observed separately, after authority was revoked or the work ended.
 ObserveStopped == /\ attempt = "releasing" /\ authRevoked
                  /\ computeStopped' = TRUE /\ attempt' = "released" /\ holder' = "none"
-                 /\ UNCHANGED <<job,canceller,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+                 /\ tomb' = FALSE
+                 /\ UNCHANGED <<job,canceller,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired>>
 
 CompleteA == /\ job = "claimed" /\ holder = "a"
            /\ job' = "done" /\ attempt' = "released" /\ holder' = "none" /\ computeStopped' = TRUE
-           /\ UNCHANGED <<canceller,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+           /\ UNCHANGED <<canceller,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
 CompleteB == /\ job = "claimed" /\ holder = "b"
            /\ job' = "done" /\ attempt' = "released" /\ holder' = "none" /\ computeStopped' = TRUE
-           /\ UNCHANGED <<canceller,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated>>
+           /\ UNCHANGED <<canceller,authRevoked,faulted,advertisedA,advertisedB,cancelled,designated,retired,tomb>>
+
+\* P17a amendment: move the only record of a revoked but unconfirmed stop
+\* into a tombstone in the same transition that retires the body/attempt.
+UnconfirmedStop == cancelled /\ attempt = "releasing" /\ ~computeStopped
+Retire == /\ job \in {"done","failed","cancelled"} /\ ~retired
+          /\ retired' = TRUE
+          /\ tomb' = (UnconfirmedStop /\ ~DropUnresolvedOnRetire)
+          /\ UNCHANGED <<job,holder,attempt,canceller,computeStopped,authRevoked,faulted,
+                          advertisedA,advertisedB,cancelled,designated>>
+AttemptRecordExists == (~retired /\ attempt # "none") \/ tomb
+ReadStop == IF computeStopped THEN "stopped"
+            ELSE IF AttemptRecordExists THEN "unresolved" ELSE "unknown"
+RetirementPreservesUnconfirmed == UnconfirmedStop => AttemptRecordExists
+UnconfirmedNeverReadStopped == UnconfirmedStop => ReadStop # "stopped"
+TombOnlyWhileUnconfirmed == tomb => (retired /\ UnconfirmedStop)
+\* Negated reachability witness: faithful model MUST violate this at retire-before-proof.
+NoRetiredUnconfirmedWitness == ~(retired /\ UnconfirmedStop /\ tomb)
 
 \* A terminal job changes nothing by itself.
 Settled == /\ job \in {"done","failed","cancelled"}
@@ -112,7 +134,7 @@ Next == \/ AdmitA \/ AdmitB \/ WithholdA \/ WithholdB
        \/ CancelByBorrower \/ CancelBySteward \/ CancelByPlain
        \/ LocalStop \/ ObserveStopped
        \/ CompleteA \/ CompleteB
-       \/ Settled
+       \/ Retire \/ Settled
 
 \* Rules the reader agreed to, each one sentence:
 \* 1. Only the submitting borrower or the steward ever cancels.
@@ -131,6 +153,7 @@ RevokedWithoutObservedStop == ~cancelled \/ authRevoked
 
 Invariant == /\ FrontDoor /\ ClaimImpliesAdmission /\ AdmissionNeverFails
             /\ ComputeStopsAfterAuthority /\ RevokedWithoutObservedStop /\ DesignatedOnlyDispatches
+            /\ RetirementPreservesUnconfirmed /\ UnconfirmedNeverReadStopped /\ TombOnlyWhileUnconfirmed
 
 Spec == Init /\ [][Next]_vars
 =============================================================================
