@@ -1877,7 +1877,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Attempt"
+                  "oneOf": [
+                    {"$ref": "#/components/schemas/Attempt"},
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["retired", "attempt_id", "job_digest", "generation", "holder", "compute_stopped", "stopped_at"],
+                      "properties": {
+                        "retired": {"const": true},
+                        "attempt_id": {"type": "string", "format": "uuid"},
+                        "job_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                        "generation": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+                        "holder": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                        "compute_stopped": {"const": true},
+                        "stopped_at": {"type": "string", "format": "date-time"}
+                      }
+                    }
+                  ]
                 }
               }
             }

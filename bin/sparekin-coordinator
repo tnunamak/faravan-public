@@ -149,10 +149,18 @@ async function main() {
     const device=await openDevice({ensureDefault:false,origin:null});
     v1.deviceKey=device.deviceKey;v1.lanMode=true;
   }
+  // Per-home drain secret for switching hosting to a newer copy. Written
+  // fresh at every start, under the exclusive coordinator lifetime lock
+  // acquired above, and removed at orderly exit (only this incarnation's).
+  const { writeDrainSecret } = await import('../lib/v1/loopback-security.mjs');
+  const drainSecret = writeDrainSecret(home);
+  let drainShutdown = null, drainPending = false;
   let server;
   try {
-    server = await startCoordinator({ port, host, v1 });
+    server = await startCoordinator({ port, host, v1, drainSecret: drainSecret.secret,
+      onDrainShutdown: () => { if (drainShutdown) void drainShutdown(); else drainPending = true; } });
   } catch (error) {
+    drainSecret.clear();
     await recordEdge({ name: 'problem.count', period: hourNow(), value: 1, attrs: { component: 'coordinator', 'error.type': 'internal_error',
       outcome: 'requeue', phase: 'none', 'problem.registry': 'failure', surface: 'background' } });
     throw error;
@@ -191,6 +199,7 @@ async function main() {
       ...(error.route?.binding && {route:{state:error.route.routeState,binding:error.route.binding,verification:error.route.verification}})};
     writeStatus(statusFile,status);
     process.stdout.write(JSON.stringify({type:'host_error',code:status.code,message:error.message})+'\n');
+    drainSecret.clear();
     server.close();
     throw error;
   }
@@ -236,10 +245,13 @@ async function main() {
     } catch (error) {
       process.stderr.write(String(error?.message || error) + '\n'); exitCode = 1;
     } finally {
+      drainSecret.clear();
       server.close(() => process.exit(exitCode));
     }
   };
   // Listen for stop signals before the keep-awake helper starts: a stop during startup must still stop its whole tree.
+  drainShutdown = shutdown;
+  if (drainPending) void shutdown();
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   process.on('SIGHUP', shutdown);

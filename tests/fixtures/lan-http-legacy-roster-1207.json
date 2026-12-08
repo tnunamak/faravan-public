@@ -1,0 +1,60 @@
+{
+  "current": {
+    "payload": {
+      "circle": "0332067c-9b84-42d6-a744-8be10bb40e41",
+      "coordinator": "http://192.168.1.50:8787",
+      "epoch": 2,
+      "issued_at": "2026-12-01T12:01:00Z",
+      "lan_mode": true,
+      "members": [
+        {
+          "device_name": "steward-laptop",
+          "joined_epoch": 1,
+          "key_id": "sha256:973cc54f6ff641e028141fd09e35ffc18d863de255b211531594698c95f96c46",
+          "public_key": "NTKVZix0Szsz8B44_gATjg1cNg2oZWn13BO_dfdJqHA"
+        },
+        {
+          "device_name": "member-laptop",
+          "joined_epoch": 2,
+          "key_id": "sha256:8eb772fb2db09fb092436b274f44999c12964a25b7b6de09e0e9e093a44c5619",
+          "public_key": "yjbvs9wvbJMDjh1iq6L1Rfsg3Vz1szfcwad-PVXYb24"
+        }
+      ],
+      "root_public_key": "dqd2DRqhPUBGfMORLf_RKEon6uXbhX32c9O9KJtBWAM",
+      "schema": "sparekin.roster.v1",
+      "valid_until": "2026-12-08T12:01:00Z"
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "key_id": "sha256:1a7fe16d196a25058dba3a0a19863f431b7411ff2c6caff945256814cfb1ef00",
+      "value": "ZOWPGLATx8Gb1-3uv9AgAE0v9mi80ScLVBSoUZOs9RcMfhoHOoGE1b-qAtKqTqbkx-dAklFbIny0gubxpCZXAg"
+    }
+  },
+  "history": [
+    {
+      "payload": {
+        "circle": "0332067c-9b84-42d6-a744-8be10bb40e41",
+        "coordinator": "http://192.168.1.50:8787",
+        "epoch": 1,
+        "issued_at": "2026-12-01T12:00:00Z",
+        "lan_mode": true,
+        "members": [
+          {
+            "device_name": "steward-laptop",
+            "joined_epoch": 1,
+            "key_id": "sha256:973cc54f6ff641e028141fd09e35ffc18d863de255b211531594698c95f96c46",
+            "public_key": "NTKVZix0Szsz8B44_gATjg1cNg2oZWn13BO_dfdJqHA"
+          }
+        ],
+        "root_public_key": "dqd2DRqhPUBGfMORLf_RKEon6uXbhX32c9O9KJtBWAM",
+        "schema": "sparekin.roster.v1",
+        "valid_until": "2026-12-08T12:00:00Z"
+      },
+      "signature": {
+        "algorithm": "Ed25519",
+        "key_id": "sha256:1a7fe16d196a25058dba3a0a19863f431b7411ff2c6caff945256814cfb1ef00",
+        "value": "4Fi9EUhcYdFXrpWHLn2PkgxiEBc7TpclNIZzEz3ALzNcwn1UIdbZGG8-3rgPTsR2KNnSRC-wdbfQTpe0X_YpAQ"
+      }
+    }
+  ]
+}

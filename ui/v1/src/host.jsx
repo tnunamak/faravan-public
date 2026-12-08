@@ -124,6 +124,13 @@ function KeepAwake({ value, api, onUpdated, onRead, computerReference }) {
 // host-running, host-woke, host-address-changed and the stopped state, as one view of the host's own report.
 export function HostStatus({ vm, onCopyDetails, hosting, api, onUpdated, onStart, pending = false, blocked = false, elapsed = 0, startError = '', startErrorRef = null, computerReference = null, stale = false, lastOnlineAt = null, onRefresh, onRead }) {
   const [changeAddress, setChangeAddress] = useState(false), [confirmStop, setConfirmStop] = useState(false);
+  const [switchState, setSwitchState] = useState(null);
+  const switchHosting = async mode => {
+    const result = await api.post('hosting/switch', {confirm: true, mode});
+    setSwitchState(result);
+    if (result.hosting) onUpdated(result.hosting);
+    return result;
+  };
   const changeTrigger=useRef(null), stopTrigger=useRef(null);
   const stopKey = useRef(null);
   const stopCopy = hostStopCopy(hosting, computerReference);
@@ -156,6 +163,24 @@ export function HostStatus({ vm, onCopyDetails, hosting, api, onUpdated, onStart
           )}
         </Banner>
       )}
+      {vm.kind === 'older-copy' && !stale && <Card pad class="stack-3">
+        {vm.olderCoordinator?.supported && !switchState && <div class="hstack-2 wrap">
+          <Action className="btn btn-primary" run={() => switchHosting('wait')} success="">Switch to this one</Action>
+        </div>}
+        {switchState?.outcome === 'draining' && <>
+          <p class="t-sm t-2" role="status">{switchState.unknown_circles || !Number.isSafeInteger(switchState.running_jobs)
+            ? 'The running-job count is unavailable. The older copy is still waiting to confirm that work has stopped.'
+            : switchState.running_jobs === 1 ? '1 job is still running.' : switchState.running_jobs + ' jobs are still running.'} New jobs are no longer being taken.</p>
+          <div class="hstack-2 wrap">
+            <Button kind="primary" disabled>Switch when the running jobs end</Button>
+            <Action className="btn btn-danger" run={() => switchHosting('now')} success="">Switch now, stop those jobs</Action>
+          </div>
+        </>}
+        {switchState && switchState.outcome !== 'draining' && <p class="t-sm t-2" role="status">{
+          switchState.outcome === 'stepped_down' ? 'The older copy stepped down and this copy is hosting.'
+          : switchState.outcome === 'unsupported' ? 'The older copy cannot be asked to step down from here. ' + (vm.olderCoordinator?.manualStop ?? 'Open the older copy of Faravan and stop hosting there, then start hosting here.')
+          : 'The older copy did not step down, so nothing was started here.'}</p>}
+      </Card>}
       {vm.kind === 'address-changed' && <p class="t-xs t-2">{vm.reference} · <button class="linklike" type="button" onClick={onCopyDetails}>Copy details</button></p>}
       {vm.kind === 'address-changed' && <Card pad class="stack-3"><h2 class="t-title3">About this address</h2><p class="t-sm t-2">{stale ? 'At the last successful check, the invitation address did not match the host address. The current address and publishing status are unknown. This app does not support changing the address used by existing invitations.' : nameHostComputerInCopy('The circle’s invitation address does not match the address this computer now serves. Faravan will not publish the circle until they match. This app does not support changing the address used by existing invitations.', computerReference)}</p><p class="t-sm t-2">{vm.restore || hosting.route?.binding?.remedy?.instructions || 'Restore the saved invitation address, then check hosting status again.'}</p><Action className="btn btn-secondary" run={onRefresh || (async () => onUpdated(await api.get('hosting')))} success="">Check hosting status</Action></Card>}
       {vm.kind === 'running' && (
