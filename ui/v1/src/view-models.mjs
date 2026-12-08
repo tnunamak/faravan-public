@@ -2424,7 +2424,7 @@ export function hostStatusVM(hosting, {now = Date.now(), zone, viewerSession, co
     headline: copy('Couldn’t read hosting status on ' + (computer || 'this computer') + '.'), text: clean(hosting.unreadable?.reason ?? hosting.statusError, 'The hosting files could not be read').replace(/[.\s]+$/, '') + '. Faravan changed nothing. Check hosting status again once the file is fixed.'}};
   if (!hosting?.configured) return {kind: 'choose', title: copy('Start a circle on this computer'), banner: null};
   if (hosting.running && setupError) return {kind: 'setup-failed', title: 'Circle setup incomplete', banner: {tone: 'bad', icon: 'alert', headline: 'The host process is running, but circle setup did not finish.', text: setupError}};
-  if (!hosting.circle && !(hosting.circles?.length)) return {kind: 'choose', title: copy('Start a circle on this computer'), banner: null,
+  if (!hosting.circle && !(hosting.circles?.length) && !hosting.olderCoordinator && hosting.processState !== 'other_install') return {kind: 'choose', title: copy('Start a circle on this computer'), banner: null,
     setupNotice: copy('Hosting setup was started on this computer, but Faravan has not confirmed a running circle yet.')};
   const name = clean(hosting.name, 'Your circle'), reach = hostReachWord(hosting.reach);
   const wake = hosting.wake && Number.isFinite(time(hosting.wake.from)) && Number.isFinite(time(hosting.wake.to)) ? hosting.wake : null;
@@ -2439,6 +2439,26 @@ export function hostStatusVM(hosting, {now = Date.now(), zone, viewerSession, co
       restore: hosting.reach?.kind === 'lan' ? copy("This circle uses the saved local address " + clean(expected) + ". Restore that address on this computer’s local network, then check hosting status again. This app cannot change existing invitations to a different address.") : null,
       reference: 'Error host_origin_changed',
       details: JSON.stringify({code: 'host_origin_changed', expected, observed})};
+  }
+  if (hosting.olderCoordinator || hosting.processState === 'other_install') {
+    const older = hosting.olderCoordinator ?? {};
+    const program = clean(older.program), app = clean(older.app);
+    const supported = older.supported === true;
+    return {kind: 'older-copy', title: name,
+      banner: {tone: 'wait', icon: 'cloud-off',
+        headline: 'An older Faravan copy is hosting your circle. Switch to this one?',
+        text: supported
+          ? 'The older copy finishes its running jobs and steps down, then this copy starts hosting. Nothing changes until you confirm.'
+          : 'This older copy cannot be asked to step down from here. ' +
+            (program ? 'It is running ' + program + (app ? ', from ' + app : '') + '. ' : '') +
+            'Running jobs would be cut off if it stops. To switch by hand, open that copy of Faravan and stop hosting there, then start hosting here.'},
+      olderCoordinator: {program: program || null, app: app || null, supported,
+        manualStop: supported ? null
+          : 'Open the older copy of Faravan and stop hosting there, then start hosting here.'},
+      switchChoices: supported ? [
+        {mode: 'wait', label: 'Switch when the running jobs end', default: true},
+        {mode: 'now', label: 'Switch now, stop those jobs'},
+      ] : []};
   }
   if (!hosting.running) return {kind: 'stopped', title: name, banner: {tone: 'wait', icon: 'cloud-off', headline: name + ' isn’t running ' + (computer ? 'on ' + computer : 'on this computer') + '.',
     // On this computer the Start control sits under the banner; another device can only point back to the host.

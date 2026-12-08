@@ -2,6 +2,7 @@
 // (spec/tla) step by step against the real store code. Only time is faked; every
 // request goes through the store's own proof, idempotency and transaction code.
 import assert from 'node:assert/strict';
+import { accountHeartbeat, currentAdvertisement } from '../helpers/current-job-advertisement.mjs';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -38,6 +39,8 @@ export function storeFixture(t) {
   t.after(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
   const f = {
     get store() { return store; }, get now() { return now; }, epoch: 7,
+    get databasePath() { return options.path; },
+    sign(kind,payload,device) { return p.signEnvelope(kind,payload,keys[device]); },
     advance(seconds) { now += seconds; },
     reopen() { store.close(); store = openV1Store(options); },
     ctx(device, method, route, body, overrides = {}) {
@@ -75,8 +78,10 @@ export function storeFixture(t) {
     },
     get(digest) { return store.getJob(fp[0], digest, f.ctx(0, 'GET', '/jobs/' + segment(digest))); },
     claim(digest, device, lease = 30) {
-      const body = { advertisement, lease_seconds: lease };
-      return store.claimJob(fp[device], digest, advertisement,
+      const current = currentAdvertisement(advertisement), body = { advertisement: current, lease_seconds: lease };
+      const beat = { ...accountHeartbeat(current), boot: 'fixture-' + device, seq: ++sequence };
+      store.heartbeat(fp[device], beat, f.ctx(device, 'POST', '/heartbeat', beat));
+      return store.claimJob(fp[device], digest, current,
         f.ctx(device, 'POST', '/jobs/' + segment(digest) + '/claim', body), lease).attempt;
     },
     start(a, device) {

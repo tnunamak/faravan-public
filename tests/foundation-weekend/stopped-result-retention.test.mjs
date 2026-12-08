@@ -13,8 +13,10 @@ async function bounded(promise,label,ms=30000) {
 }
 function launch(f) {
   const controller=new AbortController();
+  // The fixture's job requires a selected synthetic account; use the same
+  // account advertisement and execution transport as its real-HTTP heartbeat.
   const lender=createLender({client:f.client,backend:f.backend,adapters:f.adapters,
-    policy:f.policy,clock:f.clock,approve:async()=>true,credentialValues:async()=>[],
+    ...f.runOptions,policy:f.policy,clock:f.clock,approve:async()=>true,credentialValues:async()=>[],
     onEvent:event=>f.events.push(event)});
   let failure;
   const settled=lender.start(controller.signal).catch(error=>{failure=error;});

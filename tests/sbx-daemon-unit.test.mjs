@@ -988,6 +988,10 @@ for (const corrupt of [false,true]) test(`explicit repair recovers a ${corrupt?'
     const repaired=await repairSbxDaemonOwner({runCommand,...START});
     assert.equal(repaired.ok,true);
     assert.equal(JSON.parse(await readFile(record,'utf8')).id,ownerId);
+    // Repair publishes exclusively, so a corrupt record is first kept aside, never overwritten.
+    const backups=(await readdir(configHome())).filter(name=>name.startsWith('sbx-daemon-owner-'+ownerKey+'.json.bad-'));
+    assert.equal(backups.length,corrupt?1:0);
+    for(const name of backups){assert.equal(await readFile(join(configHome(),name),'utf8'),'{broken');await rm(join(configHome(),name));}
   } finally {await writeFile(record,previous);}
 });
 
@@ -1552,4 +1556,108 @@ test('the endpoint identity follows the real socket file: replaced, removed or n
     writeFileSync(socket, 'not a socket');
     assert.equal(_internal.readEndpointIdentity(env), null, 'a regular file is never an endpoint');
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+// A side-by-side preview upgrade is an explicit ownership transfer, not a
+// same-HOME adoption. The old record and the live unit must agree.
+for (const failure of [null, 'continued-upgrade', 'concurrent-owner', 'missing-record', 'foreign-profile', 'wrong-pid', 'multiple-daemons', 'unknown-daemons', 'wrong-owner', 'wrong-executable'])
+test(`explicit previous-install repair ${failure ?? 'preserves a proven running sandbox across upgrade'}`, async () => {
+  const {repairSbxDaemonOwner}=await import('../lib/docker-backend.mjs');
+  const {sbxOwnerFile,readSbxOwner}=await import('../lib/sbx-daemon-owner.mjs');
+  const current=sbxOwnerFile(),before=await readFile(current,'utf8');
+  const previousInstall='/synthetic/previous-faravan';
+  const unitRoot=failure==='continued-upgrade'?'/synthetic/original-faravan':previousInstall;
+  const shouldPass=!failure||failure==='continued-upgrade';
+  const oldRecord=sbxOwnerFile(configHome(),previousInstall);
+  const fake=host({unit:'active',daemon:'running'});
+  const entries=[...Object.entries(credentialStoreEnv(sbxChildEnv().HOME,'linux')),
+    ['FARAVAN_SBXD_OWNER_ID',ownerId],['FARAVAN_SBXD_INSTALL_ROOT',unitRoot],
+    ['FARAVAN_SBXD_DATA_HOME',failure==='foreign-profile'?'/another-profile':configHome()]];
+  fake.state.environment=systemdShowEnvironment(entries);
+  await writeFile(oldRecord,JSON.stringify({id:failure==='wrong-owner'?'f'.repeat(64):ownerId,executable:failure==='wrong-executable'?'/another/sbx':absoluteSbx,...(failure==='continued-upgrade'?{previousInstall:unitRoot}:{})}));
+  const oldBytes=await readFile(oldRecord,'utf8');
+  await rm(current);
+  if(failure==='missing-record')await rm(oldRecord);
+  const inspectDaemons=async()=>failure==='unknown-daemons'?null:failure==='multiple-daemons'?[{pid:4242,environ:sbxChildEnv()},{pid:4243,environ:sbxChildEnv()}]:[{pid:failure==='wrong-pid'?4243:4242,environ:sbxChildEnv()}];
+  const competingOwner={id:'d'.repeat(64),executable:absoluteSbx};
+  const runCommand=async(c,args,o)=>{
+    if(args.includes('list-units')) {
+      if(failure==='concurrent-owner')await writeFile(current,JSON.stringify(competingOwner));
+      return result({stdout:unitName()+'.service loaded active running Faravan'});
+    }
+    return fake.runCommand(c,args,o);
+  };
+  try {
+    const repaired=await repairSbxDaemonOwner({...START,runCommand,inspectDaemons,previousInstall});
+    assert.equal(repaired.ok,shouldPass,JSON.stringify(repaired));
+    if(!shouldPass) {assert.deepEqual(readSbxOwner(),failure==='concurrent-owner'?competingOwner:null);return;}
+    assert.equal(readSbxOwner().previousInstall,unitRoot);
+    assert.equal(readSbxOwner().id,ownerId);
+    assert.equal(await readFile(oldRecord,'utf8'),oldBytes,'previous installation remains intact');
+    resetSbxDaemonGate();
+    await ensureSbxDaemon({...START,runCommand,inspectDaemons,commandArgs:['policy','ls']});
+    assert.equal(fake.lines().some(line=>/daemon stop|systemd-run --user/.test(line)),false,'the proven daemon is neither stopped nor replaced');
+    if(failure==='continued-upgrade') {
+      fake.state.unit='inactive';fake.state.loadState='not-found';fake.state.daemon='stopped';
+      const started=await startSbxDaemon({...START,runCommand,inspectDaemons});
+      assert.equal(started.code,0,JSON.stringify(started));
+      assert.equal(readSbxOwner().previousInstall,undefined,'a verified new service retires previous-root authority');
+      fake.state.environment=systemdShowEnvironment(entries);
+      resetSbxDaemonGate();
+      await assert.rejects(ensureSbxDaemon({...START,runCommand,inspectDaemons,commandArgs:['policy','ls']}),
+        {code:'SBX_DAEMON_UNVERIFIED'},'the old service root is no longer accepted');
+    }
+  } finally {await writeFile(current,before);await rm(oldRecord,{force:true});resetSbxDaemonGate();}
+});
+
+// Retirement is published after readiness. If that publication fails, the new
+// service keeps running; the next start or check of that same service must
+// finish the retirement once, and never retire on behalf of the old root's unit.
+for (const retry of ['start', 'check'])
+test(`a ${retry} after a failed post-readiness publication retires the previous install once`, async () => {
+  const {sbxOwnerFile,readSbxOwner}=await import('../lib/sbx-daemon-owner.mjs');
+  const {tryLock}=await import('../lib/os-lock.mjs');
+  const {statSync}=await import('node:fs');
+  const current=sbxOwnerFile(),before=await readFile(current,'utf8');
+  const fake=host();
+  let publication=null;
+  const runCommand=async(c,args,o)=>{
+    const answer=await fake.runCommand(c,args,o);
+    // Another writer holds publication exactly from the new service's start until its readiness is proven.
+    if(c==='systemd-run'&&args[0]==='--user')publication=tryLock(current+'.publication.lock');
+    return answer;
+  };
+  await writeFile(current,JSON.stringify({id:ownerId,executable:absoluteSbx,previousInstall:'/synthetic/previous-faravan'}));
+  try {
+    await assert.rejects(startSbxDaemon({...START,runCommand}),{code:'owner_publication_busy'});
+    assert.ok(publication,'the rival writer held publication');
+    assert.equal(readSbxOwner().previousInstall,'/synthetic/previous-faravan','retirement is still pending');
+    publication.release();publication=null;
+    resetSbxDaemonGate();
+    if(retry==='start')assert.equal((await startSbxDaemon({...START,runCommand})).code,0);
+    else await ensureSbxDaemon({...START,runCommand,commandArgs:['policy','ls']});
+    assert.equal(fake.lines().filter(line=>line.startsWith('systemd-run --user')).length,1,'the running new service is reused, not replaced');
+    assert.deepEqual(readSbxOwner(),{id:ownerId,executable:absoluteSbx},'ownership names only the new install');
+    const retired=statSync(current).ino;
+    resetSbxDaemonGate();
+    if(retry==='start')assert.equal((await startSbxDaemon({...START,runCommand})).code,0);
+    else await ensureSbxDaemon({...START,runCommand,commandArgs:['policy','ls']});
+    assert.equal(statSync(current).ino,retired,'a settled retirement is not published again');
+  } finally {publication?.release();await writeFile(current,before);resetSbxDaemonGate();}
+});
+
+test('a check of the previous install\'s retained service does not retire its authority', async () => {
+  const {sbxOwnerFile,readSbxOwner}=await import('../lib/sbx-daemon-owner.mjs');
+  const current=sbxOwnerFile(),before=await readFile(current,'utf8');
+  const previousInstall='/synthetic/previous-faravan';
+  const fake=host({unit:'active',daemon:'running'});
+  fake.state.environment=systemdShowEnvironment([...Object.entries(credentialStoreEnv(sbxChildEnv().HOME,'linux')),
+    ['FARAVAN_SBXD_OWNER_ID',ownerId],['FARAVAN_SBXD_INSTALL_ROOT',previousInstall],['FARAVAN_SBXD_DATA_HOME',configHome()]]);
+  await writeFile(current,JSON.stringify({id:ownerId,executable:absoluteSbx,previousInstall}));
+  try {
+    resetSbxDaemonGate();
+    await ensureSbxDaemon({...START,runCommand:fake.runCommand,commandArgs:['policy','ls']});
+    assert.equal((await startSbxDaemon({...START,runCommand:fake.runCommand})).code,0);
+    assert.equal(readSbxOwner().previousInstall,previousInstall);
+  } finally {await writeFile(current,before);resetSbxDaemonGate();}
 });
