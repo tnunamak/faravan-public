@@ -96,6 +96,7 @@ export function Accounts({api,viewerSession={kind:'local'},enrollProvider,onEnro
     addOperation.current=null;
     if(x.state==='complete'){await finishEnrollment(session);return;}
     activeFlow.current=x.flowId;setFlow(x);
+    {const u=safeUrl(x.presentation?.url);if(u){try{window.open(u,'_blank','noopener,noreferrer');}catch{/* the visible link remains */}}}
   });
   const complete=()=>{const submitted=answer;clearAnswer();return run('complete',async session=>{
     result(await client.complete(flow.flowId,submitted));
@@ -148,10 +149,14 @@ export function Accounts({api,viewerSession={kind:'local'},enrollProvider,onEnro
         </div>}
         {flow&&<div role="group" aria-label="Active sign-in">
           <p>Finish signing in to this account.</p>
-          {safeUrl(flow.presentation.url)&&<a href={safeUrl(flow.presentation.url)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open sign-in</a>}
+          {safeUrl(flow.presentation.url)&&<div class="signin-link">
+            <p><a class="btn btn-primary" href={safeUrl(flow.presentation.url)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open sign-in page</a></p>
+            <p>Or copy this address into your browser:</p>
+            <p><a class="signin-url" href={safeUrl(flow.presentation.url)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{safeUrl(flow.presentation.url)}</a></p>
+          </div>}
           {flow.presentation.kind==='code'&&typeof flow.presentation.userCode==='string'&&<p>{flow.presentation.userCode}</p>}
-          {['browser','key','code'].includes(flow.presentation.kind)&&<label>
-            {flow.presentation.kind==='browser'?'Code from sign-in (if asked)':'Sign-in answer'}
+          {['browser','key','code'].includes(flow.presentation.kind)&&<label class="signin-answer" style={{display:'grid',gap:'var(--s-2)'}}>
+            <span>{flow.presentation.kind==='browser'?'Code from sign-in (if asked)':'Sign-in answer'}</span>
             <input ref={answerField} aria-label={flow.presentation.kind==='browser'?'Code from sign-in':'Sign-in answer'} type="password" autoComplete="off" value={answer} onInput={e=>setAnswer(e.currentTarget.value)} disabled={busy}/>
           </label>}
           <button type="button" class="btn btn-primary" disabled={busy} onClick={complete}>Complete sign-in</button>

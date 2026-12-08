@@ -34,8 +34,10 @@ export function Phone({ api, initial = null, live = null, now: fixedNow = null }
     finally { setPending(''); }
   };
   const post = (path, body = {}) => api.post(path, body);
-  const turnOn = () => act('on', () => post('phone/settings', {enabled: true, address: view?.address || undefined, hostname: view?.hostname, certFile: view?.certFile, keyFile: view?.keyFile}));
-  const turnOff = () => act('off', () => post('phone/settings', {enabled: false, address: view?.address || undefined, hostname: view?.hostname, certFile: view?.certFile, keyFile: view?.keyFile}));
+  const privateSettings = () => ({address: view?.address || undefined, hostname: view?.hostname, certFile: view?.certFile, keyFile: view?.keyFile});
+  const turnOn = () => act('on', () => post('phone/settings', {enabled: true,
+    ...(view?.publicRoute ? {publicRoute: true} : view?.tailscaleHttps ? {tailscaleHttps: true} : privateSettings())}));
+  const turnOff = () => act('off', () => post('phone/settings', {enabled: false, ...(view?.publicRoute || view?.tailscaleHttps ? {} : privateSettings())}));
   const busy = id => pending === id ? 'true' : undefined;
   const facts = vm.facts.length > 0 && <ul class="stack-2 t-sm ph-no-capture" data-telemetry-private="phone">{vm.facts.map(line => <li key={line}>{line}</li>)}</ul>;
   return <section class="info-section phone-settings ph-no-capture" data-telemetry-private="phone" aria-labelledby="phone-title">
@@ -99,12 +101,17 @@ export function Phone({ api, initial = null, live = null, now: fixedNow = null }
     </Card>}
     {view?.reach && <details class="phone-connection">
       <summary>Connection settings</summary>
-      <form class="stack-4 mt-4" key={[view.address, view.hostname, view.certFile, view.keyFile].join('|')} onSubmit={event => {
+      <form class="stack-4 mt-4" key={[view.address, view.hostname, view.certFile, view.keyFile, view.publicRoute].join('|')} onSubmit={event => {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
-        act('connection', () => post('phone/settings', {enabled: view.enabled === true,
-          ...Object.fromEntries(['address', 'hostname', 'certFile', 'keyFile'].map(key => [key, String(values.get(key) || '').trim() || null]))}));
+        const publicRoute = values.has('publicRoute');
+        act('connection', () => post('phone/settings', {enabled: view.enabled === true, publicRoute,
+          ...(publicRoute ? {} : Object.fromEntries(['address', 'hostname', 'certFile', 'keyFile'].map(key => [key, String(values.get(key) || '').trim() || null])))}));
       }}>
+        <label class="stack-2">
+          <span><input type="checkbox" name="publicRoute" defaultChecked={view.publicRoute === true} /> Reachable from anywhere</span>
+          <span class="t-sm t-2">Anyone with the link can see the pairing page. Nobody gets in without a pairing code you confirm here.</span>
+        </label>
         <label class="stack-2">Private network address
           <select class="input" name="address" defaultValue={view.address || vm.addresses[0]?.address || ''}>
             {vm.addresses.map(item => <option value={item.address} key={item.address}>{item.address} · {item.interface} · {item.kind === 'tailnet' ? 'Private network' : 'Local network'}</option>)}
@@ -114,7 +121,7 @@ export function Phone({ api, initial = null, live = null, now: fixedNow = null }
         <label class="stack-2">Host name <span class="t-sm t-2">Optional; must resolve to this computer and match the certificate.</span>
           <input class="input" name="hostname" defaultValue={view.hostname || ''} placeholder="faravan.home.example" autoComplete="off" />
         </label>
-        <p class="t-sm">To answer requests and install the device app, use an HTTPS certificate your device trusts. Enter file paths on this computer. Faravan does not create a certificate or change your network.</p>
+        <p class="t-sm">To answer requests and install the device app, use an HTTPS certificate your device trusts. Enter file paths on this computer. Private connections use the certificate you supply. Public HTTPS uses Tailscale Funnel instead of these fields.</p>
         <label class="stack-2">Certificate file<input class="input" name="certFile" defaultValue={view.certFile || ''} placeholder="/path/to/certificate.pem" autoComplete="off" /></label>
         <label class="stack-2">Private key file<input class="input" name="keyFile" defaultValue={view.keyFile || ''} placeholder="/path/to/private-key.pem" autoComplete="off" /></label>
         <p class="t-sm t-2">Leave both file paths blank for view only over HTTP. After adding HTTPS, pair a device again to let it answer requests. Saving an active connection reconnects paired devices.</p>

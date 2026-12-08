@@ -13,7 +13,8 @@ import { join } from 'node:path';
 
 const hostingCode = existsSync(new URL('../../lib/v1/host-intent.mjs', import.meta.url));
 const skip = hostingCode ? false : 'needs the hosting code of fix/hosting-home-1101 (2b9c305d)';
-const origin = 'http://10.23.4.10:8787', root = 'sha256:' + 'a'.repeat(64);
+// Replay locks on a current LAN circle; LAN migration has its own fixtures.
+const origin = 'https://10.23.4.10:8787', root = 'sha256:' + 'a'.repeat(64);
 
 async function wantedHost(t) {
   const dir = await mkdtemp(join(tmpdir(), 'protocol-replay-host-'));
@@ -34,7 +35,7 @@ function hostLaunch(home, coordinators) {
     const [flag, generation] = args;
     assert.equal(flag, '--resume');
     const resume = { stopGeneration: generation === 'initial' ? null : generation };
-    const circle = { id: 'c1', origin, pinnedRootFingerprint: root };
+    const circle = { id: 'c1', origin, pinnedRootFingerprint: root, lanMode: true };
     return hostV1({ home, resume }, {
       openDevice: async () => ({ selectCircle: () => circle, publishRoster: async () => {},
         createInviteLinks: async () => ({ short: 'invite' }) }),

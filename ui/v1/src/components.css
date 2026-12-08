@@ -291,3 +291,4 @@ details[open]:not(.member-menu):not(.jobs-batch)>summary:not([class])::before{tr
   box-shadow:0 0 0 4px var(--focus-halo)}
 /* The fix action beside a lending-limit warning: a visible button, sized to its label. */
 .limit-action{display:inline-flex;width:fit-content;margin-top:var(--s-2)}
+.signin-link{display:grid;gap:var(--s-2);margin-block:var(--s-3)}.signin-link p{margin:0}.signin-url{overflow-wrap:anywhere;word-break:break-all;font-size:var(--text-sm);text-decoration:underline}.signin-answer{display:grid;gap:var(--s-2);margin-block:var(--s-3)}
